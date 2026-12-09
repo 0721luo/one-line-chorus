@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T11:14:09.088Z",
+  "generatedAt": "2026-12-09T12:40:40.558Z",
   "sampleRate": 22050,
   "siteProbe": [
     {
@@ -60,10 +60,10 @@
       "label": "街头采访（环境噪声）",
       "clip": [
         0,
-        12
+        30
       ],
       "file": "samples\\web2\\street-noisy.wav",
-      "sizeKb": 517
+      "sizeKb": 1292
     },
     {
       "id": "street-loud",
@@ -76,6 +76,18 @@
       ],
       "file": "samples\\web2\\street-loud.wav",
       "sizeKb": 517
+    },
+    {
+      "id": "street-noisy2",
+      "bvid": "BV1Q8CbztEiR",
+      "kind": "noisy",
+      "label": "街头采访 3（后段、环境噪声）",
+      "clip": [
+        200,
+        230
+      ],
+      "file": "samples\\web2\\street-noisy2.wav",
+      "sizeKb": 1292
     },
     {
       "id": "song-accomp",

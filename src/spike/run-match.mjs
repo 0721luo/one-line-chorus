@@ -1,4 +1,4 @@
-﻿// 职责：端到端跑通「读素材 → 切分 → 匹配 → 变调 → 拼装 → 出 WAV 与报告」。
+// 职责：端到端跑通「读素材 → 切分 → 匹配 → 变调 → 拼装 → 出 WAV 与报告」。
 // 决策：测试用真值边界（秒）切分，先把匹配与调音的问题与切分问题隔离开。
 
 import fs from 'node:fs';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeWav, encodeWav, peak } from '../core/voice/dsp.js';
 import { segmentTake } from '../core/analyze.mjs';
 import { matchUnits } from '../core/match.mjs';
+import { makeTimbreProbe } from '../core/timbre.mjs';
 import { renderSyllable } from '../core/tune.mjs';
 import { renderSong } from '../core/render.mjs';
 
@@ -43,7 +44,18 @@ const melody = {
   contractVersion: 'v2', bpm: truth.bpm, lyric: truth.lyric,
   notes: truth.song.notes.map(n => ({ midi: n.midi, startBeat: n.startSec / beatSec, durBeat: n.durSec / beatSec })),
 };
-const matched = matchUnits(unitsByTake, melody, { bpm: truth.bpm, maxShiftSemitones: 9 });
+const matched = matchUnits(unitsByTake, melody, {
+  bpm: truth.bpm,
+  maxShiftSemitones: 9,
+  // 音色可行性探针：过不了参考距离门禁的候选直接剔除，避免"指标不合格的单元被选中"。
+  timbreProbe: makeTimbreProbe({
+    truth,
+    sampleRate: SR,
+    gateDb: 11.8,
+    resynth: (unit, hz, durSec, sr) => renderSyllable(unit, hz, durSec, sr, { engine: 'vocoder2' }),
+  }),
+  timbreTopK: 4,
+});
 if (!matched.ok) { console.error(`  匹配失败：${matched.code} ${matched.message}`); process.exit(1); }
 matched.assignments.forEach((a) => {
   const note = melody.notes[a.noteIndex];

@@ -2,6 +2,7 @@
 // 决策：1024/256 YIN；附带局部 samples/sampleRate，来源区间始终为原 take 样本。
 import { fft, rms } from './voice/dsp.js';
 import { yinFrame } from './voice/pitch.js';
+import { resolveOctaveTrack } from './voice/octave.mjs';
 
 export const CONTRACT_VERSION = 'v2';
 const fail = (code, message) => ({ ok: false, code, message });
@@ -97,6 +98,23 @@ export function unitFeatures(unit, sampleRate) {
     const votes = rawMask[Math.max(0, t - 1)] + rawMask[t] + rawMask[Math.min(n - 1, t + 1)];
     voicedMask[t] = rawMask[t] && votes >= 2 ? 1 : 0;
     if (!voicedMask[t]) f0Frames[t] = 0;
+  }
+  // 八度消歧：YIN 在高次谐波强时会锁到 2×f0、弱基频时锁到 f0/2；
+  // 用"奇次谐波是否存在"在 {f/2, f, 2f} 里重选，使逐帧 f0 与谱证据一致。
+  resolveOctaveTrack(f0Frames, x, sampleRate, { frame: 1024, hop: 256 });
+  // 残余离群帧回落到中位：偏离中位超过三全音（6.5 半音）的浊音帧几乎一定是
+  // 倍频/次谐波误判而非真实字内音高走向。回落而不是清零——保持浊音覆盖，
+  // 也避免匹配阶段"一帧离群就废掉整个候选"的脆弱规则。
+  {
+    const voicedF0 = [];
+    for (let i = 0; i < f0Frames.length; i += 1) if (voicedMask[i] === 1 && f0Frames[i] > 0) voicedF0.push(f0Frames[i]);
+    const med = median(voicedF0);
+    if (med > 0) {
+      for (let i = 0; i < f0Frames.length; i += 1) {
+        if (voicedMask[i] !== 1 || !(f0Frames[i] > 0)) continue;
+        if (Math.abs(12 * Math.log2(f0Frames[i] / med)) > 6.5) f0Frames[i] = med;
+      }
+    }
   }
   const ltas = new Float32Array(513), factor = 2 ** (1 / 6);
   for (let k = 0; k <= 512; k++) {

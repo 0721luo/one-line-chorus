@@ -1,27 +1,27 @@
 {
-  "generatedAt": "2026-12-09T11:35:12.643Z",
+  "generatedAt": "2026-12-09T12:45:11.956Z",
   "contractVersion": "v2",
   "engine": "vocoder",
   "dry": [
     {
       "noteIndex": 0,
-      "takeId": "u4",
+      "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 10.58,
-      "formantPct": 18.8,
-      "yinF0": 440.1,
+      "referenceDb": 0.74,
+      "formantPct": 78.7,
+      "yinF0": 440.09,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 3.92,
-      "hnrInDb": 30.83,
-      "hnrOutDb": 29.21
+      "envelopeDistanceDb": 1.98,
+      "hnrInDb": 35.53,
+      "hnrOutDb": 30.94
     },
     {
       "noteIndex": 1,
       "takeId": "u3",
       "targetHz": 523.25,
-      "referenceDb": 4.63,
+      "referenceDb": 4.62,
       "formantPct": 9.9,
       "yinF0": 523.43,
       "periodF0": 525,
@@ -106,7 +106,7 @@
       "takeId": "u3",
       "targetHz": 440,
       "referenceDb": 1.84,
-      "formantPct": 14.8,
+      "formantPct": 14.9,
       "yinF0": 440.13,
       "periodF0": 441,
       "pitchErrorCents": 0.5,
@@ -135,7 +135,7 @@
     "correct": {
       "id": "correct",
       "pitchErrorCents": 0.2,
-      "envelopeDistanceDb": 1.5234727193790507,
+      "envelopeDistanceDb": 1.5235145426022867,
       "formantPct": 0.8,
       "referenceDb": 0.69,
       "hnrDropDb": 0.93,
@@ -144,10 +144,10 @@
     "wrong-pitch": {
       "id": "wrong-pitch",
       "pitchErrorCents": 100,
-      "envelopeDistanceDb": 2.1905897466658146,
+      "envelopeDistanceDb": 2.1906481050957045,
       "formantPct": 2.8,
       "referenceDb": 1.06,
-      "hnrDropDb": 2.44,
+      "hnrDropDb": 2.45,
       "clickRatio": 1
     },
     "formant-shift": {
@@ -162,11 +162,11 @@
     "click": {
       "id": "click",
       "pitchErrorCents": 0.2,
-      "envelopeDistanceDb": 1.538144510607349,
+      "envelopeDistanceDb": 1.5381842435852948,
       "formantPct": 0.8,
       "referenceDb": 0.67,
-      "hnrDropDb": 0.61,
-      "clickRatio": 4.38
+      "hnrDropDb": 0.62,
+      "clickRatio": 4.35
     }
   },
   "calibration": {

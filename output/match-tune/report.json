@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T11:35:11.625Z",
+  "generatedAt": "2026-12-09T12:12:37.085Z",
   "contractVersion": "v2",
   "sampleRate": 22050,
   "song": {
@@ -50,7 +50,7 @@
     "sampleRate": 22050
   },
   "truth": {
-    "generatedAt": "2026-12-09T11:26:31.185Z",
+    "generatedAt": "2026-12-09T11:59:11.650Z",
     "sampleRate": 22050,
     "bpm": 90,
     "syllableSeconds": 0.55,
@@ -247,39 +247,43 @@
   "assignments": [
     {
       "noteIndex": 0,
-      "takeId": "u4",
+      "takeId": "u2",
       "unitIndex": 0,
-      "cost": 15.130004416409507,
-      "shiftSemitones": -5.001491178108549,
+      "cost": 6.116997782107172,
+      "shiftSemitones": 1.9971556333411045,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 5.093262667976387
     },
     {
       "noteIndex": 1,
       "takeId": "u3",
       "unitIndex": 1,
-      "cost": 6.131736766412348,
-      "shiftSemitones": -2.0020686281094964,
+      "cost": 6.1315155037429205,
+      "shiftSemitones": -2.0019948738863538,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 10.041968760696784
     },
     {
       "noteIndex": 2,
       "takeId": "u2",
       "unitIndex": 2,
-      "cost": 6.10678716559064,
-      "shiftSemitones": 1.9937520945022604,
+      "cost": 6.1068356140956785,
+      "shiftSemitones": 1.99376824400394,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 10.399505781590806
     },
     {
       "noteIndex": 3,
       "takeId": "u3",
       "unitIndex": 3,
-      "cost": 6.132233254825271,
-      "shiftSemitones": -2.0022341242471375,
+      "cost": 6.132130719563649,
+      "shiftSemitones": -2.0021999458265967,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 9.140097023822378
     },
     {
       "noteIndex": 4,
@@ -288,7 +292,8 @@
       "cost": 6.117038209423237,
       "shiftSemitones": 1.997169109113126,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 5.27595003032866
     },
     {
       "noteIndex": 5,
@@ -297,41 +302,43 @@
       "cost": 15.120533858954849,
       "shiftSemitones": 4.998334325623663,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 6.454726165567101
     },
     {
       "noteIndex": 6,
       "takeId": "u2",
       "unitIndex": 6,
-      "cost": 6.116262010452718,
+      "cost": 6.782928677119385,
       "shiftSemitones": 1.996910376122953,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 5.005115870297474
     },
     {
       "noteIndex": 7,
       "takeId": "u3",
       "unitIndex": 7,
-      "cost": 6.1258902662506545,
-      "shiftSemitones": -2.000119794722265,
+      "cost": 6.125781152588931,
+      "shiftSemitones": -2.0000834235016907,
       "stretchRatio": 0.9166666666666667,
-      "feasible": true
+      "feasible": true,
+      "timbreDistanceDb": 8.33629210622479
     }
   ],
-  "totalCost": 66.98048594831921,
+  "totalCost": 58.63376151759582,
   "stats": {
-    "nodes": 2200,
-    "pruned": 1622,
-    "elapsedMs": 6.90300000000002,
+    "nodes": 271,
+    "pruned": 156,
+    "elapsedMs": 15203.133300000001,
     "usableTakeIds": [
       "u2",
-      "u1",
-      "u4",
-      "u3"
+      "u3",
+      "u1"
     ]
   },
   "pitchErrorsCents": [
-    0.38,
+    0.37,
     0.58,
     0.1,
     0.53,
@@ -343,9 +350,9 @@
   "stems": [
     {
       "noteIndex": 0,
-      "takeId": "u4",
+      "takeId": "u2",
       "unitIndex": 0,
-      "srcF0": 587.38,
+      "srcF0": 392.06,
       "targetHz": 440,
       "startSec": 0,
       "durSec": 0.55,
@@ -378,7 +385,7 @@
       "noteIndex": 3,
       "takeId": "u3",
       "unitIndex": 3,
-      "srcF0": 587.41,
+      "srcF0": 587.4,
       "targetHz": 523.25,
       "startSec": 1.8,
       "durSec": 0.55,
@@ -434,7 +441,7 @@
   "score": [
     {
       "noteIndex": 0,
-      "takeId": "u4",
+      "takeId": "u2",
       "startSec": 0,
       "durSec": 0.55,
       "gain": 0.55

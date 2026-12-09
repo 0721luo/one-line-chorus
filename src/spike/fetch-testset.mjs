@@ -1,4 +1,4 @@
-// 职责：下载并整理测试音源（B 站为主），转成 22050Hz 单声道，产出可复现的标准测试集。
+﻿// 职责：下载并整理测试音源（B 站为主），转成 22050Hz 单声道，产出可复现的标准测试集。
 // 用法：node src/spike/fetch-testset.mjs [--skip-download]
 
 import fs from 'node:fs';
@@ -29,8 +29,9 @@ export const SITE_PROBE = [
 export const SOURCES = [
   { id: 'clean-interview', bvid: 'BV1tsCFzMEqc', kind: 'clean', label: '演播室访谈（干净人声）', clip: [112, 124] },
   { id: 'clean-interview2', bvid: 'BV1XtChziEJY', kind: 'clean', label: '演播室访谈 2（干净人声）', clip: [1050, 1062] },
-  { id: 'street-noisy', bvid: 'BV13FCvzGEHW', kind: 'noisy', label: '街头采访（环境噪声）', clip: [0, 12] },
+  { id: 'street-noisy', bvid: 'BV13FCvzGEHW', kind: 'noisy', label: '街头采访（环境噪声）', clip: [0, 30] },
   { id: 'street-loud', bvid: 'BV1Q8CbztEiR', kind: 'noisy', label: '街头采访 2（高电平、含配乐）', clip: [0, 12] },
+  { id: 'street-noisy2', bvid: 'BV1Q8CbztEiR', kind: 'noisy', label: '街头采访 3（后段、环境噪声）', clip: [200, 230] },
   { id: 'song-accomp', bvid: 'BV1RGkDzsEt7', kind: 'music', label: '演唱片段（含伴奏）', clip: [48, 54] },
 ];
 

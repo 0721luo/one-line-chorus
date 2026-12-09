@@ -37,10 +37,25 @@ export function matchUnits(unitsByTake, notes, opts = {}) {
       if (voiced / u.voicedMask.length < 0.4 || stretch < 0.5 || stretch > 2 || Math.abs(shift) > limit + 1e-10) continue;
       // 提前排除会在合成阶段触发 SHIFT_TOO_LARGE 的逐帧跨度，促使搜索换人。
       if (Array.from(u.f0Frames).some((f, i) => u.voicedMask[i] && f > 0 && Math.abs(12 * Math.log2(hz / f)) > 12 + 1e-10)) continue;
-      candidates.push({ s, noteIndex: k, takeId: entries[s][0], unitIndex: u.index,
+      candidates.push({ s, noteIndex: k, takeId: entries[s][0], unitIndex: u.index, unit: u, hz, duration,
         cost: 3 * Math.abs(shift) + Math.abs(Math.log2(stretch)), shiftSemitones: shift, stretchRatio: stretch, feasible: true });
     }
-    columns.push(candidates.sort((a, b) => a.cost - b.cost || a.s - b.s));
+    candidates.sort((a, b) => a.cost - b.cost || a.s - b.s);
+    // 音色可行性：只对代价最低的前 topK 个候选做探针（要真合成，代价高），
+    // 过不了音色门禁的候选直接剔除，避免"指标不合格的单元被选中"。
+    if (opts.timbreProbe) {
+      const topK = opts.timbreTopK ?? 3;
+      const probed = [];
+      for (let i = 0; i < candidates.length; i += 1) {
+        const c = candidates[i];
+        if (i >= topK) { probed.push(c); continue; }
+        const r = opts.timbreProbe(c.unit, c.hz, c.duration, k);
+        if (r.feasible) probed.push({ ...c, timbreDistanceDb: r.distance ?? null });
+      }
+      columns.push(probed);
+    } else {
+      columns.push(candidates);
+    }
   }
   const empty = columns.flatMap((c, i) => c.length ? [] : [i]);
   if (empty.length) return fail(`以下列无可行候选：${empty.join(',')}`);
@@ -52,7 +67,7 @@ export function matchUnits(unitsByTake, notes, opts = {}) {
   function visit(k, prev, total) {
     if (stopped) return;
     if (++nodes > maxNodes) { stopped = '搜索节点上限'; return; }
-    if (performance.now() - started >= timeout) { stopped = '搜索超时'; return; }
+    if (performance.now() - searchStart >= timeout) { stopped = '搜索超时'; return; }
     if (total + suffix[k] >= best) { pruned++; return; }
     if (coverage) {
       const missing = usable.filter(s => counts[s] === 0);
@@ -68,9 +83,11 @@ export function matchUnits(unitsByTake, notes, opts = {}) {
       if (stopped) break;
     }
   }
+  // 计时只覆盖搜索本身：音色探针要真合成，耗时不应吃掉搜索预算。
+  const searchStart = performance.now();
   visit(0, -1, 0);
   if (stopped) return fail(`${stopped}，未证明最优分配；nodes=${nodes}`);
   if (!solution) return fail(`覆盖约束冲突；各列候选=${columns.map(c => [...new Set(c.map(v => v.takeId))].join('/')).join(',')}`);
-  return { ok: true, contractVersion: CONTRACT_VERSION, assignments: solution.map(({ s, ...v }) => v), totalCost: best,
+  return { ok: true, contractVersion: CONTRACT_VERSION, assignments: solution.map(({ s, unit, hz, duration, ...v }) => v), totalCost: best,
     stats: { nodes, pruned, elapsedMs: performance.now() - started, usableTakeIds: usable.map(s => entries[s][0]) } };
 }

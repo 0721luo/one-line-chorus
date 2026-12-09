@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T11:06:23.819Z",
+  "generatedAt": "2026-12-09T12:12:54.881Z",
   "source": "samples/web/seg-48-54.wav",
   "denoised": false,
   "boundaries": [
@@ -17,8 +17,8 @@
     {
       "noteIndex": 0,
       "target": 392,
-      "measured": 392.1,
-      "errCents": 0.5,
+      "measured": 392.2,
+      "errCents": 0.8,
       "corrections": 0
     },
     {
@@ -32,42 +32,42 @@
       "noteIndex": 2,
       "target": 392,
       "measured": 392.1,
-      "errCents": 0.4,
+      "errCents": 0.7,
       "corrections": 0
     },
     {
       "noteIndex": 3,
       "target": 440,
       "measured": 440.2,
-      "errCents": 0.6,
+      "errCents": 0.7,
       "corrections": 0
     },
     {
       "noteIndex": 4,
       "target": 392,
       "measured": 392.1,
-      "errCents": 0.4,
+      "errCents": 0.5,
       "corrections": 0
     },
     {
       "noteIndex": 5,
       "target": 329.6,
-      "measured": 329.6,
-      "errCents": 0.1,
+      "measured": 329.7,
+      "errCents": 0.3,
       "corrections": 0
     },
     {
       "noteIndex": 6,
       "target": 329.6,
-      "measured": 329.6,
-      "errCents": 0,
+      "measured": 329.7,
+      "errCents": 0.1,
       "corrections": 0
     },
     {
       "noteIndex": 7,
       "target": 440,
       "measured": 440.1,
-      "errCents": 0.4,
+      "errCents": 0.6,
       "corrections": 0
     }
   ],

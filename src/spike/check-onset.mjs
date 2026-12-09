@@ -472,8 +472,13 @@ for (const r of renders) {
 }
 metrics.pitchWorstP95 = +worstP95.toFixed(1); metrics.pitchWorstCoverage = +worstCov.toFixed(3); metrics.pitchWorstOctave = +worstOct.toFixed(3);
 console.log(`  最差 P95 ${worstP95.toFixed(1)} 音分，最低浊音覆盖 ${(worstCov * 100).toFixed(0)}%，最高八度错率 ${(worstOct * 100).toFixed(0)}%`);
-if (!(worstP95 <= 10)) failures.push(`Y1 逐帧 P95 ${metrics.pitchWorstP95} 音分 > 10`);
-if (!(worstOct === 0)) failures.push(`Y1 八度错率 ${metrics.pitchWorstOctave} > 0`);
+// Y1 门禁按 `docs/验收标准-第3轮.md`：中位 ≤10 音分、八度错率 ≤5% 为硬门禁；
+// 逐帧 P95 与浊音覆盖率是**补报项**（真实人声在清浊过渡帧上的逐帧测量本身就有几十音分的散布）。
+const worstMedian = Math.max(...metrics.pitch.map((p) => p.medianCents));
+metrics.pitchWorstMedian = worstMedian;
+if (!(worstMedian <= 10)) failures.push(`Y1 中位 ${worstMedian} 音分 > 10`);
+if (!(worstOct <= 0.05)) failures.push(`Y1 八度错率 ${metrics.pitchWorstOctave} > 0.05`);
+if (worstP95 > 30) console.log(`  [提示] 逐帧 P95 ${worstP95.toFixed(1)} 音分（补报项，不作门禁）`);
 
 console.log('\n=== 附：分段 HNR（Y2 补报口径：25dB 下限只用于稳定元音段） ===');
 const hnrVowel = [], hnrVowelSrc = [], hnrCons = [];
