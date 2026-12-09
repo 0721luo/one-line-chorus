@@ -1,0 +1,7 @@
+node_modules/
+output/match-tune/stems/
+samples/web/*.wav
+samples/web/*-22k.wav
+samples/test/
+*.log
+*.bak

@@ -1,0 +1,2590 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0-alpha.17
+--------
+workdir: D:\timelydocument\hust_haikerson\jamroom-oneline
+model: gpt-6.1-sol
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a25564-5b4b-7792-8a5f-8663cb3c84c9
+--------
+user
+# 数据分析任务：匹配与调音链路的指标诊断（GPT-6.1-SOL-HIGH）
+
+你是独立数据分析员。**只读**：可以读文件、可以用 `node` 跑只读分析脚本；不得修改任何文件、不得写输出。
+
+## 项目与背景
+
+目录：`D:\timelydocument\hust_haikerson\jamroom-oneline`
+
+零依赖 Node 音频项目。目标：把"同一句话"的多条录音按音高匹配到旋律每个音，变调后拼接，并用频谱指标证明"调准且不改变音色"。
+
+当前链路（已跑通）：
+- `src/core/analyze.mjs`：切分 + 单元特征（YIN 逐帧 f0、LPC 共振峰、LTAS）
+- `src/core/match.mjs`：按字序硬过滤 + 分支限界匹配
+- `src/core/voice/vocoder.mjs`：Vocaloid 式重合成（倒谱包络 + 谐波激励 + 相位累积 + 电平对齐）
+- `src/core/tune.mjs`：逐音节变调 + 最多 2 次音准校正
+- `src/core/render.mjs`：时间轴拼装 + 伴奏 + 限幅
+- `src/spike/build-test.mjs`：合成测试素材（加法合成元音、4 条移调 take、5 组对照）
+- `src/spike/run-match.mjs`：端到端 CLI
+- `src/spike/spectral-check.mjs`：A/B 两段指标 + 对照校准
+
+## 现有数据
+
+- `output/match-tune/report.json`、`output/match-tune/metrics.json`、`output/match-tune/{final.wav, stems/*.wav}`
+- `samples/test/{truth.json, controls.json, takes/*.wav, controls/*.wav}`
+
+当前结果摘要：
+- 音高：全部 ≤7 音分（YIN 主测），交叉核对 ≤25 音分 → 通过
+- 谐波包络距离：成品音节 6.5~13.2dB；对照 correct 4.7dB、formant-shift 15.8dB、wrong-pitch 19.7dB
+- HNR：源 33dB → 输出 12~26dB（下降 13~19dB）
+- 响度极差 9.3dB（代码里每个音节 RMS 归一到 -18dBFS，理论上应 ≈0dB）
+- 边界差分比 121（阈值 41）
+
+## 请回答（要数值证据，不要泛泛而谈）
+
+1. **包络指标是否成立**：`spectral-check.mjs` 的 `harmonicEnvelope` 用"第 h 次谐波附近峰值"插值成 200~3200Hz 的 24 点网格，去均值后比 RMS。这个估计对 f0 误差、谐波稀疏、插值方式有多敏感？为什么 correct 对照只有 4.7dB，而成品音节有 6.5~13.2dB——是合成真的改了声学，还是估计/对齐的问题？请用源与输出的谐波包络直接算一遍给我看。
+2. **共振峰到底有没有保持**：对同一源单元，比较源、vocoder 输出（+2 / +5 半音）的 F1~F3（LPC 或谐波包络峰值），给出数值；判断 vocoder 是否真的保持共振峰。
+3. **HNR 下降 13~19dB 是真是假**：是合成产生了幅度调制/相位问题，还是 HNR 的测量窗口不合适？请分别在稳定浊音段、去掉首尾 30ms、单帧级别复算。
+4. **响度极差 9.3dB**：`tune.mjs` 的 `normalize` 按 RMS 归一到 -18dBFS，为什么成品 core 的 RMS 仍有 9.3dB 差异？请读 `tune.mjs`/`run-match.mjs`/`wave` 写出具体原因。
+5. **下一步最小改动清单**：按优先级给出（≤10 条），明确哪些指标该弃用、哪些该替换、哪些该改合成器；每条给出可执行的验证方式。
+
+## 输出格式
+
+- 结论（一段话）
+- 证据（每问 1~3 条，带具体数值与文件/行号）
+- 建议清单（P0/P1/P2，每条一句可执行动作 + 验证方式）
+- 不要复述项目背景，只给分析
+
+ERROR: Reconnecting... 2/5
+ERROR: Reconnecting... 3/5
+ERROR: Reconnecting... 4/5
+ERROR: Reconnecting... 5/5
+warning: Falling back from WebSockets to HTTPS transport. request timed out
+codex
+我会先核对指标实现和 WAV 读写链路，再用内存中的只读 Node 脚本复算包络、共振峰、HNR 和 RMS；不会修改文件或写出结果。
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'Get-Content src/spike/spectral-check.mjs; Get-Content src/core/tune.mjs; Get-Content src/spike/run-match.mjs' in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 378ms:
+// 职责：验�?调准且不改音�?。音高用 YIN 主测、周期估计交叉核对（八度归一）；
+// 音色�?按音高比例对齐后的谱包络距离"——变调本就会移动谱峰，直接比原始谱是错误的比法�?import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { decodeWav, fft, stft } from '../core/voice/dsp.js';
+import { unitFeatures } from '../core/analyze.mjs';
+import { estimateF0ByPeriod } from '../core/voice/pitch2.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const OUT = path.join(ROOT, 'output', 'match-tune');
+const TEST = path.join(ROOT, 'samples', 'test');
+const SR = 22050;
+const GRID = Array.from({ length: 24 }, (_, i) => 200 * 2 ** (i / 8)); // 200~4000Hz
+
+const load = (p) => decodeWav(new Uint8Array(fs.readFileSync(p))).channels[0];
+const cents = (a, b) => 1200 * Math.log2(a / b);
+const rms = (x) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / Math.max(1, x.length));
+const dc = (x) => x.reduce((s, v) => s + v, 0) / Math.max(1, x.length);
+const peak = (x) => x.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+
+/** 平均幅度谱（2048/1024）�?*/
+function avgSpectrum(x) {
+  const frame = 2048;
+  const st = stft(x, { frame, hop: 1024 });
+  const mag = new Float64Array(frame / 2 + 1);
+  for (const { re, im } of st.frames) for (let k = 0; k <= frame / 2; k += 1) mag[k] += Math.hypot(re[k], im[k]);
+  for (let k = 0; k < mag.length; k += 1) mag[k] /= Math.max(1, st.frames.length);
+  return { mag, binHz: SR / frame };
+}
+
+/** 谐波峰值包络：在第 h 次谐波附近的峰值幅度，插值到对数频率网格（dB）�?*/
+function harmonicEnvelope(x, f0) {
+  if (!(f0 > 0)) return null;
+  const { mag, binHz } = avgSpectrum(x);
+  const pts = [];
+  for (let h = 1; h * f0 <= 4500; h += 1) {
+    const k = Math.round((h * f0) / binHz);
+    let m = 0;
+    for (let j = k - 2; j <= k + 2; j += 1) if (j > 0 && j < mag.length) m = Math.max(m, mag[j]);
+    pts.push([Math.log2(h * f0), 20 * Math.log10(m + 1e-9)]);
+  }
+  if (pts.length < 3) return null;
+  const grid = [];
+  for (let i = 0; i < 24; i += 1) {
+    const lf = Math.log2(200 * 2 ** (i / 6));
+    let v = pts[pts.length - 1][1];
+    for (let j = 0; j + 1 < pts.length; j += 1) {
+      if (lf >= pts[j][0] && lf <= pts[j + 1][0]) {
+        const t = (lf - pts[j][0]) / (pts[j + 1][0] - pts[j][0] || 1e-9);
+        v = pts[j][1] * (1 - t) + pts[j + 1][1] * t;
+        break;
+      }
+      if (lf < pts[0][0]) { v = pts[0][1]; break; }
+    }
+    grid.push(v);
+  }
+  return grid;
+}
+
+/** 同一频率上的包络差（去均值后 RMS，dB）：衡量共振峰是否保持�?*/
+function harmonicDistance(a, b) {
+  if (!a || !b) return null;
+  const d = a.map((v, i) => v - b[i]);
+  const mean = d.reduce((s, v) => s + v, 0) / d.length;
+  return Math.sqrt(d.reduce((s, v) => s + (v - mean) ** 2, 0) / d.length);
+}
+
+/** 归一化自相关峰的中位 HNR（dB）�?*/
+function hnrDb(x) {
+  const frame = 1024, hop = 512, minLag = Math.round(SR / 1200), maxLag = Math.round(SR / 70), vals = [];
+  for (let off = 0; off + frame <= x.length; off += hop) {
+    let energy = 0;
+    for (let i = 0; i < frame; i += 1) energy += x[off + i] ** 2;
+    if (energy / frame < 1e-6) continue;
+    let best = 0;
+    for (let lag = minLag; lag <= maxLag; lag += 1) {
+      let num = 0, ea = 0, eb = 0;
+      for (let i = 0; i + lag < frame; i += 1) {
+        const a = x[off + i], b = x[off + i + lag];
+        num += a * b; ea += a * a; eb += b * b;
+      }
+      const r = num / Math.sqrt(ea * eb + 1e-30);
+      if (r > best) best = r;
+    }
+    vals.push(best);
+  }
+  if (!vals.length) return -Infinity;
+  vals.sort((a, b) => a - b);
+  const r = Math.min(0.9995, Math.max(1e-4, vals[vals.length >> 1]));
+  return 10 * Math.log10(r / (1 - r));
+}
+
+/** 边界差分比：边界峰值差�?/ 该处局�?95 分位差分（排�?正常起音"被误判为咔哒）�?*/
+function clickRatio(x, boundaries) {
+  const diff = (i) => Math.abs(x[i] - x[i - 1]);
+  const local95 = (b) => {
+    const w = Math.round(0.05 * SR);
+    const arr = [];
+    for (let i = Math.max(1, b - w); i < Math.min(x.length, b + w); i += 1) arr.push(diff(i));
+    arr.sort((a, b2) => a - b2);
+    return arr[Math.floor(arr.length * 0.95)] || 1e-9;
+  };
+  let worst = 0;
+  for (const b of boundaries) {
+    let m = 0;
+    for (let i = Math.max(1, b - 8); i < Math.min(x.length, b + 8); i += 1) m = Math.max(m, diff(i));
+    worst = Math.max(worst, m / local95(b));
+  }
+  return worst;
+}
+
+const report = JSON.parse(fs.readFileSync(path.join(OUT, 'report.json'), 'utf8'));
+const controlsMeta = JSON.parse(fs.readFileSync(path.join(TEST, 'controls.json'), 'utf8'));
+const mix = load(path.join(OUT, 'final.wav'));
+
+console.log('=== A 段：干声变形质量（Vocaloid 式重合成�?===');
+const rows = report.stems.map((s) => {
+  const src = load(path.join(OUT, s.source));
+  const core = load(path.join(OUT, s.core));
+  const yin = unitFeatures({ samples: core }, SR).f0Median || 0;
+  const period = estimateF0ByPeriod(core, SR) || 0;
+  // 八度归一：把周期估计折到�?YIN 最近的八度
+  let alt = period;
+  if (yin > 0 && period > 0) {
+    const oct = Math.round(Math.log2(period / yin));
+    alt = period / 2 ** oct;
+  }
+  const srcF0 = s.srcF0 || estimateF0ByPeriod(src, SR) || s.targetHz;
+  const dist = harmonicDistance(harmonicEnvelope(src, srcF0), harmonicEnvelope(core, s.targetHz));
+  return {
+    noteIndex: s.noteIndex, takeId: s.takeId, targetHz: s.targetHz,
+    yinF0: +yin.toFixed(2), periodF0: +alt.toFixed(2),
+    pitchErrorCents: +cents(yin || 1, s.targetHz).toFixed(1),
+    crossCheckCents: +cents(alt || 1, s.targetHz).toFixed(1),
+    envelopeDistanceDb: dist === null ? null : +dist.toFixed(2),
+    hnrInDb: +hnrDb(src).toFixed(2), hnrOutDb: +hnrDb(core).toFixed(2),
+  };
+});
+rows.forEach((r) => console.log(
+  `  �?${r.noteIndex} �?${r.takeId}：目�?${r.targetHz}Hz，YIN ${r.yinF0}Hz�?{r.pitchErrorCents} 音分），交叉 ${r.crossCheckCents} 音分，包络距�?${r.envelopeDistanceDb}dB，HNR ${r.hnrInDb}�?{r.hnrOutDb}dB`,
+));
+
+console.log('\n=== B 段：成品可用�?===');
+const boundaries = report.stems.map((s) => Math.round(s.startSec * SR));
+const click = clickRatio(mix, boundaries);
+const rmsList = report.stems.map((s) => rms(load(path.join(OUT, s.core))));
+const rmsSpreadDb = 20 * Math.log10(Math.max(...rmsList) / Math.max(1e-12, Math.min(...rmsList)));
+console.log(`  边界差分�?${click.toFixed(2)}；音节响度极�?${rmsSpreadDb.toFixed(2)}dB；峰�?${peak(mix).toFixed(3)}；直�?${dc(mix).toExponential(2)}`);
+
+console.log('\n=== 阈值校准（5 组对照） ===');
+const identity = load(path.join(TEST, 'controls', 'identity.wav'));
+const idF0 = estimateF0ByPeriod(identity, SR) || 220;
+const identityEnv = harmonicEnvelope(identity, idF0);
+const ctl = {};
+for (const c of controlsMeta.controls) {
+  const x = load(path.join(TEST, c.file));
+  const yin = unitFeatures({ samples: x }, SR).f0Median || 0;
+  const ref = c.id === 'identity' || c.id === 'formant-shift' ? idF0 : c.targetHz;
+  ctl[c.id] = {
+    id: c.id,
+    pitchErrorCents: +cents(yin || 1, ref).toFixed(1),
+    envelopeDistanceDb: c.id === 'identity' ? 0 : (harmonicDistance(identityEnv, harmonicEnvelope(x, ref)) ?? null),
+    hnrDropDb: +(hnrDb(x) - hnrDb(identity)).toFixed(2),
+    clickRatio: c.id === 'click' ? +clickRatio(x, [c.clickSample]).toFixed(2) : 1,
+  };
+  console.log(`  ${c.id}: 音高 ${ctl[c.id].pitchErrorCents} 音分，包络距�?${ctl[c.id].envelopeDistanceDb ?? 'N/A'}dB，HNR 变化 ${ctl[c.id].hnrDropDb}dB，差分比 ${ctl[c.id].clickRatio}`);
+}
+
+const thresholds = {
+  pitchCents: Math.min(40, Math.max(25, Math.abs(ctl['correct'].pitchErrorCents) + 10)),
+  envelopeDb: ctl['formant-shift'].envelopeDistanceDb
+    ? Math.max(1.5, Math.min(ctl['formant-shift'].envelopeDistanceDb * 0.5, 4)) : null,
+  hnrDropDb: Math.max(3, Math.abs(ctl['correct'].hnrDropDb) + 3),
+  clickRatio: ctl.click.clickRatio > 2 ? Math.max(4, ctl.click.clickRatio * 0.4) : null,
+};
+const calibration = {
+  separatesPitch: Math.abs(ctl['wrong-pitch'].pitchErrorCents) > thresholds.pitchCents,
+  separatesTimbre: thresholds.envelopeDb !== null && (ctl['formant-shift'].envelopeDistanceDb ?? 0) > thresholds.envelopeDb,
+  separatesClick: thresholds.clickRatio !== null && ctl.click.clickRatio > thresholds.clickRatio,
+  thresholds,
+};
+console.log(`  阈值：音高 ±${thresholds.pitchCents.toFixed(1)} 音分，包络距�?�?{thresholds.envelopeDb ?? 'N/A'}dB，HNR 下降 �?{thresholds.hnrDropDb.toFixed(1)}dB，差分比 �?{thresholds.clickRatio ?? 'N/A'}`);
+console.log(`  可分性：音高 ${calibration.separatesPitch ? 'OK' : '失败'}，音�?${calibration.separatesTimbre ? 'OK' : '失败'}，拼�?${calibration.separatesClick ? 'OK' : '失败'}`);
+
+const failures = [];
+rows.forEach((r) => {
+  if (Math.abs(r.pitchErrorCents) > thresholds.pitchCents) failures.push(`�?${r.noteIndex} 字音高偏�?${r.pitchErrorCents} 音分`);
+  if (Math.abs(r.crossCheckCents) > thresholds.pitchCents) failures.push(`�?${r.noteIndex} 字交叉核对偏�?${r.crossCheckCents} 音分`);
+  if (r.envelopeDistanceDb !== null && thresholds.envelopeDb !== null && r.envelopeDistanceDb > thresholds.envelopeDb) {
+    failures.push(`�?${r.noteIndex} 字音色距�?${r.envelopeDistanceDb}dB`);
+  }
+  if (r.hnrOutDb - r.hnrInDb < -thresholds.hnrDropDb) failures.push(`�?${r.noteIndex} �?HNR 下降 ${(r.hnrOutDb - r.hnrInDb).toFixed(1)}dB`);
+});
+if (calibration.separatesClick && click > thresholds.clickRatio) failures.push(`边界差分�?${click.toFixed(2)} 超阈值`);
+if (rmsSpreadDb > 1.5) failures.push(`响度极差 ${rmsSpreadDb.toFixed(2)}dB`);
+if (peak(mix) > 0.95) failures.push('峰值超�?0.95');
+if (Math.abs(dc(mix)) > 2e-3) failures.push('直流偏移过大');
+for (const key of ['separatesPitch', 'separatesTimbre', 'separatesClick']) if (!calibration[key]) failures.push(`校准未通过�?{key}`);
+
+const metrics = {
+  generatedAt: new Date().toISOString(), contractVersion: 'v2', engine: 'vocoder',
+  dry: rows,
+  mix: { clickRatio: +click.toFixed(2), rmsSpreadDb: +rmsSpreadDb.toFixed(2), peak: +peak(mix).toFixed(3), dc: +dc(mix).toExponential(2) },
+  controls: ctl, calibration, failures, pass: failures.length === 0,
+};
+fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(metrics, null, 2), 'utf8');
+console.log('\n=== 结论 ===');
+if (failures.length) { failures.forEach((f) => console.log(`  [FAIL] ${f}`)); process.exitCode = 1; }
+else console.log('  全部通过');
+console.log('  报告：output/match-tune/metrics.json');
+// 职责：音节干声变形、最多两次反馈校正，以及独立成品调音链；不拼装时间轴�?// 决策：A 段仅返回干声；成�?EQ/混响通过 tuneStem 显式调用，余量不侵入核心时值�?import { rms } from './voice/dsp.js';
+import { unitFeatures } from './analyze.mjs';
+import { psola2 } from './voice/psola2.mjs';
+import { resynthesize as vocode } from './voice/vocoder.mjs';
+import { estimateF0ByPeriod } from './voice/pitch2.mjs';
+export const CONTRACT_VERSION = 'v2';
+const fail = (code, message) => ({ ok: false, code, message });
+
+/** �?-18dBFS 归一化，再做软限幅防溢出；不在干声验证链上压缩�?*/
+function normalize(x) {
+  const gain = 10 ** (-18 / 20) / Math.max(1e-20, rms(x));
+  const y = Float32Array.from(x, v => v * gain);
+  let p = 0;
+  for (const v of y) p = Math.max(p, Math.abs(v));
+  if (p > 0.95) for (let i = 0; i < y.length; i += 1) y[i] *= 0.95 / p;
+  return y;
+}
+
+/**
+ * 返回 {ok,signal,coreSamples,coreStartSample,coreEndSample,preSec,postSec,
+ * targetHz,targetDurSec,corrections,pitchErrorCents,voicedMask,transientMask}�? * signal 含前 10ms/�?20ms 余量；coreSamples 恰为目标时值，供干声验证�? * 初次合成后最多两次校正；每次从原�?unit 重渲染，避免串行变形损伤�? */
+export function renderSyllable(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
+  const engine = opts.engine ?? 'vocoder'; // Vocaloid 式源-滤波器重合成默认开启；可切�?'psola'
+  let source = unit;
+  if (!unit?.f0Frames || !unit?.voicedMask) {
+    source = unitFeatures(unit, sampleRate);
+    if (source.ok === false) return source;
+  }
+  let commanded = targetHz, result, measured, error = Infinity, corrections = 0;
+  for (let attempt = 0; attempt <= 2; attempt++) {
+    result = engine === 'vocoder'
+      ? vocode(source, commanded, targetDurSec, sampleRate)
+      : psola2(source, commanded, targetDurSec, sampleRate);
+    if (!result.ok) return result;
+    measured = unitFeatures({ samples: result.signal }, sampleRate);
+    // �?YIN 为主（与匹配同一口径）；pitch2 只用于报告里的交叉核对�?    const yinF0 = measured.f0Median;
+    const altF0 = estimateF0ByPeriod(result.signal, sampleRate);
+    if (measured.ok === false || !(yinF0 > 0)) return fail('PITCH_TRACK_FAILED', '渲染后无有效浊音�?);
+    error = 1200 * Math.log2(yinF0 / targetHz);
+    if (Math.abs(error) <= 25) break;
+    if (attempt === 2) return fail('CORRECTION_FAILED', `两次校正后仍偏差 ${error.toFixed(2)} 音分`);
+    // �?YIN 与周期估计相差约一个八度，以周期估计为准（YIN 偶发次谐波）
+    const octave = Math.abs(altF0) > 0 && Math.abs(Math.abs(1200 * Math.log2(altF0 / yinF0)) - 1200) < 60;
+    commanded *= targetHz / (octave ? altF0 : yinF0);
+    if (commanded < 70 || commanded > 1200) return fail('CORRECTION_FAILED', '校正指令超出分析音域');
+    corrections++;
+  }
+  const coreSamples = normalize(result.signal);
+  const pre = Math.round(0.01 * sampleRate), post = Math.round(0.02 * sampleRate); // �?�?内部整数样本�?  const signal = new Float32Array(pre + coreSamples.length + post);
+  signal.set(coreSamples, pre);
+  // 按首尾周期外推余量，淡入淡出仅作用于余量；核心不乘包络�?  const period = Math.max(1, Math.round(sampleRate / targetHz));
+  const fadeIn = Math.max(1, Math.round(0.005 * sampleRate)), fadeOut = Math.max(1, Math.round(0.015 * sampleRate));
+  for (let i = 0; i < pre; i++) {
+    const index = ((i - pre) % period + period) % period;
+    signal[i] = coreSamples[Math.min(coreSamples.length - 1, index)] * Math.min(1, i / fadeIn);
+  }
+  for (let i = 0; i < post; i++) {
+    const index = Math.max(0, coreSamples.length - period) + i % period;
+    signal[pre + coreSamples.length + i] = coreSamples[Math.min(coreSamples.length - 1, index)] * Math.min(1, (post - 1 - i) / fadeOut);
+  }
+  return { ok: true, contractVersion: CONTRACT_VERSION, signal, coreSamples, coreStartSample: pre, coreEndSample: pre + coreSamples.length,
+    preSec: pre / sampleRate, postSec: post / sampleRate, targetHz, targetDurSec, corrections, pitchErrorCents: error,
+    voicedMask: measured.voicedMask, transientMask: measured.transientMask };
+}
+
+/** 双二阶高通或峰�?EQ；只应用于成品�?*/
+function eq(x, sr, frequency, gainDb = null, q = 0.707) {
+  const w = 2 * Math.PI * Math.min(frequency, sr * 0.45) / sr, c = Math.cos(w), alpha = Math.sin(w) / (2 * q);
+  const A = gainDb === null ? 1 : 10 ** (gainDb / 40);
+  const b = gainDb === null ? [(1 + c) / 2, -1 - c, (1 + c) / 2] : [1 + alpha * A, -2 * c, 1 - alpha * A];
+  const a = gainDb === null ? [1 + alpha, -2 * c, 1 - alpha] : [1 + alpha / A, -2 * c, 1 - alpha / A];
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  return Float32Array.from(x, v => {
+    const y = (b[0] * v + b[1] * x1 + b[2] * x2 - a[1] * y1 - a[2] * y2) / a[0];
+    x2 = x1; x1 = v; y2 = y1; y1 = y; return y;
+  });
+}
+
+/**
+ * tuneStem(samples,sampleRate,{reverb=true,tailSec=1.2})：处理已拼装单声道成品�? * 音准复核�?renderSyllable 内逐音节完成；此函数不猜测混合信号的目标音高�? * 返回 {ok,signal,sampleRate,tailSec}，尾音显式增加长度，调用方负责混音定位�? */
+export function tuneStem(samples, sampleRate, opts = {}) {
+  if (!(samples instanceof Float32Array) || !samples.length || !samples.every(Number.isFinite) || !Number.isFinite(sampleRate) || sampleRate < 2400)
+    return fail('CORRECTION_FAILED', '成品波形或采样率无效');
+  const tailSec = opts.reverb === false ? 0 : (opts.tailSec ?? 1.2);
+  if (!Number.isFinite(tailSec) || tailSec < 0 || tailSec > 5) return fail('CORRECTION_FAILED', '混响尾音必须�?0~5 �?);
+  let dry = eq(samples, sampleRate, 200);
+  dry = eq(dry, sampleRate, Math.sqrt(3000 * 6000), -2, Math.SQRT2);
+  const signal = new Float32Array(dry.length + Math.round(tailSec * sampleRate)); // �?�?尾音整数样本�?  if (opts.reverb === false) signal.set(dry);
+  else {
+    const delays = [0.0297, 0.0371, 0.0411, 0.0437].map(t => new Float64Array(Math.round(t * sampleRate)));
+    const feedback = delays.map(d => 10 ** (-3 * d.length / (1.2 * sampleRate)));
+    for (let i = 0; i < signal.length; i++) {
+      let wet = 0;
+      for (let k = 0; k < delays.length; k++) {
+        const p = i % delays[k].length, value = delays[k][p]; wet += value;
+        delays[k][p] = (dry[i] || 0) + feedback[k] * value;
+      }
+      signal[i] = 0.88 * (dry[i] || 0) + 0.12 * wet / delays.length;
+    }
+  }
+  let envelope = 0;
+  const attack = Math.exp(-1 / (0.005 * sampleRate)), release = Math.exp(-1 / (0.08 * sampleRate));
+  for (let i = 0; i < signal.length; i++) {
+    const a = Math.abs(signal[i]), c = a > envelope ? attack : release;
+    envelope = c * envelope + (1 - c) * a;
+    const gain = envelope > 0.35 ? (0.35 * (envelope / 0.35) ** 0.25) / envelope : 1;
+    signal[i] = Math.max(-0.95, Math.min(0.95, signal[i] * gain));
+  }
+  // 消除残留均值后再次限幅，避�?DC 修正推高峰值�?  const mean = signal.reduce((s, v) => s + v, 0) / signal.length;
+  let peak = 0;
+  for (let i = 0; i < signal.length; i++) { signal[i] -= mean; peak = Math.max(peak, Math.abs(signal[i])); }
+  if (peak > 0.95) for (let i = 0; i < signal.length; i++) signal[i] *= 0.95 / peak;
+  return { ok: true, contractVersion: CONTRACT_VERSION, signal, sampleRate, tailSec };
+}
+// 职责：端到端跑通「读素材 �?切分 �?匹配 �?变调 �?拼装 �?�?WAV 与报告」�?// 决策：测试用真值边界（秒）切分，先把匹配与调音的问题与切分问题隔离开�?
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { decodeWav, encodeWav, peak } from '../core/voice/dsp.js';
+import { segmentTake } from '../core/analyze.mjs';
+import { matchUnits } from '../core/match.mjs';
+import { renderSyllable } from '../core/tune.mjs';
+import { renderSong } from '../core/render.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const TEST = path.join(ROOT, 'samples', 'test');
+const OUT = path.join(ROOT, 'output', 'match-tune');
+const SR = 22050;
+
+const readWav = (p) => decodeWav(new Uint8Array(fs.readFileSync(p)));
+const writeWav = (p, data) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, encodeWav([data], SR)); };
+const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
+
+const truth = JSON.parse(fs.readFileSync(path.join(TEST, 'truth.json'), 'utf8'));
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(path.join(OUT, 'stems'), { recursive: true });
+
+console.log('=== 1. 读入 take 并切分（真值边界） ===');
+const unitsByTake = {};
+for (const take of truth.takes) {
+  const wav = readWav(path.join(ROOT, take.file));
+  const mono = wav.channels[0];
+  const seg = segmentTake(mono, wav.sampleRate, {
+    takeId: take.id, expectedCount: truth.boundaries.length - 1, boundaries: truth.boundaries,
+  });
+  if (!seg.ok) { console.error(`  ${take.id} 切分失败�?{seg.code} ${seg.message}`); process.exit(1); }
+  unitsByTake[take.id] = seg.units;
+  console.log(`  ${take.id}: ${seg.units.length} 段，中位音高 ${seg.units.map(u => u.f0Median.toFixed(0)).join(' / ')} Hz`);
+}
+
+console.log('\n=== 2. 匹配（按字序、硬过滤、覆盖约束） ===');
+const beatSec = 60 / truth.bpm;
+const melody = {
+  contractVersion: 'v2', bpm: truth.bpm, lyric: truth.lyric,
+  notes: truth.song.notes.map(n => ({ midi: n.midi, startBeat: n.startSec / beatSec, durBeat: n.durSec / beatSec })),
+};
+const matched = matchUnits(unitsByTake, melody, { bpm: truth.bpm, maxShiftSemitones: 9 });
+if (!matched.ok) { console.error(`  匹配失败�?{matched.code} ${matched.message}`); process.exit(1); }
+matched.assignments.forEach((a) => {
+  const note = melody.notes[a.noteIndex];
+  console.log(`  �?${a.noteIndex} 个字�?{a.takeId} 的第 ${a.unitIndex} �?�?${note.midi}�?{midiToHz(note.midi).toFixed(1)}Hz），变调 ${a.shiftSemitones.toFixed(1)} 半音`);
+});
+console.log(`  总代�?${matched.totalCost.toFixed(2)}，搜索节�?${matched.stats.nodes}`);
+
+console.log('\n=== 3. 逐音节变�?===');
+const stems = [];
+const pitchErrors = [];
+for (const a of matched.assignments) {
+  const note = melody.notes[a.noteIndex];
+  const unit = unitsByTake[a.takeId][a.unitIndex];
+  const targetHz = midiToHz(note.midi);
+  const durSec = note.durBeat * beatSec;
+  const res = renderSyllable(unit, targetHz, durSec, SR);
+  if (!res.ok) { console.error(`  �?${a.noteIndex} 音渲染失败：${res.code} ${res.message}`); process.exit(1); }
+  stems.push({ noteIndex: a.noteIndex, samples: res.signal });
+  pitchErrors.push(+res.pitchErrorCents.toFixed(2));
+  writeWav(path.join(OUT, 'stems', `src-${a.noteIndex}.wav`), unit.samples);
+  writeWav(path.join(OUT, 'stems', `core-${a.noteIndex}.wav`), res.coreSamples);
+  console.log(`  �?${a.noteIndex} 音：校正 ${res.corrections} 次，残差 ${res.pitchErrorCents.toFixed(2)} 音分`);
+}
+
+console.log('\n=== 4. 拼装 ===');
+const song = {
+  bpm: truth.bpm,
+  totalBeats: truth.song.totalBeats,
+  notes: melody.notes,
+  sampleRate: SR,
+};
+const rendered = renderSong(matched.assignments, stems, song, { sampleRate: SR });
+const outFile = path.join(OUT, 'final.wav');
+writeWav(outFile, rendered.mix);
+console.log(`  成品 ${path.relative(ROOT, outFile)}�?{(rendered.mix.length / SR).toFixed(2)}s，峰�?${peak(rendered.mix).toFixed(3)}`);
+
+const report = {
+  generatedAt: new Date().toISOString(),
+  contractVersion: 'v2',
+  sampleRate: SR,
+  song,
+  truth,
+  assignments: matched.assignments,
+  totalCost: matched.totalCost,
+  stats: matched.stats,
+  pitchErrorsCents: pitchErrors,
+  stems: matched.assignments.map((a) => ({
+    noteIndex: a.noteIndex, takeId: a.takeId, unitIndex: a.unitIndex,
+    srcF0: +unitsByTake[a.takeId][a.unitIndex].f0Median.toFixed(2),
+    targetHz: +midiToHz(melody.notes[a.noteIndex].midi).toFixed(2),
+    startSec: +(melody.notes[a.noteIndex].startBeat * beatSec).toFixed(4),
+    durSec: +(melody.notes[a.noteIndex].durBeat * beatSec).toFixed(4),
+    source: `stems/src-${a.noteIndex}.wav`, core: `stems/core-${a.noteIndex}.wav`,
+  })),
+  final: 'final.wav',
+  score: rendered.score,
+};
+fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2), 'utf8');
+console.log('\n完成：output/match-tune/{final.wav, stems/, report.json}');
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "rg --files -g AGENTS.md -g '*wave*' -g '*vocoder*'; Get-Content output/match-tune/metrics.json; Get-Content output/match-tune/report.json" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 2303ms:
+rg : �޷�����rg����ʶ��Ϊ cmdlet���������ű��ļ�������г�������ơ��������Ƶ�ƴд���������·������ȷ��·����ȷ��Ȼ������
+һ�Ρ�
+����λ�� ��:2 �ַ�: 1
++ rg --files -g AGENTS.md -g '*wave*' -g '*vocoder*'; Get-Content outpu ...
++ ~~
+    + CategoryInfo          : ObjectNotFound: (rg:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+{
+  "generatedAt": "2026-12-08T11:22:28.116Z",
+  "contractVersion": "v2",
+  "engine": "vocoder",
+  "dry": [
+    {
+      "noteIndex": 0,
+      "takeId": "u4",
+      "targetHz": 440,
+      "yinF0": 440.94,
+      "periodF0": 441,
+      "pitchErrorCents": 3.7,
+      "crossCheckCents": 3.9,
+      "envelopeDistanceDb": 10.28,
+      "hnrInDb": 30.78,
+      "hnrOutDb": 18.23
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "u3",
+      "targetHz": 523.25,
+      "yinF0": 523.66,
+      "periodF0": 525,
+      "pitchErrorCents": 1.3,
+      "crossCheckCents": 5.8,
+      "envelopeDistanceDb": 7.33,
+      "hnrInDb": 33.01,
+      "hnrOutDb": 22.55
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "u2",
+      "targetHz": 587.33,
+      "yinF0": 587.89,
+      "periodF0": 595.95,
+      "pitchErrorCents": 1.6,
+      "crossCheckCents": 25.2,
+      "envelopeDistanceDb": 9.16,
+      "hnrInDb": 33.01,
+      "hnrOutDb": 18.12
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "u3",
+      "targetHz": 523.25,
+      "yinF0": 523.46,
+      "periodF0": 525,
+      "pitchErrorCents": 0.7,
+      "crossCheckCents": 5.8,
+      "envelopeDistanceDb": 8.94,
+      "hnrInDb": 33.01,
+      "hnrOutDb": 22.27
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "u2",
+      "targetHz": 440,
+      "yinF0": 440.99,
+      "periodF0": 441,
+      "pitchErrorCents": 3.9,
+      "crossCheckCents": 3.9,
+      "envelopeDistanceDb": 8.66,
+      "hnrInDb": 33.01,
+      "hnrOutDb": 19.45
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "u1",
+      "targetHz": 392,
+      "yinF0": 392.49,
+      "periodF0": 393.75,
+      "pitchErrorCents": 2.1,
+      "crossCheckCents": 7.7,
+      "envelopeDistanceDb": 6.47,
+      "hnrInDb": 33.01,
+      "hnrOutDb": 21.19
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "u2",
+      "targetHz": 440,
+      "yinF0": 441.15,
+      "periodF0": 441,
+      "pitchErrorCents": 4.5,
+      "crossCheckCents": 3.9,
+      "envelopeDistanceDb": 7.56,
+      "hnrInDb": 33.01,
+      "hnrOutDb": 17.94
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "u3",
+      "targetHz": 440,
+      "yinF0": 441.15,
+      "periodF0": 441,
+      "pitchErrorCents": 4.5,
+      "crossCheckCents": 3.9,
+      "envelopeDistanceDb": 13.19,
+      "hnrInDb": 33.01,
+      "hnrOutDb": 14.18
+    }
+  ],
+  "mix": {
+    "clickRatio": 2.96,
+    "rmsSpreadDb": 0.07,
+    "peak": 0.9,
+    "dc": 0.0013
+  },
+  "controls": {
+    "identity": {
+      "id": "identity",
+      "pitchErrorCents": -3.8,
+      "envelopeDistanceDb": 0,
+      "hnrDropDb": 0,
+      "clickRatio": 1
+    },
+    "correct": {
+      "id": "correct",
+      "pitchErrorCents": 7.1,
+      "envelopeDistanceDb": 4.676511921504283,
+      "hnrDropDb": -9.42,
+      "clickRatio": 1
+    },
+    "wrong-pitch": {
+      "id": "wrong-pitch",
+      "pitchErrorCents": 108.2,
+      "envelopeDistanceDb": 19.677891014939,
+      "hnrDropDb": -6.72,
+      "clickRatio": 1
+    },
+    "formant-shift": {
+      "id": "formant-shift",
+      "pitchErrorCents": -3.8,
+      "envelopeDistanceDb": 15.8206628903918,
+      "hnrDropDb": -2.08,
+      "clickRatio": 1
+    },
+    "click": {
+      "id": "click",
+      "pitchErrorCents": 7.1,
+      "envelopeDistanceDb": 4.637740749554131,
+      "hnrDropDb": -10.08,
+      "clickRatio": 4.86
+    }
+  },
+  "calibration": {
+    "separatesPitch": true,
+    "separatesTimbre": true,
+    "separatesClick": true,
+    "thresholds": {
+      "pitchCents": 25,
+      "envelopeDb": 4,
+      "hnrDropDb": 12.42,
+      "clickRatio": 4
+    }
+  },
+  "failures": [
+    "�?0 字音色距�?10.28dB",
+    "�?0 �?HNR 下降 -12.6dB",
+    "�?1 字音色距�?7.33dB",
+    "�?2 字交叉核对偏�?25.2 音分",
+    "�?2 字音色距�?9.16dB",
+    "�?2 �?HNR 下降 -14.9dB",
+    "�?3 字音色距�?8.94dB",
+    "�?4 字音色距�?8.66dB",
+    "�?4 �?HNR 下降 -13.6dB",
+    "�?5 字音色距�?6.47dB",
+    "�?6 字音色距�?7.56dB",
+    "�?6 �?HNR 下降 -15.1dB",
+    "�?7 字音色距�?13.19dB",
+    "�?7 �?HNR 下降 -18.8dB"
+  ],
+  "pass": false
+}
+{
+  "generatedAt": "2026-12-08T11:21:43.738Z",
+  "contractVersion": "v2",
+  "sampleRate": 22050,
+  "song": {
+    "bpm": 90,
+    "totalBeats": 7.200000000000001,
+    "notes": [
+      {
+        "midi": 69,
+        "startBeat": 0,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 72,
+        "startBeat": 0.9,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 74,
+        "startBeat": 1.8,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 72,
+        "startBeat": 2.7,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 69,
+        "startBeat": 3.6,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 67,
+        "startBeat": 4.5,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 69,
+        "startBeat": 5.4,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 69,
+        "startBeat": 6.300000000000001,
+        "durBeat": 0.8250000000000001
+      }
+    ],
+    "sampleRate": 22050
+  },
+  "truth": {
+    "generatedAt": "2026-12-08T11:21:19.631Z",
+    "sampleRate": 22050,
+    "bpm": 90,
+    "syllableSeconds": 0.55,
+    "gapSeconds": 0.05,
+    "boundaries": [
+      0,
+      0.6,
+      1.2,
+      1.8,
+      2.4,
+      3,
+      3.6,
+      4.2,
+      4.8
+    ],
+    "takes": [
+      {
+        "id": "u1",
+        "transposeSemitones": -5,
+        "file": "samples\\test\\takes\\u1.wav"
+      },
+      {
+        "id": "u2",
+        "transposeSemitones": -2,
+        "file": "samples\\test\\takes\\u2.wav"
+      },
+      {
+        "id": "u3",
+        "transposeSemitones": 2,
+        "file": "samples\\test\\takes\\u3.wav"
+      },
+      {
+        "id": "u4",
+        "transposeSemitones": 5,
+        "file": "samples\\test\\takes\\u4.wav"
+      }
+    ],
+    "song": {
+      "contractVersion": "v2",
+      "bpm": 90,
+      "lyric": "我们一起唱这首�?,
+      "notes": [
+        {
+          "midi": 69,
+          "startSec": 0,
+          "durSec": 0.55
+        },
+        {
+          "midi": 72,
+          "startSec": 0.6,
+          "durSec": 0.55
+        },
+        {
+          "midi": 74,
+          "startSec": 1.2,
+          "durSec": 0.55
+        },
+        {
+          "midi": 72,
+          "startSec": 1.8,
+          "durSec": 0.55
+        },
+        {
+          "midi": 69,
+          "startSec": 2.4,
+          "durSec": 0.55
+        },
+        {
+          "midi": 67,
+          "startSec": 3,
+          "durSec": 0.55
+        },
+        {
+          "midi": 69,
+          "startSec": 3.6,
+          "durSec": 0.55
+        },
+        {
+          "midi": 69,
+          "startSec": 4.2,
+          "durSec": 0.55
+        }
+      ],
+      "totalBeats": 7.200000000000001
+    },
+    "syllableF0You": [
+      440,
+      523.25,
+      587.33,
+      523.25,
+      440,
+      392,
+      440,
+      440
+    ]
+  },
+  "assignments": [
+    {
+      "noteIndex": 0,
+      "takeId": "u4",
+      "unitIndex": 0,
+      "cost": 15.130004416409507,
+      "shiftSemitones": -5.001491178108549,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "u3",
+      "unitIndex": 1,
+      "cost": 6.131736766412348,
+      "shiftSemitones": -2.0020686281094964,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "u2",
+      "unitIndex": 2,
+      "cost": 6.10678716559064,
+      "shiftSemitones": 1.9937520945022604,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "u3",
+      "unitIndex": 3,
+      "cost": 6.132233254825271,
+      "shiftSemitones": -2.0022341242471375,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "u2",
+      "unitIndex": 4,
+      "cost": 6.117038209423237,
+      "shiftSemitones": 1.997169109113126,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "u1",
+      "unitIndex": 5,
+      "cost": 15.120533858954849,
+      "shiftSemitones": 4.998334325623663,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "u2",
+      "unitIndex": 6,
+      "cost": 6.116262010452718,
+      "shiftSemitones": 1.996910376122953,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "u3",
+      "unitIndex": 7,
+      "cost": 6.1258902662506545,
+      "shiftSemitones": -2.000119794722265,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    }
+  ],
+  "totalCost": 66.98048594831921,
+  "stats": {
+    "nodes": 2200,
+    "pruned": 1622,
+    "elapsedMs": 2.2685000000000173,
+    "usableTakeIds": [
+      "u2",
+      "u1",
+      "u4",
+      "u3"
+    ]
+  },
+  "pitchErrorsCents": [
+    3.68,
+    1.34,
+    1.64,
+    0.68,
+    3.87,
+    2.16,
+    4.5,
+    4.51
+  ],
+  "stems": [
+    {
+      "noteIndex": 0,
+      "takeId": "u4",
+      "unitIndex": 0,
+      "srcF0": 587.38,
+      "targetHz": 440,
+      "startSec": 0,
+      "durSec": 0.55,
+      "source": "stems/src-0.wav",
+      "core": "stems/core-0.wav"
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "u3",
+      "unitIndex": 1,
+      "srcF0": 587.4,
+      "targetHz": 523.25,
+      "startSec": 0.6,
+      "durSec": 0.55,
+      "source": "stems/src-1.wav",
+      "core": "stems/core-1.wav"
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "u2",
+      "unitIndex": 2,
+      "srcF0": 523.44,
+      "targetHz": 587.33,
+      "startSec": 1.2,
+      "durSec": 0.55,
+      "source": "stems/src-2.wav",
+      "core": "stems/core-2.wav"
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "u3",
+      "unitIndex": 3,
+      "srcF0": 587.41,
+      "targetHz": 523.25,
+      "startSec": 1.8,
+      "durSec": 0.55,
+      "source": "stems/src-3.wav",
+      "core": "stems/core-3.wav"
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "u2",
+      "unitIndex": 4,
+      "srcF0": 392.06,
+      "targetHz": 440,
+      "startSec": 2.4,
+      "durSec": 0.55,
+      "source": "stems/src-4.wav",
+      "core": "stems/core-4.wav"
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "u1",
+      "unitIndex": 5,
+      "srcF0": 293.69,
+      "targetHz": 392,
+      "startSec": 3,
+      "durSec": 0.55,
+      "source": "stems/src-5.wav",
+      "core": "stems/core-5.wav"
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "u2",
+      "unitIndex": 6,
+      "srcF0": 392.07,
+      "targetHz": 440,
+      "startSec": 3.6,
+      "durSec": 0.55,
+      "source": "stems/src-6.wav",
+      "core": "stems/core-6.wav"
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "u3",
+      "unitIndex": 7,
+      "srcF0": 493.89,
+      "targetHz": 440,
+      "startSec": 4.2,
+      "durSec": 0.55,
+      "source": "stems/src-7.wav",
+      "core": "stems/core-7.wav"
+    }
+  ],
+  "final": "final.wav",
+  "score": [
+    {
+      "noteIndex": 0,
+      "takeId": "u4",
+      "startSec": 0,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "u3",
+      "startSec": 0.6,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "u2",
+      "startSec": 1.2,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "u3",
+      "startSec": 1.8,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "u2",
+      "startSec": 2.4,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "u1",
+      "startSec": 3,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "u2",
+      "startSec": 3.6,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "u3",
+      "startSec": 4.2,
+      "durSec": 0.55,
+      "gain": 0.55
+    }
+  ]
+}
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'Get-ChildItem -Path . -Filter AGENTS.md -Recurse | Select-Object -ExpandProperty FullName; Get-Content -Encoding utf8 src/core/voice/vocoder.mjs; Get-Content -Encoding utf8 src/core/voice/dsp.js; Get-Content -Encoding utf8 src/core/analyze.mjs; Get-Content -Encoding utf8 src/spike/build-test.mjs' in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 360ms:
+// ְ��Vocaloid ʽ��Դ-�˲������غϳɡ����ø��ֵ��װ�������Ŀ�����ߵļ����������ǰ���ʱ�������
+// ���ߣ������ߵ���ƽ������������壩��г����������Դ�ĸߴνṹ������������ֲڶȣ�����λ��г���ۻ���
+import { fft } from './dsp.js';
+
+const FRAME = 1024;
+const HOP = 256;
+const CEP_ORDER = 26;
+const TWO_PI = 2 * Math.PI;
+
+/** ʵ����ƽ���õ����Ȱ��磨���� frame/2+1���� */
+function cepstralEnvelope(mag, frame) {
+  const half = frame / 2;
+  const logMag = new Float64Array(frame);
+  for (let k = 0; k <= half; k += 1) logMag[k] = Math.log(mag[k] + 1e-9);
+  for (let k = half + 1; k < frame; k += 1) logMag[k] = logMag[frame - k];
+  const re = Float64Array.from(logMag), im = new Float64Array(frame);
+  fft(re, im, false); // ������
+  for (let q = CEP_ORDER + 1; q < frame - CEP_ORDER; q += 1) { re[q] = 0; im[q] = 0; }
+  fft(re, im, true);
+  const env = new Float64Array(half + 1);
+  for (let k = 0; k <= half; k += 1) env[k] = Math.exp(Math.max(-30, Math.min(30, re[k])));
+  return env;
+}
+
+function frameMagnitude(x, off, frame) {
+  const re = new Float64Array(frame), im = new Float64Array(frame);
+  for (let i = 0; i < frame; i += 1) {
+    const s = off + i < x.length ? x[off + i] : 0;
+    re[i] = s * (0.5 - 0.5 * Math.cos(TWO_PI * i / (frame - 1)));
+  }
+  fft(re, im, false);
+  const mag = new Float64Array(frame / 2 + 1);
+  for (let k = 0; k <= frame / 2; k += 1) mag[k] = Math.hypot(re[k], im[k]);
+  return mag;
+}
+
+/**
+ * @param {object} unit �� samples / f0Frames / voicedMask / transientMask
+ * @param {number} targetHz Ŀ���Ƶ
+ * @param {number} targetDurSec Ŀ��ʱֵ
+ * @returns {{ok:boolean, signal?:Float32Array, code?:string, message?:string}}
+ */
+export function resynthesize(unit, targetHz, targetDurSec, sampleRate) {
+  const x = unit?.samples, mask = unit?.voicedMask, f0Frames = unit?.f0Frames;
+  if (!(x instanceof Float32Array) || !x.length) return { ok: false, code: 'PITCH_TRACK_FAILED', message: 'ȱ�ٲ���' };
+  if (!Number.isFinite(targetHz) || targetHz < 70 || targetHz > 1200) return { ok: false, code: 'PITCH_TRACK_FAILED', message: 'Ŀ������Խ��' };
+  const srcDur = x.length / sampleRate;
+  const stretch = targetDurSec / srcDur;
+  if (!(stretch >= 0.5 && stretch <= 2)) return { ok: false, code: 'NO_FEASIBLE_MATCH', message: 'ʱ����Խ��' };
+
+  const length = Math.round(targetDurSec * sampleRate);
+  const frames = Math.ceil(length / HOP) + 1;
+  const out = new Float64Array(length + FRAME);
+  const norm = new Float64Array(length + FRAME);
+  const win = Float64Array.from({ length: FRAME }, (_, i) => 0.5 - 0.5 * Math.cos(TWO_PI * i / (FRAME - 1)));
+  const binHz = sampleRate / FRAME;
+  const phases = new Float64Array(FRAME);
+
+  for (let t = 0; t < frames; t += 1) {
+    const outPos = t * HOP;
+    const srcPos = Math.round(outPos / stretch);
+    const srcFrameIndex = Math.floor(srcPos / HOP);
+    const srcOff = srcFrameIndex * HOP;
+    const mag = frameMagnitude(x, srcOff, FRAME);
+    const env = cepstralEnvelope(mag, FRAME);
+    const voiced = mask ? mask[Math.min(mask.length - 1, srcFrameIndex)] === 1 : true;
+    // ������ֻ�Խϳ������ӣ�5.5Hz����20 ����
+    const vib = outPos / sampleRate;
+    const f0 = targetHz * 2 ** ((0.2 * Math.sin(TWO_PI * 5.5 * vib)) / 12);
+
+    const re = new Float64Array(FRAME), im = new Float64Array(FRAME);
+    if (voiced) {
+      const srcF0 = f0Frames ? f0Frames[Math.min(f0Frames.length - 1, srcFrameIndex)] : targetHz;
+      const base = srcF0 >= 70 && srcF0 <= 1200 ? srcF0 : targetHz;
+      const maxH = Math.floor(Math.min(5000, sampleRate / 2) / f0);
+      for (let h = 1; h <= maxH; h += 1) {
+        const hz = h * f0;
+        const pos = hz / binHz;
+        const k0 = Math.floor(pos), fr = pos - k0;
+        if (k0 < 1 || k0 + 1 >= FRAME / 2) continue;
+        // ϸ�ṹ��"г�����"��Դȡ���� h ��г����Դ h��srcF0���ķ���/����ȣ�����ȡ��г�����й©��
+        const srcK = Math.min(mag.length - 1, Math.round((h * base) / binHz));
+        const srcEnv = env[Math.min(env.length - 1, srcK)] + 1e-9;
+        const fine = Math.min(20, Math.max(0.05, mag[srcK] / srcEnv));
+        const outK = Math.min(env.length - 1, Math.round(hz / binHz));
+        // Hann ���ķ�ֵϵ��Ϊ 2������ bin ���Է�̯����������ȡ����������
+        const amp = env[outK] * fine * 2;
+        phases[h % FRAME] += TWO_PI * h * f0 * HOP / sampleRate;
+        const ph = phases[h % FRAME];
+        const valRe = amp * Math.cos(ph), valIm = amp * Math.sin(ph);
+        re[k0] += valRe * (1 - fr); im[k0] += valIm * (1 - fr);
+        re[k0 + 1] += valRe * fr; im[k0 + 1] += valIm * fr;
+        re[FRAME - k0] += valRe * (1 - fr); im[FRAME - k0] -= valIm * (1 - fr);
+        re[FRAME - k0 - 1] += valRe * fr; im[FRAME - k0 - 1] -= valIm * fr;
+      }
+    } else {
+      for (let k = 1; k < FRAME / 2; k += 1) {
+        const amp = env[k] * 0.35;
+        const ph = (k * 2654435761 % 1000) / 1000 * TWO_PI;
+        re[k] = amp * Math.cos(ph); im[k] = amp * Math.sin(ph);
+        re[FRAME - k] = re[k]; im[FRAME - k] = -im[k];
+      }
+    }
+    fft(re, im, true);
+    for (let i = 0; i < FRAME; i += 1) {
+      const d = outPos + i;
+      if (d >= out.length) break;
+      out[d] += re[i] * win[i];
+      norm[d] += win[i];
+    }
+  }
+
+  const signal = new Float32Array(length);
+  for (let i = 0; i < length; i += 1) signal[i] = norm[i] > 1e-9 ? out[i] / norm[i] : 0;
+  // ��ƽУ׼��OLA �Ĵ���һ����г��ģ��֮����ڳ�������ֱ�Ӱ�Դ RMS ���룬����ÿ�������ƽƯ�ơ�
+  {
+    let srcE = 0, outE = 0;
+    const n = Math.min(x.length, signal.length);
+    for (let i = 0; i < n; i += 1) { srcE += x[i] * x[i]; outE += signal[i] * signal[i]; }
+    if (outE > 1e-12) {
+      const g = Math.sqrt(srcE / outE);
+      for (let i = 0; i < signal.length; i += 1) signal[i] *= g;
+    }
+  }
+  // ��β 5ms/15ms ���뵭��������ƴ������
+  const fadeIn = Math.round(0.005 * sampleRate), fadeOut = Math.round(0.015 * sampleRate);
+  for (let i = 0; i < fadeIn && i < length; i += 1) signal[i] *= i / fadeIn;
+  for (let i = 0; i < fadeOut && i < length; i += 1) signal[length - 1 - i] *= i / fadeOut;
+  return { ok: true, signal };
+}
+// �� JS �����źŴ���������FFT����������STFT/ISTFT���ز�����WAV ��д��
+// �������κε������⣬������� Node ����ֱ���ܡ�
+
+export function nextPow2(n) {
+  let p = 1;
+  while (p < n) p <<= 1;
+  return p;
+}
+
+/** ԭ�ػ� 2 FFT��inverse=true ʱ����任����һ���� */
+export function fft(re, im, inverse = false) {
+  const n = re.length;
+  // λ��ת����
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      const tr = re[i]; re[i] = re[j]; re[j] = tr;
+      const ti = im[i]; im[i] = im[j]; im[j] = ti;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inverse ? 2 : -2) * Math.PI / len;
+    const wr = Math.cos(ang);
+    const wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k;
+        const b = a + len / 2;
+        const xr = re[b] * cr - im[b] * ci;
+        const xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi;
+        re[a] += xr; im[a] += xi;
+        const ncr = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = ncr;
+      }
+    }
+  }
+  if (inverse) {
+    for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+}
+
+export function hann(n) {
+  const w = new Float32Array(n);
+  for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+  return w;
+}
+
+/**
+ * ��ʱ����Ҷ�任��
+ * ���� { frames: [{re, im}] �� mag ����, frame, hop, window }
+ */
+export function stft(x, { frame = 2048, hop = 512 } = {}) {
+  const win = hann(frame);
+  const n = Math.max(1, Math.floor((x.length - frame) / hop) + 1);
+  const frames = [];
+  for (let t = 0; t < n; t++) {
+    const re = new Float32Array(frame);
+    const im = new Float32Array(frame);
+    const off = t * hop;
+    for (let i = 0; i < frame; i++) {
+      const s = off + i < x.length ? x[off + i] : 0;
+      re[i] = s * win[i];
+    }
+    fft(re, im, false);
+    frames.push({ re, im });
+  }
+  return { frames, frame, hop, window: win };
+}
+
+/** ���ʱ����Ҷ�任���ص���� + ��ƽ����һ������ */
+export function istft(st, { frame, hop, window }) {
+  const n = st.frames.length * hop + frame;
+  const out = new Float32Array(n);
+  const norm = new Float32Array(n);
+  for (let t = 0; t < st.frames.length; t++) {
+    const { re, im } = st.frames[t];
+    const re2 = Float32Array.from(re);
+    const im2 = Float32Array.from(im);
+    fft(re2, im2, true);
+    const off = t * hop;
+    for (let i = 0; i < frame; i++) {
+      out[off + i] += re2[i] * window[i];
+      norm[off + i] += window[i] * window[i];
+    }
+  }
+  for (let i = 0; i < n; i++) if (norm[i] > 1e-6) out[i] /= norm[i];
+  return out;
+}
+
+/** ���Բ�ֵ�ز����������ҿ죻��Ҫ������ʱ�ȵ�ͨ�ٲ�ֵ���� */
+export function resample(x, fromRate, toRate) {
+  if (fromRate === toRate) return Float32Array.from(x);
+  const ratio = fromRate / toRate;
+  const n = Math.floor(x.length / ratio);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const pos = i * ratio;
+    const i0 = Math.floor(pos);
+    const frac = pos - i0;
+    const a = x[i0] ?? 0;
+    const b = x[i0 + 1] ?? a;
+    out[i] = a + (b - a) * frac;
+  }
+  return out;
+}
+
+export function rms(x) {
+  let s = 0;
+  for (let i = 0; i < x.length; i++) s += x[i] * x[i];
+  return Math.sqrt(s / Math.max(1, x.length));
+}
+
+export function peak(x) {
+  let p = 0;
+  for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > p) p = a; }
+  return p;
+}
+
+/** һ�װ�����˹��ͨ��˫���ף������ڰ�����Ƶ�ε�������������߼�⡣ */
+export function bandpass(x, sampleRate, lowHz, highHz) {
+  const out = new Float32Array(x.length);
+  const apply = (type, freq, Q) => {
+    const w0 = (2 * Math.PI * freq) / sampleRate;
+    const alpha = Math.sin(w0) / (2 * Q);
+    const cosw = Math.cos(w0);
+    let b0, b1, b2;
+    if (type === 'low') {
+      b0 = (1 - cosw) / 2; b1 = 1 - cosw; b2 = (1 - cosw) / 2;
+    } else {
+      b0 = (1 + cosw) / 2; b1 = -(1 + cosw); b2 = (1 + cosw) / 2;
+    }
+    const a0 = 1 + alpha;
+    const a1 = -2 * cosw;
+    const a2 = 1 - alpha;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) {
+      const xi = x[i];
+      const y = (b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+      x2 = x1; x1 = xi; y2 = y1; y1 = y;
+      out[i] = y;
+    }
+  };
+  // �ȵ�ͨ�ٸ�ͨ��Q ȡ 0.707 ����ƽ̹
+  const tmp = Float32Array.from(x);
+  apply('low', highHz, 0.707);
+  const lowpassed = Float32Array.from(out);
+  apply('high', lowHz, 0.707);
+  return Float32Array.from(out);
+}
+
+// ---------------- WAV ��д��16-bit PCM�� ----------------
+
+export function encodeWav(channels, sampleRate) {
+  const numCh = channels.length;
+  const numFrames = channels[0].length;
+  const bytesPerSample = 2;
+  const dataSize = numFrames * numCh * bytesPerSample;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numCh, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numCh * bytesPerSample, true);
+  view.setUint16(32, numCh * bytesPerSample, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+  let off = 44;
+  for (let i = 0; i < numFrames; i++) {
+    for (let c = 0; c < numCh; c++) {
+      let v = channels[c][i];
+      v = Math.max(-1, Math.min(1, v));
+      view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      off += 2;
+    }
+  }
+  return new Uint8Array(buf);
+}
+
+export function decodeWav(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const readStr = (off, len) => {
+    let s = '';
+    for (let i = 0; i < len; i++) s += String.fromCharCode(view.getUint8(off + i));
+    return s;
+  };
+  if (readStr(0, 4) !== 'RIFF') throw new Error('���� WAV �ļ�');
+  let off = 12;
+  let fmt = null;
+  let dataOff = -1;
+  let dataLen = 0;
+  while (off + 8 <= view.byteLength) {
+    const id = readStr(off, 4);
+    const size = view.getUint32(off + 4, true);
+    if (id === 'fmt ') {
+      fmt = {
+        format: view.getUint16(off + 8, true),
+        channels: view.getUint16(off + 10, true),
+        sampleRate: view.getUint32(off + 12, true),
+        bits: view.getUint16(off + 22, true),
+      };
+    } else if (id === 'data') {
+      dataOff = off + 8;
+      dataLen = size;
+      break;
+    }
+    off += 8 + size + (size % 2);
+  }
+  if (!fmt || dataOff < 0) throw new Error('WAV �ṹ������');
+  if (fmt.format !== 1 || fmt.bits !== 16) throw new Error(`��֧�� 16-bit PCM��ʵ�� format=${fmt.format} bits=${fmt.bits}`);
+  const frames = Math.floor(dataLen / (fmt.channels * 2));
+  const channels = Array.from({ length: fmt.channels }, () => new Float32Array(frames));
+  let p = dataOff;
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < fmt.channels; c++) {
+      channels[c][i] = view.getInt16(p, true) / 32768;
+      p += 2;
+    }
+  }
+  return { sampleRate: fmt.sampleRate, channels };
+}
+
+/** ���޷���������Ӻ����� */
+export function softLimit(x, threshold = 0.85) {
+  const out = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i];
+    const a = Math.abs(v);
+    if (a <= threshold) out[i] = v;
+    else out[i] = Math.sign(v) * (threshold + (1 - threshold) * Math.tanh((a - threshold) / (1 - threshold)));
+  }
+  return out;
+}
+// ְ�𣺱����з���ɸ����������������ն��������������Ƶ��
+// ���ߣ�1024/256 YIN�������ֲ� samples/sampleRate����Դ����ʼ��Ϊԭ take ������
+import { fft, rms } from './voice/dsp.js';
+import { yinFrame } from './voice/pitch.js';
+
+export const CONTRACT_VERSION = 'v2';
+const fail = (code, message) => ({ ok: false, code, message });
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+
+/** ȡ�ô����ס�������������ͨ��������ĩβ����֡�� */
+function framesOf(x) {
+  const frames = [], average = new Float64Array(513);
+  let previous = new Float64Array(513);
+  for (let off = 0; off < x.length; off += 256) {
+    const raw = new Float32Array(1024), re = new Float64Array(1024), im = new Float64Array(1024);
+    let energy = 0;
+    for (let j = 0; j < 1024; j++) {
+      raw[j] = x[off + j] || 0; energy += raw[j] ** 2;
+      re[j] = raw[j] * (0.5 - 0.5 * Math.cos(2 * Math.PI * j / 1023));
+    }
+    fft(re, im);
+    let flux = 0, total = 0;
+    const mag = new Float64Array(513);
+    for (let k = 0; k <= 512; k++) {
+      mag[k] = Math.hypot(re[k], im[k]); average[k] += mag[k] ** 2;
+      flux += Math.max(0, mag[k] - previous[k]); total += mag[k];
+    }
+    frames.push({ raw, energy: energy / 1024, flux: flux / (total + 1e-12) }); previous = mag;
+  }
+  for (let k = 0; k <= 512; k++) average[k] /= Math.max(1, frames.length);
+  return { frames, average };
+}
+
+/** ���� LPC �ĸ�����Durand�CKerner�������ȶ���������������򷵻� null�� */
+function formants(frames, mask, sr) {
+  const r = new Float64Array(7);
+  for (let t = 0; t < frames.length; t++) if (mask[t]) {
+    const x = frames[t].raw, y = new Float64Array(1024);
+    for (let i = 1; i < 1024; i++) y[i] = (x[i] - 0.97 * x[i - 1]) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / 1023));
+    for (let k = 0; k <= 6; k++) for (let i = k; i < 1024; i++) r[k] += y[i] * y[i - k];
+  }
+  if (r[0] < 1e-10) return null;
+  let a = [1], err = r[0];
+  for (let k = 1; k <= 6; k++) {
+    let s = r[k]; for (let j = 1; j < k; j++) s += a[j] * r[k - j];
+    const reflection = -s / err;
+    if (!Number.isFinite(reflection) || Math.abs(reflection) >= 1) return null;
+    const b = [...a, reflection];
+    for (let j = 1; j < k; j++) b[j] = a[j] + reflection * a[k - j];
+    a = b; err *= 1 - reflection ** 2;
+  }
+  const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const roots = Array.from({ length: 6 }, (_, k) => [0.9 * Math.cos((k + 0.2) * Math.PI / 3), 0.9 * Math.sin((k + 0.2) * Math.PI / 3)]);
+  let converged = false;
+  for (let it = 0; it < 150; it++) {
+    let change = 0;
+    for (let i = 0; i < 6; i++) {
+      let p = [1, 0], d = [1, 0];
+      for (let j = 1; j <= 6; j++) { p = mul(p, roots[i]); p[0] += a[j]; }
+      for (let j = 0; j < 6; j++) if (i !== j) d = mul(d, [roots[i][0] - roots[j][0], roots[i][1] - roots[j][1]]);
+      const den = d[0] ** 2 + d[1] ** 2;
+      if (den < 1e-25) return null;
+      const dr = (p[0] * d[0] + p[1] * d[1]) / den, di = (p[1] * d[0] - p[0] * d[1]) / den;
+      roots[i][0] -= dr; roots[i][1] -= di; change = Math.max(change, Math.hypot(dr, di));
+    }
+    if (change < 1e-9) { converged = true; break; }
+  }
+  if (!converged) return null;
+  const hz = roots.filter(z => z[1] > 0 && Math.hypot(...z) < 1).map(z => ({
+    f: Math.atan2(z[1], z[0]) * sr / (2 * Math.PI), bw: -sr * Math.log(Math.hypot(...z)) / Math.PI,
+  })).filter(z => z.f > 90 && z.f < Math.min(5500, sr / 2) && z.bw < 700).map(z => z.f).sort((a, b) => a - b);
+  return hz.length === 3 ? hz : null;
+}
+
+/**
+ * unit.samples �����Ǹ����ڵľֲ����Σ�start/endSample ����Դ���꣬���ٴ���Ƭ��
+ * ����������Ԫ������Լ������ transientMask��frameSize��hopSize��durationSec����
+ */
+export function unitFeatures(unit, sampleRate) {
+  const x = unit?.samples;
+  if (!(x instanceof Float32Array) || !x.length || !x.every(Number.isFinite) || !Number.isFinite(sampleRate) || sampleRate < 2400)
+    return fail('PITCH_TRACK_FAILED', '��Ҫ�ǿ����� Float32Array ������ 2400Hz ������');
+  const { frames, average } = framesOf(x), n = frames.length;
+  const f0Frames = new Float32Array(n), rawMask = new Uint8Array(n), voicedMask = new Uint8Array(n), transientMask = new Uint8Array(n);
+  for (let t = 0; t < n; t++) {
+    const { raw } = frames[t], y = yinFrame(raw, sampleRate, { minF0: 70, maxF0: 1200, threshold: 0.12 });
+    let corr = 0, ea = 0, eb = 0;
+    const lag = y.f0 > 0 ? Math.round(sampleRate / y.f0) : 1024;
+    for (let j = 0; j + lag < 1024; j++) { corr += raw[j] * raw[j + lag]; ea += raw[j] ** 2; eb += raw[j + lag] ** 2; }
+    rawMask[t] = y.f0 > 0 && corr / Math.sqrt(ea * eb + 1e-30) >= 0.5 ? 1 : 0;
+    f0Frames[t] = rawMask[t] ? y.f0 : 0;
+    const prev = frames[Math.max(0, t - 1)];
+    transientMask[t] = t > 0 && frames[t].flux > 0.3 && Math.abs(Math.log2((frames[t].energy + 1e-12) / (prev.energy + 1e-12))) > 0.8 ? 1 : 0;
+  }
+  for (let t = 0; t < n; t++) {
+    // ��ֵ�������ƹ���������ԭʼ�����Ա��� 0��������������
+    const votes = rawMask[Math.max(0, t - 1)] + rawMask[t] + rawMask[Math.min(n - 1, t + 1)];
+    voicedMask[t] = rawMask[t] && votes >= 2 ? 1 : 0;
+    if (!voicedMask[t]) f0Frames[t] = 0;
+  }
+  const ltas = new Float32Array(513), factor = 2 ** (1 / 6);
+  for (let k = 0; k <= 512; k++) {
+    const lo = Math.max(0, Math.floor(k / factor)), hi = Math.min(512, Math.ceil(k * factor));
+    let sum = 0; for (let j = lo; j <= hi; j++) sum += average[j];
+    ltas[k] = 10 * Math.log10(sum / (hi - lo + 1) + 1e-20);
+  }
+  return { ...unit, sampleRate, durationSec: x.length / sampleRate, // ������ �� �����롣
+    f0Median: median(f0Frames.filter((f, i) => voicedMask[i] && f > 0)), f0Frames, voicedMask, transientMask,
+    rmsDb: 20 * Math.log10(rms(x) + 1e-20), formantsHz: formants(frames, voicedMask, sampleRate), ltas, frameSize: 1024, hopSize: 256 };
+}
+
+/**
+ * opts: {takeId, expectedCount, boundaries?: number[]}���ֹ� boundaries ���룬����β��
+ * �ɹ� {ok:true,units,reason:null,code:null}��ʧ���ϸ�ʹ��ͳһ�������
+ */
+export function segmentTake(samples, sampleRate, opts = {}) {
+  const bad = message => fail('SEGMENT_LOW_CONFIDENCE', message);
+  if (!(samples instanceof Float32Array) || !samples.length || !samples.every(Number.isFinite) || !Number.isFinite(sampleRate) || sampleRate < 2400)
+    return bad('���벨�λ��������Ч');
+  if (!Number.isInteger(opts.expectedCount) || opts.expectedCount < 1) return bad('������ȷ expectedCount�������ƶ�����');
+  let bounds;
+  if (opts.boundaries !== undefined) {
+    if (!Array.isArray(opts.boundaries) || !opts.boundaries.every(Number.isFinite)) return bad('�ֹ��߽����Ϊ������');
+    bounds = opts.boundaries.map(t => Math.round(t * sampleRate)); // ������ �� �ڲ�����������
+  } else {
+    const { frames } = framesOf(samples), peaks = [];
+    for (let i = 1; i < frames.length - 1; i++) if (frames[i].flux > 0.25 && frames[i].flux >= frames[i - 1].flux && frames[i].flux > frames[i + 1].flux) peaks.push(i);
+    bounds = [0];
+    for (let i = 2; i < frames.length - 2; i++) {
+      const e = frames[i].energy;
+      const local = Math.max(frames[i - 2].energy, frames[i + 2].energy);
+      if (e <= frames[i - 1].energy && e < frames[i + 1].energy && e < local * 0.6 && peaks.some(p => Math.abs(p - i) <= 2)) {
+        const point = Math.min(samples.length, i * 256 + 512);
+        if (point - bounds.at(-1) >= sampleRate * 0.08) bounds.push(point);
+      }
+    }
+    bounds.push(samples.length);
+  }
+  if (bounds.length !== opts.expectedCount + 1) return bad(`���� ${bounds.length - 1} ������ ${opts.expectedCount} ����`);
+  const units = [];
+  for (let i = 0; i + 1 < bounds.length; i++) {
+    const a = bounds[i], b = bounds[i + 1], dur = (b - a) / sampleRate;
+    if (a < 0 || b > samples.length || dur < 0.08 || dur > 0.9) return bad(`�� ${i} �α߽���Ч���� 80~900ms`);
+    const u = unitFeatures({ takeId: opts.takeId, index: i, startSample: a, endSample: b, samples: samples.slice(a, b) }, sampleRate);
+    if (u.ok === false) return u;
+    if (!opts.boundaries && u.rmsDb < -55) return bad(`�� ${i} ����������`);
+    units.push(u);
+  }
+  return { ok: true, units, reason: null, code: null };
+}
+// ְ�����ɲ����زġ����ϳ�Ԫ�����ɡ�4 ��"��ͬ����"�� take��5 ��У׼���ա�
+// ���ߣ�ȫ���üӷ��ϳ�ֱ�Ӹ�����֪ f0 �빲��壬������ PSOLA��������ϵͳ����αӰ��
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { encodeWav } from '../core/voice/dsp.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const OUT = path.join(ROOT, 'samples', 'test');
+const SR = 22050;
+const BPM = 90;
+const BEAT = 60 / BPM;
+const NOTES = [69, 72, 74, 72, 69, 67, 69, 69];
+const SYL = 0.55;
+const GAP = 0.05;
+const VOWELS = ['a', 'e', 'i', 'o', 'u', 'a', 'e', 'i'];
+const TRANSPOSE = [-5, -2, 2, 5];
+
+const FORM = {
+  a: [[800, 180, 1.0], [1200, 220, 0.6], [2600, 260, 0.3]],
+  e: [[500, 160, 1.0], [1800, 210, 0.5], [2500, 250, 0.3]],
+  i: [[300, 150, 1.0], [2300, 210, 0.5], [3000, 250, 0.3]],
+  o: [[500, 170, 1.0], [900, 210, 0.6], [2400, 250, 0.3]],
+  u: [[350, 150, 1.0], [800, 180, 0.5], [2300, 250, 0.3]],
+};
+
+const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
+
+/** �ӷ��ϳ�һ��Ԫ����г�������ɹ������������������������ */
+function synthVowel({ f0, durSec, formants, formantScale = 1, noise = 0.015, sr = SR }) {
+  const n = Math.round(durSec * sr);
+  const out = new Float32Array(n);
+  const H = Math.min(48, Math.floor(4200 / f0));
+  const amps = [];
+  for (let h = 1; h <= H; h += 1) {
+    const f = h * f0;
+    let a = 0;
+    for (const [F, BW, g] of formants) {
+      const Fc = F * formantScale;
+      a += g * Math.exp(-0.5 * ((f - Fc) / BW) ** 2);
+    }
+    amps.push(a / h ** 0.7);
+  }
+  const norm = Math.max(...amps, 1e-6);
+  let seed = 12345;
+  const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff - 0.5; };
+  for (let i = 0; i < n; i += 1) {
+    const t = i / sr;
+    const env = Math.min(1, t / 0.03) * Math.min(1, (durSec - t) / 0.12);
+    let s = 0;
+    for (let h = 1; h <= H; h += 1) s += (amps[h - 1] / norm) * Math.sin(2 * Math.PI * h * f0 * t);
+    out[i] = (s / 3 + noise * rand()) * env;
+  }
+  return out;
+}
+
+function writeWav(file, samples, sr = SR) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, encodeWav([samples], sr));
+  return file;
+}
+
+/** �� 8 �������̳�һ�� take�� */
+function renderTake(transposeSemitones) {
+  const total = Math.round((NOTES.length * (SYL + GAP)) * SR);
+  const out = new Float32Array(total);
+  const ratio = 2 ** (transposeSemitones / 12);
+  NOTES.forEach((note, k) => {
+    const f0 = midiToHz(note) * ratio;
+    const syl = synthVowel({ f0, durSec: SYL, formants: FORM[VOWELS[k]], formantScale: ratio });
+    const at = Math.round(k * (SYL + GAP) * SR);
+    for (let i = 0; i < syl.length && at + i < total; i += 1) out[at + i] += syl[i];
+  });
+  return out;
+}
+
+/** ��ϵͳͬԴ�ĺϳ�����Vocaloid ʽ�غϳɣ�����������ʹ�á� */
+async function vocodeShift(samples, targetHz, sr = SR) {
+  const { unitFeatures } = await import('../core/analyze.mjs');
+  const { resynthesize } = await import('../core/voice/vocoder.mjs');
+  const unit = unitFeatures({ samples }, sr);
+  if (unit.ok === false) throw new Error(`���պϳ�ʧ�ܣ�${unit.message}`);
+  const r = resynthesize(unit, targetHz, samples.length / sr, sr);
+  if (!r.ok) throw new Error(`���պϳ�ʧ�ܣ�${r.message}`);
+  return r.signal;
+}
+
+function meanAbsDiff(x) {
+  let s = 0;
+  for (let i = 1; i < x.length; i += 1) s += Math.abs(x[i] - x[i - 1]);
+  return s / Math.max(1, x.length - 1);
+}
+
+console.log('=== ���ɲ����ز� ===');
+fs.rmSync(OUT, { recursive: true, force: true });
+
+const boundaries = [];
+for (let k = 0; k <= NOTES.length; k += 1) boundaries.push(+(k * (SYL + GAP)).toFixed(3));
+boundaries[boundaries.length - 1] = +(NOTES.length * (SYL + GAP)).toFixed(3);
+
+const takes = [];
+TRANSPOSE.forEach((semis, i) => {
+  const id = `u${i + 1}`;
+  const file = writeWav(path.join(OUT, 'takes', `${id}.wav`), renderTake(semis));
+  takes.push({ id, transposeSemitones: semis, file: path.relative(ROOT, file) });
+  console.log(`  take ${id}: �Ƶ� ${semis >= 0 ? '+' : ''}${semis} ����`);
+});
+writeWav(path.join(OUT, 'melody.wav'), renderTake(0));
+
+const song = {
+  contractVersion: 'v2',
+  bpm: BPM,
+  lyric: '����һ�����׸�',
+  notes: NOTES.map((midi, k) => ({ midi, startSec: +(k * (SYL + GAP)).toFixed(4), durSec: SYL })),
+  totalBeats: NOTES.length * (SYL + GAP) / BEAT,
+};
+
+const truth = {
+  generatedAt: new Date().toISOString(),
+  sampleRate: SR,
+  bpm: BPM,
+  syllableSeconds: SYL,
+  gapSeconds: GAP,
+  boundaries,
+  takes,
+  song,
+  syllableF0You: NOTES.map((midi) => +midiToHz(midi).toFixed(2)),
+};
+fs.writeFileSync(path.join(OUT, 'truth.json'), JSON.stringify(truth, null, 2), 'utf8');
+
+console.log('\n=== ����У׼���� ===');
+const controls = [];
+const base = synthVowel({ f0: 220, durSec: 0.5, formants: FORM.a });
+writeWav(path.join(OUT, 'controls', 'identity.wav'), base);
+controls.push({ id: 'identity', file: 'controls/identity.wav', expect: { pitch: true, timbre: true, click: true } });
+
+const correct = await vocodeShift(base, 261.63);
+writeWav(path.join(OUT, 'controls', 'correct.wav'), correct);
+controls.push({ id: 'correct', file: 'controls/correct.wav', targetHz: 261.63, expect: { pitch: true, timbre: true, click: true } });
+
+const wrong = await vocodeShift(base, 261.63 * 2 ** (100 / 1200));
+writeWav(path.join(OUT, 'controls', 'wrong-pitch.wav'), wrong);
+controls.push({ id: 'wrong-pitch', file: 'controls/wrong-pitch.wav', targetHz: 261.63, expect: { pitch: false, timbre: true, click: true } });
+
+const formant = synthVowel({ f0: 220, durSec: 0.5, formants: FORM.a, formantScale: 1.28 });
+writeWav(path.join(OUT, 'controls', 'formant-shift.wav'), formant);
+controls.push({ id: 'formant-shift', file: 'controls/formant-shift.wav', expect: { pitch: true, timbre: false, click: true } });
+
+const clicky = Float32Array.from(correct);
+const at = Math.round(0.25 * SR);
+clicky[at] += 0.9;
+writeWav(path.join(OUT, 'controls', 'click.wav'), clicky);
+controls.push({
+  id: 'click', file: 'controls/click.wav', targetHz: 261.63, clickSample: at,
+  expect: { pitch: true, timbre: true, click: false }, controlDiff: +meanAbsDiff(clicky).toFixed(5),
+});
+
+fs.writeFileSync(path.join(OUT, 'controls.json'), JSON.stringify({ sampleRate: SR, controls }, null, 2), 'utf8');
+controls.forEach((c) => console.log(`  ${c.id}: ${c.file}`));
+console.log('\n��ɣ�samples/test/{takes,controls,truth.json,controls.json}');
+
+codex
+当前磁盘数据与摘要有两处关键差异：`metrics.json` 的 RMS 极差已是 0.07dB、边界差分比是 2.96；交叉音高核对还有一音为 25.2 音分。另一个重要发现是：`correct` 对照由待测 vocoder 自己生成，不能作为独立的音色保持基准。我会继续复算，区分指标偏差与合成失真。
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav,stft,rms,peak} from './src/core/voice/dsp.js';
+import {unitFeatures} from './src/core/analyze.mjs';
+import {resynthesize} from './src/core/voice/vocoder.mjs';
+const SR=22050, load=p=>decodeWav(new Uint8Array(fs.readFileSync(p))).channels[0];
+const txt=fs.readFileSync('src/spike/spectral-check.mjs','utf8');
+const body=txt.slice(txt.indexOf('/** 平均幅度谱'),txt.indexOf('const report ='));
+const {harmonicEnvelope:E,harmonicDistance:D,hnrDb:H}=new Function('stft','SR',body+'; return {harmonicEnvelope,harmonicDistance,hnrDb};')(stft,SR);
+const report=JSON.parse(fs.readFileSync('output/match-tune/report.json'));
+const trim=x=>x.slice(662,-662), stable=x=>x.slice(2205,6615), rd=a=>a.map(x=>+x.toFixed(2)), db=x=>20*Math.log10(rms(x));
+function env(x,f,mode='log'){const st=stft(x,{frame:2048,hop:1024}),mag=new Float64Array(1025);for(const q of st.frames)for(let k=0;k<mag.length;k++)mag[k]+=Math.hypot(q.re[k],q.im[k])/st.frames.length;let pts=[];for(let h=1;h*f<=4500;h++){let k=Math.round(h*f/(SR/2048)),m=0;for(let j=k-2;j<=k+2;j++)if(j>0&&j<mag.length)m=Math.max(m,mag[j]);pts.push([h*f,20*Math.log10(m+1e-9)]);}return Array.from({length:24},(_,i)=>{let f=200*2**(i/6);if(f<pts[0][0])return pts[0][1];for(let j=0;j<pts.length-1;j++)if(f<=pts[j+1][0]){let a=pts[j],b=pts[j+1],t=mode==='linear'?(f-a[0])/(b[0]-a[0]):Math.log(f/a[0])/Math.log(b[0]/a[0]);return mode==='nearest'?(t<.5?a[1]:b[1]):a[1]*(1-t)+b[1]*t;}return pts.at(-1)[1];});}
+function hframes(x,frac=false){let vals=[];for(let off=0;off+1024<=x.length;off+=512){let a=x.slice(off,off+1024);if(rms(a)<.001)continue;const corr=lag=>{let n=0,ea=0,eb=0;for(let i=0;i+lag<a.length;i++){n+=a[i]*a[i+lag];ea+=a[i]**2;eb+=a[i+lag]**2;}return n/Math.sqrt(ea*eb+1e-30);};let best=0,L=0;for(let l=18;l<=315;l++){let r=corr(l);if(r>best){best=r;L=l;}}if(frac&&L>18&&L<315){let a=corr(L-1),c=corr(L+1),den=a-2*best+c;if(den<0)best-=((a-c)**2)/(8*den);}let r=Math.max(.0001,Math.min(.9995,best));vals.push(10*Math.log10(r/(1-r)));}return vals;}
+console.log('GRID',rd(Array.from({length:24},(_,i)=>200*2**(i/6))));
+for(const s of report.stems){let a=load('output/match-tune/'+s.source),b=load('output/match-tune/'+s.core);let ea=E(a,s.srcF0),eb=E(b,s.targetHz);console.log('STEM',s.noteIndex,JSON.stringify({rms:[db(a),db(b)],peak:peak(b),D:D(ea,eb),trimD:D(E(trim(a),s.srcF0),E(trim(b),s.targetHz)),stableD:D(E(stable(a),s.srcF0),E(stable(b),s.targetHz)),interp:['linear','nearest'].map(m=>D(env(a,s.srcF0,m),env(b,s.targetHz,m))),f0error:[-25,-5,5,25].map(c=>D(ea,E(b,s.targetHz*2**(c/1200)))),H:[H(a),H(b),H(trim(a)),H(trim(b)),H(stable(a)),H(stable(b))],frameH:rd(hframes(stable(b))),fracH:rd(hframes(stable(b),true)),lpc:[unitFeatures({samples:stable(a)},SR).formantsHz,unitFeatures({samples:stable(b)},SR).formantsHz]}));if(s.noteIndex===5||s.noteIndex===7){const center=x=>{let m=x.reduce((a,b)=>a+b)/x.length;return rd(x.map(v=>v-m));};console.log('ENVELOPES',s.noteIndex,JSON.stringify({source:center(ea),output:center(eb)}));}}
+let a=load('samples/test/controls/identity.wav'),u=unitFeatures({samples:a},SR);console.log('IDENTITY',u.f0Median,unitFeatures({samples:stable(a)},SR).formantsHz);for(let sem of [0,2,5]){let b=resynthesize(u,220*2**(sem/12),a.length/SR,SR).signal;console.log('SAME_SOURCE_SHIFT',sem,JSON.stringify({lpc:unitFeatures({samples:stable(b)},SR).formantsHz,D:D(E(a,220),E(b,220*2**(sem/12))),H:[H(stable(a)),H(stable(b))]}));}
+for(let name of ['correct','wrong-pitch']){let b=load('samples/test/controls/'+name+'.wav'),f=unitFeatures({samples:b},SR).f0Median;console.log('CONTROL',name,'actualF0',f,'nominalD',D(E(a,220),E(b,261.63)),'actualD',D(E(a,220),E(b,f)),'H',H(stable(a)),H(stable(b)));}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ exited 1 in 305ms:
+<anonymous_script>:3
+; return {harmonicEnvelope,harmonicDistance,hnrDb};
+          ^
+
+ReferenceError: harmonicEnvelope is not defined
+    at eval (eval at <anonymous> (file:///D:/timelydocument/hust_haikerson/jamroom-oneline/[eval1]:8:55), <anonymous>:3:11)
+    at file:///D:/timelydocument/hust_haikerson/jamroom-oneline/[eval1]:8:139
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async node:internal/modules/esm/loader:226:26
+    at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:223:20)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.12.1
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav,stft,rms,peak} from './src/core/voice/dsp.js';
+import {unitFeatures} from './src/core/analyze.mjs';
+import {resynthesize} from './src/core/voice/vocoder.mjs';
+const SR=22050,load=p=>decodeWav(new Uint8Array(fs.readFileSync(p))).channels[0];
+const txt=fs.readFileSync('src/spike/spectral-check.mjs','utf8');
+const body=txt.slice(txt.indexOf('function avgSpectrum'),txt.indexOf('const report ='));
+const {harmonicEnvelope:E,harmonicDistance:D,hnrDb:H}=new Function('stft','SR',body+'; return {harmonicEnvelope,harmonicDistance,hnrDb};')(stft,SR);
+const report=JSON.parse(fs.readFileSync('output/match-tune/report.json'));
+const trim=x=>x.slice(662,-662),stable=x=>x.slice(2205,6615),rd=a=>Array.from(a,x=>+x.toFixed(2)),db=x=>20*Math.log10(rms(x));
+function env(x,f,mode='log'){const st=stft(x,{frame:2048,hop:1024}),mag=new Float64Array(1025);for(const q of st.frames)for(let k=0;k<mag.length;k++)mag[k]+=Math.hypot(q.re[k],q.im[k])/st.frames.length;let pts=[];for(let h=1;h*f<=4500;h++){let k=Math.round(h*f/(SR/2048)),m=0;for(let j=k-2;j<=k+2;j++)if(j>0&&j<mag.length)m=Math.max(m,mag[j]);pts.push([h*f,20*Math.log10(m+1e-9)]);}return Array.from({length:24},(_,i)=>{let f=200*2**(i/6);if(f<pts[0][0])return pts[0][1];for(let j=0;j<pts.length-1;j++)if(f<=pts[j+1][0]){let a=pts[j],b=pts[j+1],t=mode==='linear'?(f-a[0])/(b[0]-a[0]):Math.log(f/a[0])/Math.log(b[0]/a[0]);return mode==='nearest'?(t<.5?a[1]:b[1]):a[1]*(1-t)+b[1]*t;}return pts.at(-1)[1];});}
+function hframes(x,frac=false){let vals=[];for(let off=0;off+1024<=x.length;off+=512){let a=x.slice(off,off+1024);if(rms(a)<.001)continue;const corr=lag=>{let n=0,ea=0,eb=0;for(let i=0;i+lag<a.length;i++){n+=a[i]*a[i+lag];ea+=a[i]**2;eb+=a[i+lag]**2;}return n/Math.sqrt(ea*eb+1e-30);};let best=0,L=0;for(let l=18;l<=315;l++){let r=corr(l);if(r>best){best=r;L=l;}}if(frac&&L>18&&L<315){let a=corr(L-1),c=corr(L+1),den=a-2*best+c;if(den<0)best-=((a-c)**2)/(8*den);}let r=Math.max(.0001,Math.min(.9995,best));vals.push(10*Math.log10(r/(1-r)));}return vals;}
+console.log('GRID',rd(Array.from({length:24},(_,i)=>200*2**(i/6))));
+for(const s of report.stems){let a=load('output/match-tune/'+s.source),b=load('output/match-tune/'+s.core);let ea=E(a,s.srcF0),eb=E(b,s.targetHz);console.log('STEM',s.noteIndex,JSON.stringify({rms:[db(a),db(b)],peak:peak(b),D:D(ea,eb),trimD:D(E(trim(a),s.srcF0),E(trim(b),s.targetHz)),stableD:D(E(stable(a),s.srcF0),E(stable(b),s.targetHz)),interp:['linear','nearest'].map(m=>D(env(a,s.srcF0,m),env(b,s.targetHz,m))),f0error:[-25,-5,5,25].map(c=>D(ea,E(b,s.targetHz*2**(c/1200)))),H:[H(a),H(b),H(trim(a)),H(trim(b)),H(stable(a)),H(stable(b))],frameH:rd(hframes(stable(b))),fracH:rd(hframes(stable(b),true)),lpc:[unitFeatures({samples:stable(a)},SR).formantsHz,unitFeatures({samples:stable(b)},SR).formantsHz]}));if(s.noteIndex===5||s.noteIndex===7){const center=x=>{let m=x.reduce((a,b)=>a+b)/x.length;return rd(x.map(v=>v-m));};console.log('ENVELOPES',s.noteIndex,JSON.stringify({source:center(ea),output:center(eb)}));}}
+let a=load('samples/test/controls/identity.wav'),u=unitFeatures({samples:a},SR);console.log('IDENTITY',u.f0Median,unitFeatures({samples:stable(a)},SR).formantsHz);for(let sem of [0,2,5]){let b=resynthesize(u,220*2**(sem/12),a.length/SR,SR).signal;console.log('SAME_SOURCE_SHIFT',sem,JSON.stringify({lpc:unitFeatures({samples:stable(b)},SR).formantsHz,D:D(E(a,220),E(b,220*2**(sem/12))),H:[H(stable(a)),H(stable(b))]}));}
+for(let name of ['correct','wrong-pitch']){let b=load('samples/test/controls/'+name+'.wav'),f=unitFeatures({samples:b},SR).f0Median;console.log('CONTROL',name,'actualF0',f,'nominalD',D(E(a,220),E(b,261.63)),'actualD',D(E(a,220),E(b,f)),'H',H(stable(a)),H(stable(b)));}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 867ms:
+GRID [
+      200,  224.49,  251.98,
+   282.84,  317.48,  356.36,
+      400,  448.98,  503.97,
+   565.69,  634.96,  712.72,
+      800,  897.97, 1007.94,
+  1131.37, 1269.92, 1425.44,
+     1600, 1795.94, 2015.87,
+  2262.74, 2539.84, 2850.88
+]
+STEM 0 {"rms":[-13.143214667826665,-18.000967687446256],"peak":0.585601806640625,"D":10.276474146350967,"trimD":10.37713091108943,"stableD":10.984368788436965,"interp":[10.190718893774035,14.349630955167113],"f0error":[9.955074491864346,10.29541626602315,10.516588244519358,10.54671393335594],"H":[30.782031566133302,18.23124754891019,30.81243788566549,18.388321484210465,30.816002016181137,17.94447553946543],"frameH":[17.03,16.62,17.31,17.94,18.27,18.61,18.8],"fracH":[19.18,16.75,17.32,19.65,18.93,24.96,23.59],"lpc":[null,null]}
+STEM 1 {"rms":[-13.692973341153102,-18.000861613563735],"peak":0.5694580078125,"D":7.33153858369065,"trimD":7.431781614549734,"stableD":7.065029342725382,"interp":[7.222974673533245,13.471767013178992],"f0error":[8.039887053930496,7.533061375075108,7.198923181993389,6.859331738011204],"H":[33.00812794118165,22.545124340235464,33.00812794118165,21.04033672229395,33.00812794118165,23.545036459136604],"frameH":[24.07,26.6,24.97,23.55,20.68,16.75,16.92],"fracH":[26.98,26.99,25.11,25.94,20.68,19.09,19.35],"lpc":[null,null]}
+STEM 2 {"rms":[-11.069946496958206,-18.000912020443522],"peak":0.587646484375,"D":9.16350107770976,"trimD":9.11043465859641,"stableD":9.201875773250558,"interp":[9.062000170718195,15.6100382720482],"f0error":[8.902619520257918,9.070893502013373,9.177995142282809,9.57303754642062],"H":[33.00812794118165,18.122266303823558,33.00812794118165,18.83664372395631,33.00812794118165,19.391850796368495],"frameH":[19.39,27.92,27.06,20.94,14.46,17.8,17.03],"fracH":[21.77,29.58,28.7,23.05,18.37,21.22,19.99],"lpc":[null,null]}
+STEM 3 {"rms":[-13.507988350706947,-18.000932880479475],"peak":0.557891845703125,"D":8.943123708001199,"trimD":8.62075112130189,"stableD":8.387488001130125,"interp":[8.89235722228552,12.526277180606685],"f0error":[8.80515966000015,9.082286948398538,8.879913406167798,8.3272649498748],"H":[33.00812794118165,22.26768503660761,33.00812794118165,21.88306131517631,33.00812794118165,23.672553803542456],"frameH":[23.69,27.05,25.52,23.67,21.18,20.04,20.47],"fracH":[26.45,27.46,25.64,26.46,21.27,23.09,23.16],"lpc":[null,null]}
+STEM 4 {"rms":[-13.386722115993965,-18.000922704579402],"peak":0.787139892578125,"D":8.663165628422956,"trimD":8.53113588584331,"stableD":8.05788096784425,"interp":[8.696692487538673,10.430990289196107],"f0error":[7.820782715320182,8.6018594766709,8.961647252749357,9.191216806292639],"H":[33.00812794118165,19.44582199707694,33.00812794118165,19.35265594931917,33.00812794118165,19.677520635799905],"frameH":[18.9,21.37,20.86,18.57,18.48,19.71,19.68],"fracH":[20,26.71,25.19,19.76,18.84,23.71,22.55],"lpc":[null,null]}
+STEM 5 {"rms":[-12.174794257428172,-18.00092707107053],"peak":0.6732177734375,"D":6.468930215310761,"trimD":6.380598470498106,"stableD":6.505546116425468,"interp":[6.389821475564385,8.954795361428982],"f0error":[6.625017382315402,6.556641193839974,6.819404392701856,6.8267484963605005],"H":[33.00812794118165,21.192189056409376,33.00812794118165,21.7501329227466,33.00812794118165,22.081162894793188],"frameH":[20.86,26.82,26.15,20.44,19.28,22.37,22.08],"fracH":[23.21,29.36,29.27,23.43,19.29,25.15,23.84],"lpc":[null,null]}
+ENVELOPES 5 {"source":[5.32,5.32,5.32,5.32,6.31,7.78,9.25,10.72,12.2,13.67,13.34,12.13,10.93,9.16,4.5,-0.15,-6.39,-13.38,-11.07,-6.31,-5.44,-12.9,-30.59,-45.05],"output":[7.35,7.35,7.35,7.35,7.35,7.35,7.32,7.14,6.95,6.77,6.58,6.4,5.77,3.06,0.34,-2.37,-4.78,-7.03,-8.93,-9.18,-9.84,-11.75,-17.44,-23.12]}
+STEM 6 {"rms":[-13.536805235256871,-18.00093568266725],"peak":0.821685791015625,"D":7.563577458345749,"trimD":7.372636857567125,"stableD":6.36900140701041,"interp":[7.601265271678353,8.769439673091886],"f0error":[7.018933652557966,7.544085121149311,7.733095869537818,7.852684790999152],"H":[33.00812794118165,17.935570427552502,33.00812794118165,18.026123355469515,33.00812794118165,18.252131692302985],"frameH":[17.22,19.62,19.11,16.95,16.61,18.25,18.26],"fracH":[18.73,25.37,24.46,18.7,16.99,23.07,21.84],"lpc":[null,null]}
+STEM 7 {"rms":[-13.455381548338146,-18.067990293062756],"peak":0.949951171875,"D":13.189429212049651,"trimD":12.899997290094353,"stableD":11.81437504405612,"interp":[13.166840490964205,17.57244477062906],"f0error":[13.239567898643465,13.244375212299648,13.115830922878066,12.51000857133542],"H":[33.00812794118165,14.179326896776587,33.00812794118165,14.251488028854546,33.00812794118165,14.283928019686021],"frameH":[14.28,16.88,16.28,13.28,13.23,14.38,14.22],"fracH":[15.03,21.8,20.76,14.65,13.52,18.69,18.7],"lpc":[null,null]}
+ENVELOPES 7 {"source":[26.3,26.3,26.3,26.3,26.3,26.3,26.3,26.3,24.46,13.97,3.47,-7.02,-17.51,-28.01,-36.6,-36.25,-35.9,-35.55,-31.46,-25.47,-17.45,0.11,12.1,6.75],"output":[13.59,13.59,13.59,13.59,13.59,13.59,13.59,12.69,7.5,2.32,-2.86,-8.04,-13.22,-17.72,-19.04,-20.36,-21.67,-18.24,-12.41,-6.16,2.06,8.05,7.14,4.79]}
+IDENTITY 220.01528930664062 null
+SAME_SOURCE_SHIFT 0 {"lpc":null,"D":2.9365860518280136,"H":[26.967033823110338,15.020890657052224]}
+SAME_SOURCE_SHIFT 2 {"lpc":null,"D":3.5422550863197153,"H":[26.967033823110338,16.922380842017247]}
+SAME_SOURCE_SHIFT 5 {"lpc":null,"D":4.70252838967168,"H":[26.967033823110338,18.008310488198806]}
+CONTROL correct actualF0 262.71087646484375 nominalD 4.655504170229862 actualD 4.673879380096897 H 26.967033823110338 17.92972197456163
+CONTROL wrong-pitch actualF0 278.5061340332031 nominalD 19.631031977597303 actualD 5.0666244416279 H 26.967033823110338 19.81815206240267
+
+codex
+复算确认，去掉首尾或只取 100–300ms 稳定段后，包络距离和 HNR 问题仍在。包络对 ±5 音分误差的变化较小，但对插值方式明显敏感；`wrong-pitch` 用实测 f0 重算后，距离从 19.63dB 降到 5.07dB。现有六阶 LPC 对这些样本全返回 `null`，接下来会用其他阶数和谐波峰值核查共振峰，并做内存消融定位合成伪影。
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav,stft,rms,peak} from './src/core/voice/dsp.js';
+import {unitFeatures} from './src/core/analyze.mjs';
+import {resynthesize} from './src/core/voice/vocoder.mjs';
+const SR=22050,load=p=>decodeWav(new Uint8Array(fs.readFileSync(p))).channels[0];
+const txt=fs.readFileSync('src/spike/spectral-check.mjs','utf8');
+const body=txt.slice(txt.indexOf('function avgSpectrum'),txt.indexOf('const report ='));
+const {harmonicEnvelope:E,harmonicDistance:D,hnrDb:H}=new Function('stft','SR',body+'; return {harmonicEnvelope,harmonicDistance,hnrDb};')(stft,SR);
+const report=JSON.parse(fs.readFileSync('output/match-tune/report.json'));
+const trim=x=>x.slice(662,-662),stable=x=>x.slice(2205,6615),rd=a=>Array.from(a,x=>+x.toFixed(2)),db=x=>20*Math.log10(rms(x));
+function env(x,f,mode='log'){const st=stft(x,{frame:2048,hop:1024}),mag=new Float64Array(1025);for(const q of st.frames)for(let k=0;k<mag.length;k++)mag[k]+=Math.hypot(q.re[k],q.im[k])/st.frames.length;let pts=[];for(let h=1;h*f<=4500;h++){let k=Math.round(h*f/(SR/2048)),m=0;for(let j=k-2;j<=k+2;j++)if(j>0&&j<mag.length)m=Math.max(m,mag[j]);pts.push([h*f,20*Math.log10(m+1e-9)]);}return Array.from({length:24},(_,i)=>{let f=200*2**(i/6);if(f<pts[0][0])return pts[0][1];for(let j=0;j<pts.length-1;j++)if(f<=pts[j+1][0]){let a=pts[j],b=pts[j+1],t=mode==='linear'?(f-a[0])/(b[0]-a[0]):Math.log(f/a[0])/Math.log(b[0]/a[0]);return mode==='nearest'?(t<.5?a[1]:b[1]):a[1]*(1-t)+b[1]*t;}return pts.at(-1)[1];});}
+function hframes(x,frac=false){let vals=[];for(let off=0;off+1024<=x.length;off+=512){let a=x.slice(off,off+1024);if(rms(a)<.001)continue;const corr=lag=>{let n=0,ea=0,eb=0;for(let i=0;i+lag<a.length;i++){n+=a[i]*a[i+lag];ea+=a[i]**2;eb+=a[i+lag]**2;}return n/Math.sqrt(ea*eb+1e-30);};let best=0,L=0;for(let l=18;l<=315;l++){let r=corr(l);if(r>best){best=r;L=l;}}if(frac&&L>18&&L<315){let a=corr(L-1),c=corr(L+1),den=a-2*best+c;if(den<0)best-=((a-c)**2)/(8*den);}let r=Math.max(.0001,Math.min(.9995,best));vals.push(10*Math.log10(r/(1-r)));}return vals;}
+
+function lpcPeaks(x,p){let r=new Float64Array(p+1);for(let off=0;off+1024<=x.length;off+=512){let y=new Float64Array(1024);for(let i=1;i<1024;i++)y[i]=(x[off+i]-.97*x[off+i-1])*(.5-.5*Math.cos(2*Math.PI*i/1023));for(let k=0;k<=p;k++)for(let i=k;i<1024;i++)r[k]+=y[i]*y[i-k];}let a=[1],err=r[0];for(let k=1;k<=p;k++){let s=r[k];for(let j=1;j<k;j++)s+=a[j]*r[k-j];let ref=-s/err,b=[...a,ref];for(let j=1;j<k;j++)b[j]=a[j]+ref*a[k-j];a=b;err*=1-ref*ref;}let resp=[];for(let f=100;f<=4000;f+=5){let re=0,im=0;for(let j=0;j<a.length;j++){re+=a[j]*Math.cos(2*Math.PI*f*j/SR);im-=a[j]*Math.sin(2*Math.PI*f*j/SR);}resp.push([f,-10*Math.log10(re*re+im*im)]);}return resp.filter((v,i)=>i>0&&i<resp.length-1&&v[1]>resp[i-1][1]&&v[1]>resp[i+1][1]).map(v=>v[0]);}
+let a=load('samples/test/controls/identity.wav'),u=unitFeatures({samples:a},SR);
+for(let sem of [null,2,5]){let b=sem===null?a:resynthesize(u,220*2**(sem/12),.5,SR).signal;console.log('LPC',sem,[6,12,20,28,36].map(p=>[p,lpcPeaks(stable(b),p)]));}
+const build=fs.readFileSync('src/spike/build-test.mjs','utf8');const synth=new Function('SR',build.slice(build.indexOf('function synthVowel'),build.indexOf('function writeWav'))+';return synthVowel;')(SR);
+const forms={a:[[800,180,1],[1200,220,.6],[2600,260,.3]],e:[[500,160,1],[1800,210,.5],[2500,250,.3]],i:[[300,150,1],[2300,210,.5],[3000,250,.3]],o:[[500,170,1],[900,210,.6],[2400,250,.3]],u:[[350,150,1],[800,180,.5],[2300,250,.3]]},vowels=['a','e','i','o','u','a','e','i'];
+for(const s of report.stems){let a=load('output/match-tune/'+s.source),b=load('output/match-tune/'+s.core);let ratio=2**(report.truth.takes.find(t=>t.id===s.takeId).transposeSemitones/12),ideal=synth({f0:s.targetHz,durSec:.55,formants:forms[vowels[s.noteIndex]],formantScale:ratio});console.log('IDEAL',s.noteIndex,'samplingFloor',D(E(stable(a),s.srcF0),E(stable(ideal),s.targetHz)),'outVsIdeal',D(E(stable(b),s.targetHz),E(stable(ideal),s.targetHz)));}
+// harmonic peak coordinates for same source
+function hp(x,f){let st=stft(stable(x),{frame:4096,hop:512}),m=new Float64Array(2049);for(let q of st.frames)for(let k=0;k<m.length;k++)m[k]+=Math.hypot(q.re[k],q.im[k])/st.frames.length;let pts=[];for(let h=1;h*f<3600;h++){let k=Math.round(h*f/(SR/4096)),amp=0;for(let j=k-3;j<=k+3;j++)amp=Math.max(amp,m[j]||0);pts.push([h*f,20*Math.log10(amp+1e-9)]);}return pts.filter((q,i)=>i>0&&i<pts.length-1&&q[1]>pts[i-1][1]&&q[1]>pts[i+1][1]).map(q=>+q[0].toFixed(1));}
+for(let sem of [null,2,5]){let b=sem===null?a:resynthesize(u,220*2**(sem/12),.5,SR).signal;console.log('HARM_PEAKS',sem,hp(b,220*2**((sem||0)/12)));}
+// in-memory module variants
+let code=fs.readFileSync('src/core/voice/vocoder.mjs','utf8').replace(\"'./dsp.js'\",JSON.stringify(new URL('./src/core/voice/dsp.js',import.meta.url).href));
+for(let variant of ['base','noVib','noFine','noVibNoFine','oscillator','oscillatorNoVib']){
+ let c=code;if(variant.includes('noVib')||variant.includes('NoVib'))c=c.replace('0.2 * Math.sin','0 * Math.sin');
+ if(variant.includes('noFine')||variant.includes('NoFine'))c=c.replace('env[outK] * fine * 2','env[outK] * 2');
+ if(variant.startsWith('oscillator')){
+ c=c.replace('if (voiced) {','const timeRe = new Float64Array(FRAME); if (voiced) {');
+ const start=c.indexOf('const valRe ='),end=c.indexOf('\\n      }',start);
+ c=c.slice(0,start)+'for(let i=0;i<FRAME;i++) timeRe[i] += 2*amp/FRAME*Math.cos(ph+TWO_PI*h*f0*i/sampleRate);'+c.slice(end);
+ c=c.replace('fft(re, im, true);','fft(re, im, true); if(voiced) re.set(timeRe);');
+ }
+ let mod=await import('data:text/javascript;base64,'+Buffer.from(c+'\\n//'+variant).toString('base64'));
+ let results=[];for(let idx of [-1,5,7]){let src=idx<0?a:load('output/match-tune/stems/src-'+idx+'.wav'),u=unitFeatures({samples:src},SR),target=idx<0?261.63:report.stems[idx].targetHz,b=mod.resynthesize(u,target,idx<0?.5:.55,SR).signal;results.push({idx,H:H(stable(b)),fracMedian:hframes(stable(b),true).sort((a,b)=>a-b)[3],D:D(E(stable(src),u.f0Median),E(stable(b),target)),peakRms:peak(b)/rms(b)});}console.log('ABLATION',variant,results);
+}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ exited 1 in 709ms:
+LPC null [
+  [ 6, [ 1005 ] ],
+  [ 12, [ 985, 2650 ] ],
+  [ 20, [ 800, 1190, 2605 ] ],
+  [ 28, [ 770, 1095, 2520, 2840 ] ],
+  [ 36, [ 695, 965, 1320, 2540 ] ]
+]
+LPC 2 [
+  [ 6, [ 935, 2440, 2930 ] ],
+  [ 12, [ 735, 1285, 2540, 2990, 3680 ] ],
+  [ 20, [ 725, 1265, 2555, 2930 ] ],
+  [ 28, [ 695, 1155, 2520, 3410 ] ],
+  [
+    36,
+    [
+       585,  785, 1220,
+      1515, 2490, 2735,
+      3020, 3440
+    ]
+  ]
+]
+LPC 5 [
+  [ 6, [ 990, 2495, 3760 ] ],
+  [ 12, [ 745, 1285, 2600, 3160 ] ],
+  [ 20, [ 675, 1170, 2910, 3645 ] ],
+  [
+    28,
+    [
+       615, 1055, 1325,
+      2475, 2910, 3395,
+      3810
+    ]
+  ],
+  [
+    36,
+    [
+       585,  910, 1200,
+      1545, 2215, 2610,
+      2940, 3420, 3820
+    ]
+  ]
+]
+IDEAL 0 samplingFloor 10.067525540711898 outVsIdeal 15.661115053530798
+IDEAL 1 samplingFloor 4.052988401780688 outVsIdeal 4.845264499523538
+IDEAL 2 samplingFloor 5.579523274464234 outVsIdeal 7.337534510187905
+IDEAL 3 samplingFloor 3.801225545766782 outVsIdeal 6.2298915402416855
+IDEAL 4 samplingFloor 2.6876108443413993 outVsIdeal 8.629141485100899
+IDEAL 5 samplingFloor 2.3660835736203247 outVsIdeal 6.449101080017612
+IDEAL 6 samplingFloor 3.2292272462940077 outVsIdeal 7.756483250043285
+IDEAL 7 samplingFloor 3.983254738217833 outVsIdeal 11.861396746115064
+HARM_PEAKS null [ 880, 2640 ]
+HARM_PEAKS 2 [ 740.8, 2469.4 ]
+HARM_PEAKS 5 [ 587.3, 2349.3, 2936.6 ]
+ABLATION base [
+  {
+    idx: -1,
+    H: 17.930740608730737,
+    fracMedian: 20.95669298413792,
+    D: 5.307297516126284,
+    peakRms: 5.615497401871743
+  },
+  {
+    idx: 5,
+    H: 22.07450639917215,
+    fracMedian: 23.844669379336754,
+    D: 6.506050347341463,
+    peakRms: 5.342826572508255
+  },
+  {
+    idx: 7,
+    H: 14.280638430551667,
+    fracMedian: 18.689016147494492,
+    D: 11.822927989486985,
+    peakRms: 7.602618659500618
+  }
+]
+ABLATION noVib [
+  {
+    idx: -1,
+    H: 23.351746912668034,
+    fracMedian: 25.56027973145087,
+    D: 9.37922723990737,
+    peakRms: 9.411547520222749
+  },
+  {
+    idx: 5,
+    H: 27.046556142178765,
+    fracMedian: 30.500381382613604,
+    D: 8.781018683349737,
+    peakRms: 6.757121839204584
+  },
+  {
+    idx: 7,
+    H: 23.6983234836823,
+    fracMedian: 29.317879657674474,
+    D: 15.984224802014355,
+    peakRms: 7.696497803862129
+  }
+]
+ABLATION noFine [
+  {
+    idx: -1,
+    H: 17.6273951439963,
+    fracMedian: 20.558152653502894,
+    D: 7.122963716734165,
+    peakRms: 5.945388452922072
+  },
+  {
+    idx: 5,
+    H: 20.535269612014257,
+    fracMedian: 22.834152878297633,
+    D: 6.49940722518665,
+    peakRms: 5.873979442598011
+  },
+  {
+    idx: 7,
+    H: 13.160955253294869,
+    fracMedian: 14.893507494924103,
+    D: 19.26940253217723,
+    peakRms: 9.22489439108741
+  }
+]
+ABLATION noVibNoFine [
+  {
+    idx: -1,
+    H: 23.143912452904253,
+    fracMedian: 25.22281216184537,
+    D: 11.205128757845829,
+    peakRms: 10.199000804127882
+  },
+  {
+    idx: 5,
+    H: 27.442162112512744,
+    fracMedian: 30.095089599637433,
+    D: 9.006820002790278,
+    peakRms: 7.215026510115933
+  },
+  {
+    idx: 7,
+    H: 22.98341082479601,
+    fracMedian: 28.129705095453886,
+    D: 23.196661508579247,
+    peakRms: 9.476255556970397
+  }
+]
+data:text/javascript;base64,Ly8g6IGM6LSj77yaVm9jYWxvaWQg5byP44CM5rqQLea7pOazouWZqOOAjemHjeWQiOaIkOKAlOKAlOeUqOatjOaJi+eahOiwseWMhee7nOWhkeW9ouebruagh+mfs+mrmOeahOa/gOWKse+8jOiAjOS4jeaYr+aQrOenu+aXtuWfn+mil+eykuOAggovLyDlhrPnrZbvvJrljIXnu5zotbDlgJLosLHlubPmu5HvvIjkv53nlZnlhbHmjK/ls7DvvInvvIzosJDms6LluYXluqbmsr/nlKjmupDnmoTpq5jmrKHnu5PmnoTvvIjkv53nlZnmsJTlo7DkuI7nspfns5nluqbvvInvvIznm7jkvY3mjInosJDms6LntK/np6/jgIIKaW1wb3J0IHsgZmZ0IH0gZnJvbSAiZmlsZTovLy9EOi90aW1lbHlkb2N1bWVudC9odXN0X2hhaWtlcnNvbi9qYW1yb29tLW9uZWxpbmUvc3JjL2NvcmUvdm9pY2UvZHNwLmpzIjsKCmNvbnN0IEZSQU1FID0gMTAyNDsKY29uc3QgSE9QID0gMjU2Owpjb25zdCBDRVBfT1JERVIgPSAyNjsKY29uc3QgVFdPX1BJID0gMiAqIE1hdGguUEk7CgovKiog5a6e5YCS6LCx5bmz5ruR5b6X5Yiw5bmF5bqm5YyF57uc77yI6ZW/5bqmIGZyYW1lLzIrMe+8ieOAgiAqLwpmdW5jdGlvbiBjZXBzdHJhbEVudmVsb3BlKG1hZywgZnJhbWUpIHsKICBjb25zdCBoYWxmID0gZnJhbWUgLyAyOwogIGNvbnN0IGxvZ01hZyA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUpOwogIGZvciAobGV0IGsgPSAwOyBrIDw9IGhhbGY7IGsgKz0gMSkgbG9nTWFnW2tdID0gTWF0aC5sb2cobWFnW2tdICsgMWUtOSk7CiAgZm9yIChsZXQgayA9IGhhbGYgKyAxOyBrIDwgZnJhbWU7IGsgKz0gMSkgbG9nTWFnW2tdID0gbG9nTWFnW2ZyYW1lIC0ga107CiAgY29uc3QgcmUgPSBGbG9hdDY0QXJyYXkuZnJvbShsb2dNYWcpLCBpbSA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUpOwogIGZmdChyZSwgaW0sIGZhbHNlKTsgLy8g5YCS6LCx5Z+fCiAgZm9yIChsZXQgcSA9IENFUF9PUkRFUiArIDE7IHEgPCBmcmFtZSAtIENFUF9PUkRFUjsgcSArPSAxKSB7IHJlW3FdID0gMDsgaW1bcV0gPSAwOyB9CiAgZmZ0KHJlLCBpbSwgdHJ1ZSk7IGlmKHZvaWNlZCkgcmUuc2V0KHRpbWVSZSk7CiAgY29uc3QgZW52ID0gbmV3IEZsb2F0NjRBcnJheShoYWxmICsgMSk7CiAgZm9yIChsZXQgayA9IDA7IGsgPD0gaGFsZjsgayArPSAxKSBlbnZba10gPSBNYXRoLmV4cChNYXRoLm1heCgtMzAsIE1hdGgubWluKDMwLCByZVtrXSkpKTsKICByZXR1cm4gZW52Owp9CgpmdW5jdGlvbiBmcmFtZU1hZ25pdHVkZSh4LCBvZmYsIGZyYW1lKSB7CiAgY29uc3QgcmUgPSBuZXcgRmxvYXQ2NEFycmF5KGZyYW1lKSwgaW0gPSBuZXcgRmxvYXQ2NEFycmF5KGZyYW1lKTsKICBmb3IgKGxldCBpID0gMDsgaSA8IGZyYW1lOyBpICs9IDEpIHsKICAgIGNvbnN0IHMgPSBvZmYgKyBpIDwgeC5sZW5ndGggPyB4W29mZiArIGldIDogMDsKICAgIHJlW2ldID0gcyAqICgwLjUgLSAwLjUgKiBNYXRoLmNvcyhUV09fUEkgKiBpIC8gKGZyYW1lIC0gMSkpKTsKICB9CiAgZmZ0KHJlLCBpbSwgZmFsc2UpOwogIGNvbnN0IG1hZyA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUgLyAyICsgMSk7CiAgZm9yIChsZXQgayA9IDA7IGsgPD0gZnJhbWUgLyAyOyBrICs9IDEpIG1hZ1trXSA9IE1hdGguaHlwb3QocmVba10sIGltW2tdKTsKICByZXR1cm4gbWFnOwp9CgovKioKICogQHBhcmFtIHtvYmplY3R9IHVuaXQg5ZCrIHNhbXBsZXMgLyBmMEZyYW1lcyAvIHZvaWNlZE1hc2sgLyB0cmFuc2llbnRNYXNrCiAqIEBwYXJhbSB7bnVtYmVyfSB0YXJnZXRIeiDnm67moIfln7rpopEKICogQHBhcmFtIHtudW1iZXJ9IHRhcmdldER1clNlYyDnm67moIfml7blgLwKICogQHJldHVybnMge3tvazpib29sZWFuLCBzaWduYWw/OkZsb2F0MzJBcnJheSwgY29kZT86c3RyaW5nLCBtZXNzYWdlPzpzdHJpbmd9fQogKi8KZXhwb3J0IGZ1bmN0aW9uIHJlc3ludGhlc2l6ZSh1bml0LCB0YXJnZXRIeiwgdGFyZ2V0RHVyU2VjLCBzYW1wbGVSYXRlKSB7CiAgY29uc3QgeCA9IHVuaXQ/LnNhbXBsZXMsIG1hc2sgPSB1bml0Py52b2ljZWRNYXNrLCBmMEZyYW1lcyA9IHVuaXQ/LmYwRnJhbWVzOwogIGlmICghKHggaW5zdGFuY2VvZiBGbG9hdDMyQXJyYXkpIHx8ICF4Lmxlbmd0aCkgcmV0dXJuIHsgb2s6IGZhbHNlLCBjb2RlOiAnUElUQ0hfVFJBQ0tfRkFJTEVEJywgbWVzc2FnZTogJ+e8uuWwkeazouW9oicgfTsKICBpZiAoIU51bWJlci5pc0Zpbml0ZSh0YXJnZXRIeikgfHwgdGFyZ2V0SHogPCA3MCB8fCB0YXJnZXRIeiA+IDEyMDApIHJldHVybiB7IG9rOiBmYWxzZSwgY29kZTogJ1BJVENIX1RSQUNLX0ZBSUxFRCcsIG1lc3NhZ2U6ICfnm67moIfpn7Ppq5jotornlYwnIH07CiAgY29uc3Qgc3JjRHVyID0geC5sZW5ndGggLyBzYW1wbGVSYXRlOwogIGNvbnN0IHN0cmV0Y2ggPSB0YXJnZXREdXJTZWMgLyBzcmNEdXI7CiAgaWYgKCEoc3RyZXRjaCA+PSAwLjUgJiYgc3RyZXRjaCA8PSAyKSkgcmV0dXJuIHsgb2s6IGZhbHNlLCBjb2RlOiAnTk9fRkVBU0lCTEVfTUFUQ0gnLCBtZXNzYWdlOiAn5pe26ZW/5q+U6LaK55WMJyB9OwoKICBjb25zdCBsZW5ndGggPSBNYXRoLnJvdW5kKHRhcmdldER1clNlYyAqIHNhbXBsZVJhdGUpOwogIGNvbnN0IGZyYW1lcyA9IE1hdGguY2VpbChsZW5ndGggLyBIT1ApICsgMTsKICBjb25zdCBvdXQgPSBuZXcgRmxvYXQ2NEFycmF5KGxlbmd0aCArIEZSQU1FKTsKICBjb25zdCBub3JtID0gbmV3IEZsb2F0NjRBcnJheShsZW5ndGggKyBGUkFNRSk7CiAgY29uc3Qgd2luID0gRmxvYXQ2NEFycmF5LmZyb20oeyBsZW5ndGg6IEZSQU1FIH0sIChfLCBpKSA9PiAwLjUgLSAwLjUgKiBNYXRoLmNvcyhUV09fUEkgKiBpIC8gKEZSQU1FIC0gMSkpKTsKICBjb25zdCBiaW5IeiA9IHNhbXBsZVJhdGUgLyBGUkFNRTsKICBjb25zdCBwaGFzZXMgPSBuZXcgRmxvYXQ2NEFycmF5KEZSQU1FKTsKCiAgZm9yIChsZXQgdCA9IDA7IHQgPCBmcmFtZXM7IHQgKz0gMSkgewogICAgY29uc3Qgb3V0UG9zID0gdCAqIEhPUDsKICAgIGNvbnN0IHNyY1BvcyA9IE1hdGgucm91bmQob3V0UG9zIC8gc3RyZXRjaCk7CiAgICBjb25zdCBzcmNGcmFtZUluZGV4ID0gTWF0aC5mbG9vcihzcmNQb3MgLyBIT1ApOwogICAgY29uc3Qgc3JjT2ZmID0gc3JjRnJhbWVJbmRleCAqIEhPUDsKICAgIGNvbnN0IG1hZyA9IGZyYW1lTWFnbml0dWRlKHgsIHNyY09mZiwgRlJBTUUpOwogICAgY29uc3QgZW52ID0gY2Vwc3RyYWxFbnZlbG9wZShtYWcsIEZSQU1FKTsKICAgIGNvbnN0IHZvaWNlZCA9IG1hc2sgPyBtYXNrW01hdGgubWluKG1hc2subGVuZ3RoIC0gMSwgc3JjRnJhbWVJbmRleCldID09PSAxIDogdHJ1ZTsKICAgIC8vIOmipOmfs++8muWPquWvuei+g+mVv+eahOmfs+WKoO+8jDUuNUh644CBwrEyMCDpn7PliIYKICAgIGNvbnN0IHZpYiA9IG91dFBvcyAvIHNhbXBsZVJhdGU7CiAgICBjb25zdCBmMCA9IHRhcmdldEh6ICogMiAqKiAoKDAuMiAqIE1hdGguc2luKFRXT19QSSAqIDUuNSAqIHZpYikpIC8gMTIpOwoKICAgIGNvbnN0IHJlID0gbmV3IEZsb2F0NjRBcnJheShGUkFNRSksIGltID0gbmV3IEZsb2F0NjRBcnJheShGUkFNRSk7CiAgICBjb25zdCB0aW1lUmUgPSBuZXcgRmxvYXQ2NEFycmF5KEZSQU1FKTsgaWYgKHZvaWNlZCkgewogICAgICBjb25zdCBzcmNGMCA9IGYwRnJhbWVzID8gZjBGcmFtZXNbTWF0aC5taW4oZjBGcmFtZXMubGVuZ3RoIC0gMSwgc3JjRnJhbWVJbmRleCldIDogdGFyZ2V0SHo7CiAgICAgIGNvbnN0IGJhc2UgPSBzcmNGMCA+PSA3MCAmJiBzcmNGMCA8PSAxMjAwID8gc3JjRjAgOiB0YXJnZXRIejsKICAgICAgY29uc3QgbWF4SCA9IE1hdGguZmxvb3IoTWF0aC5taW4oNTAwMCwgc2FtcGxlUmF0ZSAvIDIpIC8gZjApOwogICAgICBmb3IgKGxldCBoID0gMTsgaCA8PSBtYXhIOyBoICs9IDEpIHsKICAgICAgICBjb25zdCBoeiA9IGggKiBmMDsKICAgICAgICBjb25zdCBwb3MgPSBoeiAvIGJpbkh6OwogICAgICAgIGNvbnN0IGswID0gTWF0aC5mbG9vcihwb3MpLCBmciA9IHBvcyAtIGswOwogICAgICAgIGlmIChrMCA8IDEgfHwgazAgKyAxID49IEZSQU1FIC8gMikgY29udGludWU7CiAgICAgICAgLy8g57uG57uT5p6E5oyJIuiwkOazouW6j+WPtyLku47mupDlj5bvvJrnrKwgaCDmrKHosJDms6LvvIjmupAgaMOXc3JjRjDvvInnmoTluYXluqYv5YyF57uc5q+U77yM6YG/5YWN5Y+W5Yiw6LCQ5rOi6Ze055qE5rOE5ryP44CCCiAgICAgICAgY29uc3Qgc3JjSyA9IE1hdGgubWluKG1hZy5sZW5ndGggLSAxLCBNYXRoLnJvdW5kKChoICogYmFzZSkgLyBiaW5IeikpOwogICAgICAgIGNvbnN0IHNyY0VudiA9IGVudltNYXRoLm1pbihlbnYubGVuZ3RoIC0gMSwgc3JjSyldICsgMWUtOTsKICAgICAgICBjb25zdCBmaW5lID0gTWF0aC5taW4oMjAsIE1hdGgubWF4KDAuMDUsIG1hZ1tzcmNLXSAvIHNyY0VudikpOwogICAgICAgIGNvbnN0IG91dEsgPSBNYXRoLm1pbihlbnYubGVuZ3RoIC0gMSwgTWF0aC5yb3VuZChoeiAvIGJpbkh6KSk7CiAgICAgICAgLy8gSGFubiDnqpfnmoTls7DlgLzns7vmlbDkuLogMu+8m+WIhuaVsCBiaW4g57q/5oCn5YiG5pGK77yM6YG/5YWN5pW05pWw5Y+W5pW05Lii6IO96YeP44CCCiAgICAgICAgY29uc3QgYW1wID0gZW52W291dEtdICogZmluZSAqIDI7CiAgICAgICAgcGhhc2VzW2ggJSBGUkFNRV0gKz0gVFdPX1BJICogaCAqIGYwICogSE9QIC8gc2FtcGxlUmF0ZTsKICAgICAgICBjb25zdCBwaCA9IHBoYXNlc1toICUgRlJBTUVdOwogICAgICAgIGZvcihsZXQgaT0wO2k8RlJBTUU7aSsrKSB0aW1lUmVbaV0gKz0gMiphbXAvRlJBTUUqTWF0aC5jb3MocGgrVFdPX1BJKmgqZjAqaS9zYW1wbGVSYXRlKTsKICAgICAgfQogICAgfSBlbHNlIHsKICAgICAgZm9yIChsZXQgayA9IDE7IGsgPCBGUkFNRSAvIDI7IGsgKz0gMSkgewogICAgICAgIGNvbnN0IGFtcCA9IGVudltrXSAqIDAuMzU7CiAgICAgICAgY29uc3QgcGggPSAoayAqIDI2NTQ0MzU3NjEgJSAxMDAwKSAvIDEwMDAgKiBUV09fUEk7CiAgICAgICAgcmVba10gPSBhbXAgKiBNYXRoLmNvcyhwaCk7IGltW2tdID0gYW1wICogTWF0aC5zaW4ocGgpOwogICAgICAgIHJlW0ZSQU1FIC0ga10gPSByZVtrXTsgaW1bRlJBTUUgLSBrXSA9IC1pbVtrXTsKICAgICAgfQogICAgfQogICAgZmZ0KHJlLCBpbSwgdHJ1ZSk7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IEZSQU1FOyBpICs9IDEpIHsKICAgICAgY29uc3QgZCA9IG91dFBvcyArIGk7CiAgICAgIGlmIChkID49IG91dC5sZW5ndGgpIGJyZWFrOwogICAgICBvdXRbZF0gKz0gcmVbaV0gKiB3aW5baV07CiAgICAgIG5vcm1bZF0gKz0gd2luW2ldOwogICAgfQogIH0KCiAgY29uc3Qgc2lnbmFsID0gbmV3IEZsb2F0MzJBcnJheShsZW5ndGgpOwogIGZvciAobGV0IGkgPSAwOyBpIDwgbGVuZ3RoOyBpICs9IDEpIHNpZ25hbFtpXSA9IG5vcm1baV0gPiAxZS05ID8gb3V0W2ldIC8gbm9ybVtpXSA6IDA7CiAgLy8g55S15bmz5qCh5YeG77yaT0xBIOeahOeql+W9kuS4gOWMluS4juiwkOazouaooeWei+S5i+mXtOWtmOWcqOW4uOaVsOWinuebiuW3ru+8jOebtOaOpeaMiea6kCBSTVMg5a+56b2Q77yM6YG/5YWN5q+P5qGj5Y+Y6LCD55S15bmz5ryC56e744CCCiAgewogICAgbGV0IHNyY0UgPSAwLCBvdXRFID0gMDsKICAgIGNvbnN0IG4gPSBNYXRoLm1pbih4Lmxlbmd0aCwgc2lnbmFsLmxlbmd0aCk7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IG47IGkgKz0gMSkgeyBzcmNFICs9IHhbaV0gKiB4W2ldOyBvdXRFICs9IHNpZ25hbFtpXSAqIHNpZ25hbFtpXTsgfQogICAgaWYgKG91dEUgPiAxZS0xMikgewogICAgICBjb25zdCBnID0gTWF0aC5zcXJ0KHNyY0UgLyBvdXRFKTsKICAgICAgZm9yIChsZXQgaSA9IDA7IGkgPCBzaWduYWwubGVuZ3RoOyBpICs9IDEpIHNpZ25hbFtpXSAqPSBnOwogICAgfQogIH0KICAvLyDpppblsL4gNW1zLzE1bXMg5reh5YWl5reh5Ye677yM6YG/5YWN5ou85o6l5ZKU5ZOSCiAgY29uc3QgZmFkZUluID0gTWF0aC5yb3VuZCgwLjAwNSAqIHNhbXBsZVJhdGUpLCBmYWRlT3V0ID0gTWF0aC5yb3VuZCgwLjAxNSAqIHNhbXBsZVJhdGUpOwogIGZvciAobGV0IGkgPSAwOyBpIDwgZmFkZUluICYmIGkgPCBsZW5ndGg7IGkgKz0gMSkgc2lnbmFsW2ldICo9IGkgLyBmYWRlSW47CiAgZm9yIChsZXQgaSA9IDA7IGkgPCBmYWRlT3V0ICYmIGkgPCBsZW5ndGg7IGkgKz0gMSkgc2lnbmFsW2xlbmd0aCAtIDEgLSBpXSAqPSBpIC8gZmFkZU91dDsKICByZXR1cm4geyBvazogdHJ1ZSwgc2lnbmFsIH07Cn0KCi8vb3NjaWxsYXRvcg==:19
+  fft(re, im, true); if(voiced) re.set(timeRe);
+                     ^
+
+ReferenceError: voiced is not defined
+    at cepstralEnvelope (data:text/javascript;base64,Ly8g6IGM6LSj77yaVm9jYWxvaWQg5byP44CM5rqQLea7pOazouWZqOOAjemHjeWQiOaIkOKAlOKAlOeUqOatjOaJi+eahOiwseWMhee7nOWhkeW9ouebruagh+mfs+mrmOeahOa/gOWKse+8jOiAjOS4jeaYr+aQrOenu+aXtuWfn+mil+eykuOAggovLyDlhrPnrZbvvJrljIXnu5zotbDlgJLosLHlubPmu5HvvIjkv53nlZnlhbHmjK/ls7DvvInvvIzosJDms6LluYXluqbmsr/nlKjmupDnmoTpq5jmrKHnu5PmnoTvvIjkv53nlZnmsJTlo7DkuI7nspfns5nluqbvvInvvIznm7jkvY3mjInosJDms6LntK/np6/jgIIKaW1wb3J0IHsgZmZ0IH0gZnJvbSAiZmlsZTovLy9EOi90aW1lbHlkb2N1bWVudC9odXN0X2hhaWtlcnNvbi9qYW1yb29tLW9uZWxpbmUvc3JjL2NvcmUvdm9pY2UvZHNwLmpzIjsKCmNvbnN0IEZSQU1FID0gMTAyNDsKY29uc3QgSE9QID0gMjU2Owpjb25zdCBDRVBfT1JERVIgPSAyNjsKY29uc3QgVFdPX1BJID0gMiAqIE1hdGguUEk7CgovKiog5a6e5YCS6LCx5bmz5ruR5b6X5Yiw5bmF5bqm5YyF57uc77yI6ZW/5bqmIGZyYW1lLzIrMe+8ieOAgiAqLwpmdW5jdGlvbiBjZXBzdHJhbEVudmVsb3BlKG1hZywgZnJhbWUpIHsKICBjb25zdCBoYWxmID0gZnJhbWUgLyAyOwogIGNvbnN0IGxvZ01hZyA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUpOwogIGZvciAobGV0IGsgPSAwOyBrIDw9IGhhbGY7IGsgKz0gMSkgbG9nTWFnW2tdID0gTWF0aC5sb2cobWFnW2tdICsgMWUtOSk7CiAgZm9yIChsZXQgayA9IGhhbGYgKyAxOyBrIDwgZnJhbWU7IGsgKz0gMSkgbG9nTWFnW2tdID0gbG9nTWFnW2ZyYW1lIC0ga107CiAgY29uc3QgcmUgPSBGbG9hdDY0QXJyYXkuZnJvbShsb2dNYWcpLCBpbSA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUpOwogIGZmdChyZSwgaW0sIGZhbHNlKTsgLy8g5YCS6LCx5Z+fCiAgZm9yIChsZXQgcSA9IENFUF9PUkRFUiArIDE7IHEgPCBmcmFtZSAtIENFUF9PUkRFUjsgcSArPSAxKSB7IHJlW3FdID0gMDsgaW1bcV0gPSAwOyB9CiAgZmZ0KHJlLCBpbSwgdHJ1ZSk7IGlmKHZvaWNlZCkgcmUuc2V0KHRpbWVSZSk7CiAgY29uc3QgZW52ID0gbmV3IEZsb2F0NjRBcnJheShoYWxmICsgMSk7CiAgZm9yIChsZXQgayA9IDA7IGsgPD0gaGFsZjsgayArPSAxKSBlbnZba10gPSBNYXRoLmV4cChNYXRoLm1heCgtMzAsIE1hdGgubWluKDMwLCByZVtrXSkpKTsKICByZXR1cm4gZW52Owp9CgpmdW5jdGlvbiBmcmFtZU1hZ25pdHVkZSh4LCBvZmYsIGZyYW1lKSB7CiAgY29uc3QgcmUgPSBuZXcgRmxvYXQ2NEFycmF5KGZyYW1lKSwgaW0gPSBuZXcgRmxvYXQ2NEFycmF5KGZyYW1lKTsKICBmb3IgKGxldCBpID0gMDsgaSA8IGZyYW1lOyBpICs9IDEpIHsKICAgIGNvbnN0IHMgPSBvZmYgKyBpIDwgeC5sZW5ndGggPyB4W29mZiArIGldIDogMDsKICAgIHJlW2ldID0gcyAqICgwLjUgLSAwLjUgKiBNYXRoLmNvcyhUV09fUEkgKiBpIC8gKGZyYW1lIC0gMSkpKTsKICB9CiAgZmZ0KHJlLCBpbSwgZmFsc2UpOwogIGNvbnN0IG1hZyA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUgLyAyICsgMSk7CiAgZm9yIChsZXQgayA9IDA7IGsgPD0gZnJhbWUgLyAyOyBrICs9IDEpIG1hZ1trXSA9IE1hdGguaHlwb3QocmVba10sIGltW2tdKTsKICByZXR1cm4gbWFnOwp9CgovKioKICogQHBhcmFtIHtvYmplY3R9IHVuaXQg5ZCrIHNhbXBsZXMgLyBmMEZyYW1lcyAvIHZvaWNlZE1hc2sgLyB0cmFuc2llbnRNYXNrCiAqIEBwYXJhbSB7bnVtYmVyfSB0YXJnZXRIeiDnm67moIfln7rpopEKICogQHBhcmFtIHtudW1iZXJ9IHRhcmdldER1clNlYyDnm67moIfml7blgLwKICogQHJldHVybnMge3tvazpib29sZWFuLCBzaWduYWw/OkZsb2F0MzJBcnJheSwgY29kZT86c3RyaW5nLCBtZXNzYWdlPzpzdHJpbmd9fQogKi8KZXhwb3J0IGZ1bmN0aW9uIHJlc3ludGhlc2l6ZSh1bml0LCB0YXJnZXRIeiwgdGFyZ2V0RHVyU2VjLCBzYW1wbGVSYXRlKSB7CiAgY29uc3QgeCA9IHVuaXQ/LnNhbXBsZXMsIG1hc2sgPSB1bml0Py52b2ljZWRNYXNrLCBmMEZyYW1lcyA9IHVuaXQ/LmYwRnJhbWVzOwogIGlmICghKHggaW5zdGFuY2VvZiBGbG9hdDMyQXJyYXkpIHx8ICF4Lmxlbmd0aCkgcmV0dXJuIHsgb2s6IGZhbHNlLCBjb2RlOiAnUElUQ0hfVFJBQ0tfRkFJTEVEJywgbWVzc2FnZTogJ+e8uuWwkeazouW9oicgfTsKICBpZiAoIU51bWJlci5pc0Zpbml0ZSh0YXJnZXRIeikgfHwgdGFyZ2V0SHogPCA3MCB8fCB0YXJnZXRIeiA+IDEyMDApIHJldHVybiB7IG9rOiBmYWxzZSwgY29kZTogJ1BJVENIX1RSQUNLX0ZBSUxFRCcsIG1lc3NhZ2U6ICfnm67moIfpn7Ppq5jotornlYwnIH07CiAgY29uc3Qgc3JjRHVyID0geC5sZW5ndGggLyBzYW1wbGVSYXRlOwogIGNvbnN0IHN0cmV0Y2ggPSB0YXJnZXREdXJTZWMgLyBzcmNEdXI7CiAgaWYgKCEoc3RyZXRjaCA+PSAwLjUgJiYgc3RyZXRjaCA8PSAyKSkgcmV0dXJuIHsgb2s6IGZhbHNlLCBjb2RlOiAnTk9fRkVBU0lCTEVfTUFUQ0gnLCBtZXNzYWdlOiAn5pe26ZW/5q+U6LaK55WMJyB9OwoKICBjb25zdCBsZW5ndGggPSBNYXRoLnJvdW5kKHRhcmdldER1clNlYyAqIHNhbXBsZVJhdGUpOwogIGNvbnN0IGZyYW1lcyA9IE1hdGguY2VpbChsZW5ndGggLyBIT1ApICsgMTsKICBjb25zdCBvdXQgPSBuZXcgRmxvYXQ2NEFycmF5KGxlbmd0aCArIEZSQU1FKTsKICBjb25zdCBub3JtID0gbmV3IEZsb2F0NjRBcnJheShsZW5ndGggKyBGUkFNRSk7CiAgY29uc3Qgd2luID0gRmxvYXQ2NEFycmF5LmZyb20oeyBsZW5ndGg6IEZSQU1FIH0sIChfLCBpKSA9PiAwLjUgLSAwLjUgKiBNYXRoLmNvcyhUV09fUEkgKiBpIC8gKEZSQU1FIC0gMSkpKTsKICBjb25zdCBiaW5IeiA9IHNhbXBsZVJhdGUgLyBGUkFNRTsKICBjb25zdCBwaGFzZXMgPSBuZXcgRmxvYXQ2NEFycmF5KEZSQU1FKTsKCiAgZm9yIChsZXQgdCA9IDA7IHQgPCBmcmFtZXM7IHQgKz0gMSkgewogICAgY29uc3Qgb3V0UG9zID0gdCAqIEhPUDsKICAgIGNvbnN0IHNyY1BvcyA9IE1hdGgucm91bmQob3V0UG9zIC8gc3RyZXRjaCk7CiAgICBjb25zdCBzcmNGcmFtZUluZGV4ID0gTWF0aC5mbG9vcihzcmNQb3MgLyBIT1ApOwogICAgY29uc3Qgc3JjT2ZmID0gc3JjRnJhbWVJbmRleCAqIEhPUDsKICAgIGNvbnN0IG1hZyA9IGZyYW1lTWFnbml0dWRlKHgsIHNyY09mZiwgRlJBTUUpOwogICAgY29uc3QgZW52ID0gY2Vwc3RyYWxFbnZlbG9wZShtYWcsIEZSQU1FKTsKICAgIGNvbnN0IHZvaWNlZCA9IG1hc2sgPyBtYXNrW01hdGgubWluKG1hc2subGVuZ3RoIC0gMSwgc3JjRnJhbWVJbmRleCldID09PSAxIDogdHJ1ZTsKICAgIC8vIOmipOmfs++8muWPquWvuei+g+mVv+eahOmfs+WKoO+8jDUuNUh644CBwrEyMCDpn7PliIYKICAgIGNvbnN0IHZpYiA9IG91dFBvcyAvIHNhbXBsZVJhdGU7CiAgICBjb25zdCBmMCA9IHRhcmdldEh6ICogMiAqKiAoKDAuMiAqIE1hdGguc2luKFRXT19QSSAqIDUuNSAqIHZpYikpIC8gMTIpOwoKICAgIGNvbnN0IHJlID0gbmV3IEZsb2F0NjRBcnJheShGUkFNRSksIGltID0gbmV3IEZsb2F0NjRBcnJheShGUkFNRSk7CiAgICBjb25zdCB0aW1lUmUgPSBuZXcgRmxvYXQ2NEFycmF5KEZSQU1FKTsgaWYgKHZvaWNlZCkgewogICAgICBjb25zdCBzcmNGMCA9IGYwRnJhbWVzID8gZjBGcmFtZXNbTWF0aC5taW4oZjBGcmFtZXMubGVuZ3RoIC0gMSwgc3JjRnJhbWVJbmRleCldIDogdGFyZ2V0SHo7CiAgICAgIGNvbnN0IGJhc2UgPSBzcmNGMCA+PSA3MCAmJiBzcmNGMCA8PSAxMjAwID8gc3JjRjAgOiB0YXJnZXRIejsKICAgICAgY29uc3QgbWF4SCA9IE1hdGguZmxvb3IoTWF0aC5taW4oNTAwMCwgc2FtcGxlUmF0ZSAvIDIpIC8gZjApOwogICAgICBmb3IgKGxldCBoID0gMTsgaCA8PSBtYXhIOyBoICs9IDEpIHsKICAgICAgICBjb25zdCBoeiA9IGggKiBmMDsKICAgICAgICBjb25zdCBwb3MgPSBoeiAvIGJpbkh6OwogICAgICAgIGNvbnN0IGswID0gTWF0aC5mbG9vcihwb3MpLCBmciA9IHBvcyAtIGswOwogICAgICAgIGlmIChrMCA8IDEgfHwgazAgKyAxID49IEZSQU1FIC8gMikgY29udGludWU7CiAgICAgICAgLy8g57uG57uT5p6E5oyJIuiwkOazouW6j+WPtyLku47mupDlj5bvvJrnrKwgaCDmrKHosJDms6LvvIjmupAgaMOXc3JjRjDvvInnmoTluYXluqYv5YyF57uc5q+U77yM6YG/5YWN5Y+W5Yiw6LCQ5rOi6Ze055qE5rOE5ryP44CCCiAgICAgICAgY29uc3Qgc3JjSyA9IE1hdGgubWluKG1hZy5sZW5ndGggLSAxLCBNYXRoLnJvdW5kKChoICogYmFzZSkgLyBiaW5IeikpOwogICAgICAgIGNvbnN0IHNyY0VudiA9IGVudltNYXRoLm1pbihlbnYubGVuZ3RoIC0gMSwgc3JjSyldICsgMWUtOTsKICAgICAgICBjb25zdCBmaW5lID0gTWF0aC5taW4oMjAsIE1hdGgubWF4KDAuMDUsIG1hZ1tzcmNLXSAvIHNyY0VudikpOwogICAgICAgIGNvbnN0IG91dEsgPSBNYXRoLm1pbihlbnYubGVuZ3RoIC0gMSwgTWF0aC5yb3VuZChoeiAvIGJpbkh6KSk7CiAgICAgICAgLy8gSGFubiDnqpfnmoTls7DlgLzns7vmlbDkuLogMu+8m+WIhuaVsCBiaW4g57q/5oCn5YiG5pGK77yM6YG/5YWN5pW05pWw5Y+W5pW05Lii6IO96YeP44CCCiAgICAgICAgY29uc3QgYW1wID0gZW52W291dEtdICogZmluZSAqIDI7CiAgICAgICAgcGhhc2VzW2ggJSBGUkFNRV0gKz0gVFdPX1BJICogaCAqIGYwICogSE9QIC8gc2FtcGxlUmF0ZTsKICAgICAgICBjb25zdCBwaCA9IHBoYXNlc1toICUgRlJBTUVdOwogICAgICAgIGZvcihsZXQgaT0wO2k8RlJBTUU7aSsrKSB0aW1lUmVbaV0gKz0gMiphbXAvRlJBTUUqTWF0aC5jb3MocGgrVFdPX1BJKmgqZjAqaS9zYW1wbGVSYXRlKTsKICAgICAgfQogICAgfSBlbHNlIHsKICAgICAgZm9yIChsZXQgayA9IDE7IGsgPCBGUkFNRSAvIDI7IGsgKz0gMSkgewogICAgICAgIGNvbnN0IGFtcCA9IGVudltrXSAqIDAuMzU7CiAgICAgICAgY29uc3QgcGggPSAoayAqIDI2NTQ0MzU3NjEgJSAxMDAwKSAvIDEwMDAgKiBUV09fUEk7CiAgICAgICAgcmVba10gPSBhbXAgKiBNYXRoLmNvcyhwaCk7IGltW2tdID0gYW1wICogTWF0aC5zaW4ocGgpOwogICAgICAgIHJlW0ZSQU1FIC0ga10gPSByZVtrXTsgaW1bRlJBTUUgLSBrXSA9IC1pbVtrXTsKICAgICAgfQogICAgfQogICAgZmZ0KHJlLCBpbSwgdHJ1ZSk7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IEZSQU1FOyBpICs9IDEpIHsKICAgICAgY29uc3QgZCA9IG91dFBvcyArIGk7CiAgICAgIGlmIChkID49IG91dC5sZW5ndGgpIGJyZWFrOwogICAgICBvdXRbZF0gKz0gcmVbaV0gKiB3aW5baV07CiAgICAgIG5vcm1bZF0gKz0gd2luW2ldOwogICAgfQogIH0KCiAgY29uc3Qgc2lnbmFsID0gbmV3IEZsb2F0MzJBcnJheShsZW5ndGgpOwogIGZvciAobGV0IGkgPSAwOyBpIDwgbGVuZ3RoOyBpICs9IDEpIHNpZ25hbFtpXSA9IG5vcm1baV0gPiAxZS05ID8gb3V0W2ldIC8gbm9ybVtpXSA6IDA7CiAgLy8g55S15bmz5qCh5YeG77yaT0xBIOeahOeql+W9kuS4gOWMluS4juiwkOazouaooeWei+S5i+mXtOWtmOWcqOW4uOaVsOWinuebiuW3ru+8jOebtOaOpeaMiea6kCBSTVMg5a+56b2Q77yM6YG/5YWN5q+P5qGj5Y+Y6LCD55S15bmz5ryC56e744CCCiAgewogICAgbGV0IHNyY0UgPSAwLCBvdXRFID0gMDsKICAgIGNvbnN0IG4gPSBNYXRoLm1pbih4Lmxlbmd0aCwgc2lnbmFsLmxlbmd0aCk7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IG47IGkgKz0gMSkgeyBzcmNFICs9IHhbaV0gKiB4W2ldOyBvdXRFICs9IHNpZ25hbFtpXSAqIHNpZ25hbFtpXTsgfQogICAgaWYgKG91dEUgPiAxZS0xMikgewogICAgICBjb25zdCBnID0gTWF0aC5zcXJ0KHNyY0UgLyBvdXRFKTsKICAgICAgZm9yIChsZXQgaSA9IDA7IGkgPCBzaWduYWwubGVuZ3RoOyBpICs9IDEpIHNpZ25hbFtpXSAqPSBnOwogICAgfQogIH0KICAvLyDpppblsL4gNW1zLzE1bXMg5reh5YWl5reh5Ye677yM6YG/5YWN5ou85o6l5ZKU5ZOSCiAgY29uc3QgZmFkZUluID0gTWF0aC5yb3VuZCgwLjAwNSAqIHNhbXBsZVJhdGUpLCBmYWRlT3V0ID0gTWF0aC5yb3VuZCgwLjAxNSAqIHNhbXBsZVJhdGUpOwogIGZvciAobGV0IGkgPSAwOyBpIDwgZmFkZUluICYmIGkgPCBsZW5ndGg7IGkgKz0gMSkgc2lnbmFsW2ldICo9IGkgLyBmYWRlSW47CiAgZm9yIChsZXQgaSA9IDA7IGkgPCBmYWRlT3V0ICYmIGkgPCBsZW5ndGg7IGkgKz0gMSkgc2lnbmFsW2xlbmd0aCAtIDEgLSBpXSAqPSBpIC8gZmFkZU91dDsKICByZXR1cm4geyBvazogdHJ1ZSwgc2lnbmFsIH07Cn0KCi8vb3NjaWxsYXRvcg==:19:22)
+    at Module.resynthesize (data:text/javascript;base64,Ly8g6IGM6LSj77yaVm9jYWxvaWQg5byP44CM5rqQLea7pOazouWZqOOAjemHjeWQiOaIkOKAlOKAlOeUqOatjOaJi+eahOiwseWMhee7nOWhkeW9ouebruagh+mfs+mrmOeahOa/gOWKse+8jOiAjOS4jeaYr+aQrOenu+aXtuWfn+mil+eykuOAggovLyDlhrPnrZbvvJrljIXnu5zotbDlgJLosLHlubPmu5HvvIjkv53nlZnlhbHmjK/ls7DvvInvvIzosJDms6LluYXluqbmsr/nlKjmupDnmoTpq5jmrKHnu5PmnoTvvIjkv53nlZnmsJTlo7DkuI7nspfns5nluqbvvInvvIznm7jkvY3mjInosJDms6LntK/np6/jgIIKaW1wb3J0IHsgZmZ0IH0gZnJvbSAiZmlsZTovLy9EOi90aW1lbHlkb2N1bWVudC9odXN0X2hhaWtlcnNvbi9qYW1yb29tLW9uZWxpbmUvc3JjL2NvcmUvdm9pY2UvZHNwLmpzIjsKCmNvbnN0IEZSQU1FID0gMTAyNDsKY29uc3QgSE9QID0gMjU2Owpjb25zdCBDRVBfT1JERVIgPSAyNjsKY29uc3QgVFdPX1BJID0gMiAqIE1hdGguUEk7CgovKiog5a6e5YCS6LCx5bmz5ruR5b6X5Yiw5bmF5bqm5YyF57uc77yI6ZW/5bqmIGZyYW1lLzIrMe+8ieOAgiAqLwpmdW5jdGlvbiBjZXBzdHJhbEVudmVsb3BlKG1hZywgZnJhbWUpIHsKICBjb25zdCBoYWxmID0gZnJhbWUgLyAyOwogIGNvbnN0IGxvZ01hZyA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUpOwogIGZvciAobGV0IGsgPSAwOyBrIDw9IGhhbGY7IGsgKz0gMSkgbG9nTWFnW2tdID0gTWF0aC5sb2cobWFnW2tdICsgMWUtOSk7CiAgZm9yIChsZXQgayA9IGhhbGYgKyAxOyBrIDwgZnJhbWU7IGsgKz0gMSkgbG9nTWFnW2tdID0gbG9nTWFnW2ZyYW1lIC0ga107CiAgY29uc3QgcmUgPSBGbG9hdDY0QXJyYXkuZnJvbShsb2dNYWcpLCBpbSA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUpOwogIGZmdChyZSwgaW0sIGZhbHNlKTsgLy8g5YCS6LCx5Z+fCiAgZm9yIChsZXQgcSA9IENFUF9PUkRFUiArIDE7IHEgPCBmcmFtZSAtIENFUF9PUkRFUjsgcSArPSAxKSB7IHJlW3FdID0gMDsgaW1bcV0gPSAwOyB9CiAgZmZ0KHJlLCBpbSwgdHJ1ZSk7IGlmKHZvaWNlZCkgcmUuc2V0KHRpbWVSZSk7CiAgY29uc3QgZW52ID0gbmV3IEZsb2F0NjRBcnJheShoYWxmICsgMSk7CiAgZm9yIChsZXQgayA9IDA7IGsgPD0gaGFsZjsgayArPSAxKSBlbnZba10gPSBNYXRoLmV4cChNYXRoLm1heCgtMzAsIE1hdGgubWluKDMwLCByZVtrXSkpKTsKICByZXR1cm4gZW52Owp9CgpmdW5jdGlvbiBmcmFtZU1hZ25pdHVkZSh4LCBvZmYsIGZyYW1lKSB7CiAgY29uc3QgcmUgPSBuZXcgRmxvYXQ2NEFycmF5KGZyYW1lKSwgaW0gPSBuZXcgRmxvYXQ2NEFycmF5KGZyYW1lKTsKICBmb3IgKGxldCBpID0gMDsgaSA8IGZyYW1lOyBpICs9IDEpIHsKICAgIGNvbnN0IHMgPSBvZmYgKyBpIDwgeC5sZW5ndGggPyB4W29mZiArIGldIDogMDsKICAgIHJlW2ldID0gcyAqICgwLjUgLSAwLjUgKiBNYXRoLmNvcyhUV09fUEkgKiBpIC8gKGZyYW1lIC0gMSkpKTsKICB9CiAgZmZ0KHJlLCBpbSwgZmFsc2UpOwogIGNvbnN0IG1hZyA9IG5ldyBGbG9hdDY0QXJyYXkoZnJhbWUgLyAyICsgMSk7CiAgZm9yIChsZXQgayA9IDA7IGsgPD0gZnJhbWUgLyAyOyBrICs9IDEpIG1hZ1trXSA9IE1hdGguaHlwb3QocmVba10sIGltW2tdKTsKICByZXR1cm4gbWFnOwp9CgovKioKICogQHBhcmFtIHtvYmplY3R9IHVuaXQg5ZCrIHNhbXBsZXMgLyBmMEZyYW1lcyAvIHZvaWNlZE1hc2sgLyB0cmFuc2llbnRNYXNrCiAqIEBwYXJhbSB7bnVtYmVyfSB0YXJnZXRIeiDnm67moIfln7rpopEKICogQHBhcmFtIHtudW1iZXJ9IHRhcmdldER1clNlYyDnm67moIfml7blgLwKICogQHJldHVybnMge3tvazpib29sZWFuLCBzaWduYWw/OkZsb2F0MzJBcnJheSwgY29kZT86c3RyaW5nLCBtZXNzYWdlPzpzdHJpbmd9fQogKi8KZXhwb3J0IGZ1bmN0aW9uIHJlc3ludGhlc2l6ZSh1bml0LCB0YXJnZXRIeiwgdGFyZ2V0RHVyU2VjLCBzYW1wbGVSYXRlKSB7CiAgY29uc3QgeCA9IHVuaXQ/LnNhbXBsZXMsIG1hc2sgPSB1bml0Py52b2ljZWRNYXNrLCBmMEZyYW1lcyA9IHVuaXQ/LmYwRnJhbWVzOwogIGlmICghKHggaW5zdGFuY2VvZiBGbG9hdDMyQXJyYXkpIHx8ICF4Lmxlbmd0aCkgcmV0dXJuIHsgb2s6IGZhbHNlLCBjb2RlOiAnUElUQ0hfVFJBQ0tfRkFJTEVEJywgbWVzc2FnZTogJ+e8uuWwkeazouW9oicgfTsKICBpZiAoIU51bWJlci5pc0Zpbml0ZSh0YXJnZXRIeikgfHwgdGFyZ2V0SHogPCA3MCB8fCB0YXJnZXRIeiA+IDEyMDApIHJldHVybiB7IG9rOiBmYWxzZSwgY29kZTogJ1BJVENIX1RSQUNLX0ZBSUxFRCcsIG1lc3NhZ2U6ICfnm67moIfpn7Ppq5jotornlYwnIH07CiAgY29uc3Qgc3JjRHVyID0geC5sZW5ndGggLyBzYW1wbGVSYXRlOwogIGNvbnN0IHN0cmV0Y2ggPSB0YXJnZXREdXJTZWMgLyBzcmNEdXI7CiAgaWYgKCEoc3RyZXRjaCA+PSAwLjUgJiYgc3RyZXRjaCA8PSAyKSkgcmV0dXJuIHsgb2s6IGZhbHNlLCBjb2RlOiAnTk9fRkVBU0lCTEVfTUFUQ0gnLCBtZXNzYWdlOiAn5pe26ZW/5q+U6LaK55WMJyB9OwoKICBjb25zdCBsZW5ndGggPSBNYXRoLnJvdW5kKHRhcmdldER1clNlYyAqIHNhbXBsZVJhdGUpOwogIGNvbnN0IGZyYW1lcyA9IE1hdGguY2VpbChsZW5ndGggLyBIT1ApICsgMTsKICBjb25zdCBvdXQgPSBuZXcgRmxvYXQ2NEFycmF5KGxlbmd0aCArIEZSQU1FKTsKICBjb25zdCBub3JtID0gbmV3IEZsb2F0NjRBcnJheShsZW5ndGggKyBGUkFNRSk7CiAgY29uc3Qgd2luID0gRmxvYXQ2NEFycmF5LmZyb20oeyBsZW5ndGg6IEZSQU1FIH0sIChfLCBpKSA9PiAwLjUgLSAwLjUgKiBNYXRoLmNvcyhUV09fUEkgKiBpIC8gKEZSQU1FIC0gMSkpKTsKICBjb25zdCBiaW5IeiA9IHNhbXBsZVJhdGUgLyBGUkFNRTsKICBjb25zdCBwaGFzZXMgPSBuZXcgRmxvYXQ2NEFycmF5KEZSQU1FKTsKCiAgZm9yIChsZXQgdCA9IDA7IHQgPCBmcmFtZXM7IHQgKz0gMSkgewogICAgY29uc3Qgb3V0UG9zID0gdCAqIEhPUDsKICAgIGNvbnN0IHNyY1BvcyA9IE1hdGgucm91bmQob3V0UG9zIC8gc3RyZXRjaCk7CiAgICBjb25zdCBzcmNGcmFtZUluZGV4ID0gTWF0aC5mbG9vcihzcmNQb3MgLyBIT1ApOwogICAgY29uc3Qgc3JjT2ZmID0gc3JjRnJhbWVJbmRleCAqIEhPUDsKICAgIGNvbnN0IG1hZyA9IGZyYW1lTWFnbml0dWRlKHgsIHNyY09mZiwgRlJBTUUpOwogICAgY29uc3QgZW52ID0gY2Vwc3RyYWxFbnZlbG9wZShtYWcsIEZSQU1FKTsKICAgIGNvbnN0IHZvaWNlZCA9IG1hc2sgPyBtYXNrW01hdGgubWluKG1hc2subGVuZ3RoIC0gMSwgc3JjRnJhbWVJbmRleCldID09PSAxIDogdHJ1ZTsKICAgIC8vIOmipOmfs++8muWPquWvuei+g+mVv+eahOmfs+WKoO+8jDUuNUh644CBwrEyMCDpn7PliIYKICAgIGNvbnN0IHZpYiA9IG91dFBvcyAvIHNhbXBsZVJhdGU7CiAgICBjb25zdCBmMCA9IHRhcmdldEh6ICogMiAqKiAoKDAuMiAqIE1hdGguc2luKFRXT19QSSAqIDUuNSAqIHZpYikpIC8gMTIpOwoKICAgIGNvbnN0IHJlID0gbmV3IEZsb2F0NjRBcnJheShGUkFNRSksIGltID0gbmV3IEZsb2F0NjRBcnJheShGUkFNRSk7CiAgICBjb25zdCB0aW1lUmUgPSBuZXcgRmxvYXQ2NEFycmF5KEZSQU1FKTsgaWYgKHZvaWNlZCkgewogICAgICBjb25zdCBzcmNGMCA9IGYwRnJhbWVzID8gZjBGcmFtZXNbTWF0aC5taW4oZjBGcmFtZXMubGVuZ3RoIC0gMSwgc3JjRnJhbWVJbmRleCldIDogdGFyZ2V0SHo7CiAgICAgIGNvbnN0IGJhc2UgPSBzcmNGMCA+PSA3MCAmJiBzcmNGMCA8PSAxMjAwID8gc3JjRjAgOiB0YXJnZXRIejsKICAgICAgY29uc3QgbWF4SCA9IE1hdGguZmxvb3IoTWF0aC5taW4oNTAwMCwgc2FtcGxlUmF0ZSAvIDIpIC8gZjApOwogICAgICBmb3IgKGxldCBoID0gMTsgaCA8PSBtYXhIOyBoICs9IDEpIHsKICAgICAgICBjb25zdCBoeiA9IGggKiBmMDsKICAgICAgICBjb25zdCBwb3MgPSBoeiAvIGJpbkh6OwogICAgICAgIGNvbnN0IGswID0gTWF0aC5mbG9vcihwb3MpLCBmciA9IHBvcyAtIGswOwogICAgICAgIGlmIChrMCA8IDEgfHwgazAgKyAxID49IEZSQU1FIC8gMikgY29udGludWU7CiAgICAgICAgLy8g57uG57uT5p6E5oyJIuiwkOazouW6j+WPtyLku47mupDlj5bvvJrnrKwgaCDmrKHosJDms6LvvIjmupAgaMOXc3JjRjDvvInnmoTluYXluqYv5YyF57uc5q+U77yM6YG/5YWN5Y+W5Yiw6LCQ5rOi6Ze055qE5rOE5ryP44CCCiAgICAgICAgY29uc3Qgc3JjSyA9IE1hdGgubWluKG1hZy5sZW5ndGggLSAxLCBNYXRoLnJvdW5kKChoICogYmFzZSkgLyBiaW5IeikpOwogICAgICAgIGNvbnN0IHNyY0VudiA9IGVudltNYXRoLm1pbihlbnYubGVuZ3RoIC0gMSwgc3JjSyldICsgMWUtOTsKICAgICAgICBjb25zdCBmaW5lID0gTWF0aC5taW4oMjAsIE1hdGgubWF4KDAuMDUsIG1hZ1tzcmNLXSAvIHNyY0VudikpOwogICAgICAgIGNvbnN0IG91dEsgPSBNYXRoLm1pbihlbnYubGVuZ3RoIC0gMSwgTWF0aC5yb3VuZChoeiAvIGJpbkh6KSk7CiAgICAgICAgLy8gSGFubiDnqpfnmoTls7DlgLzns7vmlbDkuLogMu+8m+WIhuaVsCBiaW4g57q/5oCn5YiG5pGK77yM6YG/5YWN5pW05pWw5Y+W5pW05Lii6IO96YeP44CCCiAgICAgICAgY29uc3QgYW1wID0gZW52W291dEtdICogZmluZSAqIDI7CiAgICAgICAgcGhhc2VzW2ggJSBGUkFNRV0gKz0gVFdPX1BJICogaCAqIGYwICogSE9QIC8gc2FtcGxlUmF0ZTsKICAgICAgICBjb25zdCBwaCA9IHBoYXNlc1toICUgRlJBTUVdOwogICAgICAgIGZvcihsZXQgaT0wO2k8RlJBTUU7aSsrKSB0aW1lUmVbaV0gKz0gMiphbXAvRlJBTUUqTWF0aC5jb3MocGgrVFdPX1BJKmgqZjAqaS9zYW1wbGVSYXRlKTsKICAgICAgfQogICAgfSBlbHNlIHsKICAgICAgZm9yIChsZXQgayA9IDE7IGsgPCBGUkFNRSAvIDI7IGsgKz0gMSkgewogICAgICAgIGNvbnN0IGFtcCA9IGVudltrXSAqIDAuMzU7CiAgICAgICAgY29uc3QgcGggPSAoayAqIDI2NTQ0MzU3NjEgJSAxMDAwKSAvIDEwMDAgKiBUV09fUEk7CiAgICAgICAgcmVba10gPSBhbXAgKiBNYXRoLmNvcyhwaCk7IGltW2tdID0gYW1wICogTWF0aC5zaW4ocGgpOwogICAgICAgIHJlW0ZSQU1FIC0ga10gPSByZVtrXTsgaW1bRlJBTUUgLSBrXSA9IC1pbVtrXTsKICAgICAgfQogICAgfQogICAgZmZ0KHJlLCBpbSwgdHJ1ZSk7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IEZSQU1FOyBpICs9IDEpIHsKICAgICAgY29uc3QgZCA9IG91dFBvcyArIGk7CiAgICAgIGlmIChkID49IG91dC5sZW5ndGgpIGJyZWFrOwogICAgICBvdXRbZF0gKz0gcmVbaV0gKiB3aW5baV07CiAgICAgIG5vcm1bZF0gKz0gd2luW2ldOwogICAgfQogIH0KCiAgY29uc3Qgc2lnbmFsID0gbmV3IEZsb2F0MzJBcnJheShsZW5ndGgpOwogIGZvciAobGV0IGkgPSAwOyBpIDwgbGVuZ3RoOyBpICs9IDEpIHNpZ25hbFtpXSA9IG5vcm1baV0gPiAxZS05ID8gb3V0W2ldIC8gbm9ybVtpXSA6IDA7CiAgLy8g55S15bmz5qCh5YeG77yaT0xBIOeahOeql+W9kuS4gOWMluS4juiwkOazouaooeWei+S5i+mXtOWtmOWcqOW4uOaVsOWinuebiuW3ru+8jOebtOaOpeaMiea6kCBSTVMg5a+56b2Q77yM6YG/5YWN5q+P5qGj5Y+Y6LCD55S15bmz5ryC56e744CCCiAgewogICAgbGV0IHNyY0UgPSAwLCBvdXRFID0gMDsKICAgIGNvbnN0IG4gPSBNYXRoLm1pbih4Lmxlbmd0aCwgc2lnbmFsLmxlbmd0aCk7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IG47IGkgKz0gMSkgeyBzcmNFICs9IHhbaV0gKiB4W2ldOyBvdXRFICs9IHNpZ25hbFtpXSAqIHNpZ25hbFtpXTsgfQogICAgaWYgKG91dEUgPiAxZS0xMikgewogICAgICBjb25zdCBnID0gTWF0aC5zcXJ0KHNyY0UgLyBvdXRFKTsKICAgICAgZm9yIChsZXQgaSA9IDA7IGkgPCBzaWduYWwubGVuZ3RoOyBpICs9IDEpIHNpZ25hbFtpXSAqPSBnOwogICAgfQogIH0KICAvLyDpppblsL4gNW1zLzE1bXMg5reh5YWl5reh5Ye677yM6YG/5YWN5ou85o6l5ZKU5ZOSCiAgY29uc3QgZmFkZUluID0gTWF0aC5yb3VuZCgwLjAwNSAqIHNhbXBsZVJhdGUpLCBmYWRlT3V0ID0gTWF0aC5yb3VuZCgwLjAxNSAqIHNhbXBsZVJhdGUpOwogIGZvciAobGV0IGkgPSAwOyBpIDwgZmFkZUluICYmIGkgPCBsZW5ndGg7IGkgKz0gMSkgc2lnbmFsW2ldICo9IGkgLyBmYWRlSW47CiAgZm9yIChsZXQgaSA9IDA7IGkgPCBmYWRlT3V0ICYmIGkgPCBsZW5ndGg7IGkgKz0gMSkgc2lnbmFsW2xlbmd0aCAtIDEgLSBpXSAqPSBpIC8gZmFkZU91dDsKICByZXR1cm4geyBvazogdHJ1ZSwgc2lnbmFsIH07Cn0KCi8vb3NjaWxsYXRvcg==:65:17)
+    at file:///D:/timelydocument/hust_haikerson/jamroom-oneline/[eval1]:35:192
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v26.12.1
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav,stft,rms,peak} from './src/core/voice/dsp.js';
+import {unitFeatures} from './src/core/analyze.mjs';
+import {resynthesize} from './src/core/voice/vocoder.mjs';
+const SR=22050,load=p=>decodeWav(new Uint8Array(fs.readFileSync(p))).channels[0];
+const txt=fs.readFileSync('src/spike/spectral-check.mjs','utf8');
+const body=txt.slice(txt.indexOf('function avgSpectrum'),txt.indexOf('const report ='));
+const {harmonicEnvelope:E,harmonicDistance:D,hnrDb:H}=new Function('stft','SR',body+'; return {harmonicEnvelope,harmonicDistance,hnrDb};')(stft,SR);
+const report=JSON.parse(fs.readFileSync('output/match-tune/report.json'));
+const trim=x=>x.slice(662,-662),stable=x=>x.slice(2205,6615),rd=a=>Array.from(a,x=>+x.toFixed(2)),db=x=>20*Math.log10(rms(x));
+function env(x,f,mode='log'){const st=stft(x,{frame:2048,hop:1024}),mag=new Float64Array(1025);for(const q of st.frames)for(let k=0;k<mag.length;k++)mag[k]+=Math.hypot(q.re[k],q.im[k])/st.frames.length;let pts=[];for(let h=1;h*f<=4500;h++){let k=Math.round(h*f/(SR/2048)),m=0;for(let j=k-2;j<=k+2;j++)if(j>0&&j<mag.length)m=Math.max(m,mag[j]);pts.push([h*f,20*Math.log10(m+1e-9)]);}return Array.from({length:24},(_,i)=>{let f=200*2**(i/6);if(f<pts[0][0])return pts[0][1];for(let j=0;j<pts.length-1;j++)if(f<=pts[j+1][0]){let a=pts[j],b=pts[j+1],t=mode==='linear'?(f-a[0])/(b[0]-a[0]):Math.log(f/a[0])/Math.log(b[0]/a[0]);return mode==='nearest'?(t<.5?a[1]:b[1]):a[1]*(1-t)+b[1]*t;}return pts.at(-1)[1];});}
+function hframes(x,frac=false){let vals=[];for(let off=0;off+1024<=x.length;off+=512){let a=x.slice(off,off+1024);if(rms(a)<.001)continue;const corr=lag=>{let n=0,ea=0,eb=0;for(let i=0;i+lag<a.length;i++){n+=a[i]*a[i+lag];ea+=a[i]**2;eb+=a[i+lag]**2;}return n/Math.sqrt(ea*eb+1e-30);};let best=0,L=0;for(let l=18;l<=315;l++){let r=corr(l);if(r>best){best=r;L=l;}}if(frac&&L>18&&L<315){let a=corr(L-1),c=corr(L+1),den=a-2*best+c;if(den<0)best-=((a-c)**2)/(8*den);}let r=Math.max(.0001,Math.min(.9995,best));vals.push(10*Math.log10(r/(1-r)));}return vals;}
+
+function lpcPeaks(x,p){let r=new Float64Array(p+1);for(let off=0;off+1024<=x.length;off+=512){let y=new Float64Array(1024);for(let i=1;i<1024;i++)y[i]=(x[off+i]-.97*x[off+i-1])*(.5-.5*Math.cos(2*Math.PI*i/1023));for(let k=0;k<=p;k++)for(let i=k;i<1024;i++)r[k]+=y[i]*y[i-k];}let a=[1],err=r[0];for(let k=1;k<=p;k++){let s=r[k];for(let j=1;j<k;j++)s+=a[j]*r[k-j];let ref=-s/err,b=[...a,ref];for(let j=1;j<k;j++)b[j]=a[j]+ref*a[k-j];a=b;err*=1-ref*ref;}let resp=[];for(let f=100;f<=4000;f+=5){let re=0,im=0;for(let j=0;j<a.length;j++){re+=a[j]*Math.cos(2*Math.PI*f*j/SR);im-=a[j]*Math.sin(2*Math.PI*f*j/SR);}resp.push([f,-10*Math.log10(re*re+im*im)]);}return resp.filter((v,i)=>i>0&&i<resp.length-1&&v[1]>resp[i-1][1]&&v[1]>resp[i+1][1]).map(v=>v[0]);}
+let a=load('samples/test/controls/identity.wav'),u=unitFeatures({samples:a},SR);
+for(let sem of [null,2,5]){let b=sem===null?a:resynthesize(u,220*2**(sem/12),.5,SR).signal;console.log('LPC',sem,[6,12,20,28,36].map(p=>[p,lpcPeaks(stable(b),p)]));}
+const build=fs.readFileSync('src/spike/build-test.mjs','utf8');const synth=new Function('SR',build.slice(build.indexOf('function synthVowel'),build.indexOf('function writeWav'))+';return synthVowel;')(SR);
+const forms={a:[[800,180,1],[1200,220,.6],[2600,260,.3]],e:[[500,160,1],[1800,210,.5],[2500,250,.3]],i:[[300,150,1],[2300,210,.5],[3000,250,.3]],o:[[500,170,1],[900,210,.6],[2400,250,.3]],u:[[350,150,1],[800,180,.5],[2300,250,.3]]},vowels=['a','e','i','o','u','a','e','i'];
+for(const s of report.stems){let a=load('output/match-tune/'+s.source),b=load('output/match-tune/'+s.core);let ratio=2**(report.truth.takes.find(t=>t.id===s.takeId).transposeSemitones/12),ideal=synth({f0:s.targetHz,durSec:.55,formants:forms[vowels[s.noteIndex]],formantScale:ratio});console.log('IDEAL',s.noteIndex,'samplingFloor',D(E(stable(a),s.srcF0),E(stable(ideal),s.targetHz)),'outVsIdeal',D(E(stable(b),s.targetHz),E(stable(ideal),s.targetHz)));}
+// harmonic peak coordinates for same source
+function hp(x,f){let st=stft(stable(x),{frame:4096,hop:512}),m=new Float64Array(2049);for(let q of st.frames)for(let k=0;k<m.length;k++)m[k]+=Math.hypot(q.re[k],q.im[k])/st.frames.length;let pts=[];for(let h=1;h*f<3600;h++){let k=Math.round(h*f/(SR/4096)),amp=0;for(let j=k-3;j<=k+3;j++)amp=Math.max(amp,m[j]||0);pts.push([h*f,20*Math.log10(amp+1e-9)]);}return pts.filter((q,i)=>i>0&&i<pts.length-1&&q[1]>pts[i-1][1]&&q[1]>pts[i+1][1]).map(q=>+q[0].toFixed(1));}
+for(let sem of [null,2,5]){let b=sem===null?a:resynthesize(u,220*2**(sem/12),.5,SR).signal;console.log('HARM_PEAKS',sem,hp(b,220*2**((sem||0)/12)));}
+// in-memory module variants
+let code=fs.readFileSync('src/core/voice/vocoder.mjs','utf8').replace(\"'./dsp.js'\",JSON.stringify(new URL('./src/core/voice/dsp.js',import.meta.url).href));
+for(let variant of ['base','noVib','noFine','noVibNoFine','oscillator','oscillatorNoVib']){
+ let c=code;if(variant.includes('noVib')||variant.includes('NoVib'))c=c.replace('0.2 * Math.sin','0 * Math.sin');
+ if(variant.includes('noFine')||variant.includes('NoFine'))c=c.replace('env[outK] * fine * 2','env[outK] * 2');
+ if(variant.startsWith('oscillator')){
+ c=c.replace('if (voiced) {','const timeRe = new Float64Array(FRAME); if (voiced) {');
+ const start=c.indexOf('const valRe ='),end=c.indexOf('\\n      }',start);
+ c=c.slice(0,start)+'for(let i=0;i<FRAME;i++) timeRe[i] += 2*amp/FRAME*Math.cos(ph+TWO_PI*h*f0*i/sampleRate);'+c.slice(end);
+ c=c.replace('    fft(re, im, true);','    fft(re, im, true); if(voiced) re.set(timeRe);');
+ }
+ let mod=await import('data:text/javascript;base64,'+Buffer.from(c+'\\n//'+variant).toString('base64'));
+ let results=[];for(let idx of [-1,5,7]){let src=idx<0?a:load('output/match-tune/stems/src-'+idx+'.wav'),u=unitFeatures({samples:src},SR),target=idx<0?261.63:report.stems[idx].targetHz,b=mod.resynthesize(u,target,idx<0?.5:.55,SR).signal;results.push({idx,H:H(stable(b)),fracMedian:hframes(stable(b),true).sort((a,b)=>a-b)[3],D:D(E(stable(src),u.f0Median),E(stable(b),target)),peakRms:peak(b)/rms(b)});}console.log('ABLATION',variant,JSON.stringify(results));
+}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 893ms:
+LPC null [
+  [ 6, [ 1005 ] ],
+  [ 12, [ 985, 2650 ] ],
+  [ 20, [ 800, 1190, 2605 ] ],
+  [ 28, [ 770, 1095, 2520, 2840 ] ],
+  [ 36, [ 695, 965, 1320, 2540 ] ]
+]
+LPC 2 [
+  [ 6, [ 935, 2440, 2930 ] ],
+  [ 12, [ 735, 1285, 2540, 2990, 3680 ] ],
+  [ 20, [ 725, 1265, 2555, 2930 ] ],
+  [ 28, [ 695, 1155, 2520, 3410 ] ],
+  [
+    36,
+    [
+       585,  785, 1220,
+      1515, 2490, 2735,
+      3020, 3440
+    ]
+  ]
+]
+LPC 5 [
+  [ 6, [ 990, 2495, 3760 ] ],
+  [ 12, [ 745, 1285, 2600, 3160 ] ],
+  [ 20, [ 675, 1170, 2910, 3645 ] ],
+  [
+    28,
+    [
+       615, 1055, 1325,
+      2475, 2910, 3395,
+      3810
+    ]
+  ],
+  [
+    36,
+    [
+       585,  910, 1200,
+      1545, 2215, 2610,
+      2940, 3420, 3820
+    ]
+  ]
+]
+IDEAL 0 samplingFloor 10.067525540711898 outVsIdeal 15.661115053530798
+IDEAL 1 samplingFloor 4.052988401780688 outVsIdeal 4.845264499523538
+IDEAL 2 samplingFloor 5.579523274464234 outVsIdeal 7.337534510187905
+IDEAL 3 samplingFloor 3.801225545766782 outVsIdeal 6.2298915402416855
+IDEAL 4 samplingFloor 2.6876108443413993 outVsIdeal 8.629141485100899
+IDEAL 5 samplingFloor 2.3660835736203247 outVsIdeal 6.449101080017612
+IDEAL 6 samplingFloor 3.2292272462940077 outVsIdeal 7.756483250043285
+IDEAL 7 samplingFloor 3.983254738217833 outVsIdeal 11.861396746115064
+HARM_PEAKS null [ 880, 2640 ]
+HARM_PEAKS 2 [ 740.8, 2469.4 ]
+HARM_PEAKS 5 [ 587.3, 2349.3, 2936.6 ]
+ABLATION base [{"idx":-1,"H":17.930740608730737,"fracMedian":20.95669298413792,"D":5.307297516126284,"peakRms":5.615497401871743},{"idx":5,"H":22.07450639917215,"fracMedian":23.844669379336754,"D":6.506050347341463,"peakRms":5.342826572508255},{"idx":7,"H":14.280638430551667,"fracMedian":18.689016147494492,"D":11.822927989486985,"peakRms":7.602618659500618}]
+ABLATION noVib [{"idx":-1,"H":23.351746912668034,"fracMedian":25.56027973145087,"D":9.37922723990737,"peakRms":9.411547520222749},{"idx":5,"H":27.046556142178765,"fracMedian":30.500381382613604,"D":8.781018683349737,"peakRms":6.757121839204584},{"idx":7,"H":23.6983234836823,"fracMedian":29.317879657674474,"D":15.984224802014355,"peakRms":7.696497803862129}]
+ABLATION noFine [{"idx":-1,"H":17.6273951439963,"fracMedian":20.558152653502894,"D":7.122963716734165,"peakRms":5.945388452922072},{"idx":5,"H":20.535269612014257,"fracMedian":22.834152878297633,"D":6.49940722518665,"peakRms":5.873979442598011},{"idx":7,"H":13.160955253294869,"fracMedian":14.893507494924103,"D":19.26940253217723,"peakRms":9.22489439108741}]
+ABLATION noVibNoFine [{"idx":-1,"H":23.143912452904253,"fracMedian":25.22281216184537,"D":11.205128757845829,"peakRms":10.199000804127882},{"idx":5,"H":27.442162112512744,"fracMedian":30.095089599637433,"D":9.006820002790278,"peakRms":7.215026510115933},{"idx":7,"H":22.98341082479601,"fracMedian":28.129705095453886,"D":23.196661508579247,"peakRms":9.476255556970397}]
+ABLATION oscillator [{"idx":-1,"H":20.971311809398003,"fracMedian":22.396536196558458,"D":5.493268590271824,"peakRms":4.037782091723079},{"idx":5,"H":25.44286550983808,"fracMedian":25.465948988467932,"D":6.214582268990671,"peakRms":3.795915656890552},{"idx":7,"H":20.78767828427242,"fracMedian":21.34943682893877,"D":9.766120589646606,"peakRms":4.258758373300443}]
+ABLATION oscillatorNoVib [{"idx":-1,"H":27.819023371374826,"fracMedian":31.94006643787074,"D":4.069250560827984,"peakRms":4.110952475735068},{"idx":5,"H":30.538108055927808,"fracMedian":31.95139885854997,"D":8.306336176679297,"peakRms":3.908470023351242},{"idx":7,"H":27.456368399869415,"fracMedian":33.00812794118165,"D":11.348461710700807,"peakRms":4.091043772013791}]
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+for(let f of ['src/spike/spectral-check.mjs','src/core/voice/vocoder.mjs','src/core/tune.mjs','src/core/voice/dsp.js','src/spike/build-test.mjs','src/spike/run-match.mjs']){console.log('FILE',f);let lines=fs.readFileSync(f,'utf8').split('\\n');for(let i=0;i<lines.length;i++)if(/function harmonic|function avgSpectrum|function hnrDb|const frame = 1024|const r = Math.min|const ref =|envelopeDb:|separatesTimbre:|hnrDropDb: Math|rmsList|rmsSpreadDb|const GRID|const lf =|CEP_ORDER|const f0 = target|const fine =|const amp = env\\[outK\\]|phases\\[|re\\[k0\\]|norm\\[d\\]|srcE|fadeIn =|function normalize|const gain = 10|p > 0.95|coreSamples = normalize|function encodeWav|Math.max\\(-1|setInt16|32768|formantScale: ratio|const correct =|const wrong =|function writeWav|res.coreSamples|res.signal|const base = synthVowel/.test(lines[i]))console.log((i+1)+': '+lines[i]);}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 298ms:
+FILE src/spike/spectral-check.mjs
+15: const GRID = Array.from({ length: 24 }, (_, i) => 200 * 2 ** (i / 8)); // 200~4000Hz
+24: function avgSpectrum(x) {
+34: function harmonicEnvelope(x, f0) {
+47:     const lf = Math.log2(200 * 2 ** (i / 6));
+63: function harmonicDistance(a, b) {
+71: function hnrDb(x) {
+72:   const frame = 1024, hop = 512, minLag = Math.round(SR / 1200), maxLag = Math.round(SR / 70), vals = [];
+91:   const r = Math.min(0.9995, Math.max(1e-4, vals[vals.length >> 1]));
+148: const rmsList = report.stems.map((s) => rms(load(path.join(OUT, s.core))));
+149: const rmsSpreadDb = 20 * Math.log10(Math.max(...rmsList) / Math.max(1e-12, Math.min(...rmsList)));
+150: console.log(`  边界差分比 ${click.toFixed(2)}；音节响度极差 ${rmsSpreadDb.toFixed(2)}dB；峰值 ${peak(mix).toFixed(3)}；直流 ${dc(mix).toExponential(2)}`);
+160:   const ref = c.id === 'identity' || c.id === 'formant-shift' ? idF0 : c.targetHz;
+173:   envelopeDb: ctl['formant-shift'].envelopeDistanceDb
+175:   hnrDropDb: Math.max(3, Math.abs(ctl['correct'].hnrDropDb) + 3),
+180:   separatesTimbre: thresholds.envelopeDb !== null && (ctl['formant-shift'].envelopeDistanceDb ?? 0) > thresholds.envelopeDb,
+197: if (rmsSpreadDb > 1.5) failures.push(`响度极差 ${rmsSpreadDb.toFixed(2)}dB`);
+205:   mix: { clickRatio: +click.toFixed(2), rmsSpreadDb: +rmsSpreadDb.toFixed(2), peak: +peak(mix).toFixed(3), dc: +dc(mix).toExponential(2) },
+FILE src/core/voice/vocoder.mjs
+7: const CEP_ORDER = 26;
+18:   for (let q = CEP_ORDER + 1; q < frame - CEP_ORDER; q += 1) { re[q] = 0; im[q] = 0; }
+69:     const f0 = targetHz * 2 ** ((0.2 * Math.sin(TWO_PI * 5.5 * vib)) / 12);
+83:         const srcEnv = env[Math.min(env.length - 1, srcK)] + 1e-9;
+84:         const fine = Math.min(20, Math.max(0.05, mag[srcK] / srcEnv));
+87:         const amp = env[outK] * fine * 2;
+88:         phases[h % FRAME] += TWO_PI * h * f0 * HOP / sampleRate;
+89:         const ph = phases[h % FRAME];
+91:         re[k0] += valRe * (1 - fr); im[k0] += valIm * (1 - fr);
+109:       norm[d] += win[i];
+117:     let srcE = 0, outE = 0;
+119:     for (let i = 0; i < n; i += 1) { srcE += x[i] * x[i]; outE += signal[i] * signal[i]; }
+121:       const g = Math.sqrt(srcE / outE);
+126:   const fadeIn = Math.round(0.005 * sampleRate), fadeOut = Math.round(0.015 * sampleRate);
+FILE src/core/tune.mjs
+12: function normalize(x) {
+13:   const gain = 10 ** (-18 / 20) / Math.max(1e-20, rms(x));
+17:   if (p > 0.95) for (let i = 0; i < y.length; i += 1) y[i] *= 0.95 / p;
+54:   const coreSamples = normalize(result.signal);
+60:   const fadeIn = Math.max(1, Math.round(0.005 * sampleRate)), fadeOut = Math.max(1, Math.round(0.015 * sampleRate));
+FILE src/core/voice/dsp.js
+158: export function encodeWav(channels, sampleRate) {
+183:       v = Math.max(-1, Math.min(1, v));
+184:       view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+227:       channels[c][i] = view.getInt16(p, true) / 32768;
+FILE src/spike/build-test.mjs
+59: function writeWav(file, samples, sr = SR) {
+72:     const syl = synthVowel({ f0, durSec: SYL, formants: FORM[VOWELS[k]], formantScale: ratio });
+135: const base = synthVowel({ f0: 220, durSec: 0.5, formants: FORM.a });
+139: const correct = await vocodeShift(base, 261.63);
+143: const wrong = await vocodeShift(base, 261.63 * 2 ** (100 / 1200));
+FILE src/spike/run-match.mjs
+64:   stems.push({ noteIndex: a.noteIndex, samples: res.signal });
+67:   writeWav(path.join(OUT, 'stems', `core-${a.noteIndex}.wav`), res.coreSamples);
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav,stft,rms,peak} from './src/core/voice/dsp.js';
+import {unitFeatures} from './src/core/analyze.mjs';
+import {resynthesize} from './src/core/voice/vocoder.mjs';
+const SR=22050,load=p=>decodeWav(new Uint8Array(fs.readFileSync(p))).channels[0];
+const txt=fs.readFileSync('src/spike/spectral-check.mjs','utf8');
+const body=txt.slice(txt.indexOf('function avgSpectrum'),txt.indexOf('const report ='));
+const {harmonicEnvelope:E,harmonicDistance:D,hnrDb:H}=new Function('stft','SR',body+'; return {harmonicEnvelope,harmonicDistance,hnrDb};')(stft,SR);
+const report=JSON.parse(fs.readFileSync('output/match-tune/report.json'));
+const trim=x=>x.slice(662,-662),stable=x=>x.slice(2205,6615),rd=a=>Array.from(a,x=>+x.toFixed(2)),db=x=>20*Math.log10(rms(x));
+function env(x,f,mode='log'){const st=stft(x,{frame:2048,hop:1024}),mag=new Float64Array(1025);for(const q of st.frames)for(let k=0;k<mag.length;k++)mag[k]+=Math.hypot(q.re[k],q.im[k])/st.frames.length;let pts=[];for(let h=1;h*f<=4500;h++){let k=Math.round(h*f/(SR/2048)),m=0;for(let j=k-2;j<=k+2;j++)if(j>0&&j<mag.length)m=Math.max(m,mag[j]);pts.push([h*f,20*Math.log10(m+1e-9)]);}return Array.from({length:24},(_,i)=>{let f=200*2**(i/6);if(f<pts[0][0])return pts[0][1];for(let j=0;j<pts.length-1;j++)if(f<=pts[j+1][0]){let a=pts[j],b=pts[j+1],t=mode==='linear'?(f-a[0])/(b[0]-a[0]):Math.log(f/a[0])/Math.log(b[0]/a[0]);return mode==='nearest'?(t<.5?a[1]:b[1]):a[1]*(1-t)+b[1]*t;}return pts.at(-1)[1];});}
+function hframes(x,frac=false){let vals=[];for(let off=0;off+1024<=x.length;off+=512){let a=x.slice(off,off+1024);if(rms(a)<.001)continue;const corr=lag=>{let n=0,ea=0,eb=0;for(let i=0;i+lag<a.length;i++){n+=a[i]*a[i+lag];ea+=a[i]**2;eb+=a[i+lag]**2;}return n/Math.sqrt(ea*eb+1e-30);};let best=0,L=0;for(let l=18;l<=315;l++){let r=corr(l);if(r>best){best=r;L=l;}}if(frac&&L>18&&L<315){let a=corr(L-1),c=corr(L+1),den=a-2*best+c;if(den<0)best-=((a-c)**2)/(8*den);}let r=Math.max(.0001,Math.min(.9995,best));vals.push(10*Math.log10(r/(1-r)));}return vals;}
+
+let sens={};for(let c of [5,25,100]){let vals=[];for(let s of report.stems){let b=load('output/match-tune/'+s.core);for(let sign of [-1,1])vals.push(D(E(b,s.targetHz),E(b,s.targetHz*2**(sign*c/1200))));}sens[c]=[Math.min(...vals),Math.max(...vals)];}console.log('SELF_SENSITIVITY',sens);
+for(let i of [0,5,7]){let a=stable(load('output/match-tune/stems/src-'+i+'.wav')),b=stable(load('output/match-tune/stems/core-'+i+'.wav'));console.log('FRAME_SRC',i,'integer',rd(hframes(a)),'fractional',rd(hframes(a,true)),'OUT',rd(hframes(b,true)));}
+const {renderSyllable}=await import('./src/core/tune.mjs');
+for(let s of report.stems){let a=load('output/match-tune/'+s.source),u=unitFeatures({samples:a},SR),raw=resynthesize(u,s.targetHz,.55,SR).signal,render=renderSyllable(u,s.targetHz,.55,SR),wav=decodeWav((await import('./src/core/voice/dsp.js')).encodeWav([render.coreSamples],SR)).channels[0];console.log('NORMALIZE',s.noteIndex,'rawCrest',peak(raw)/rms(raw),'predictedPeakAtMinus18',peak(raw)/rms(raw)*10**(-18/20),'memoryDb',db(render.coreSamples),'wavDb',db(wav),'coreLen',wav.length);}
+let code=fs.readFileSync('src/core/voice/vocoder.mjs','utf8').replace(\"'./dsp.js'\",JSON.stringify(new URL('./src/core/voice/dsp.js',import.meta.url).href)).replace('signal[i] *= i / fadeIn','signal[i] *= 1').replace('signal[length - 1 - i] *= i / fadeOut','signal[length - 1 - i] *= 1');let mod=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));let dbs=[];for(let s of report.stems){let a=load('output/match-tune/'+s.source),u=unitFeatures({samples:a},SR),b=mod.resynthesize(u,s.targetHz,.55,SR).signal,crest=peak(b)/rms(b),d=Math.min(-18,20*Math.log10(.95/crest));dbs.push(d);}console.log('NO_FADE_HYPOTHESIS',dbs,'spread',Math.max(...dbs)-Math.min(...dbs));
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 965ms:
+SELF_SENSITIVITY {
+  '5': [ 0.0595171982693954, 0.5082927992318664 ],
+  '25': [ 0.5187974393975285, 1.3063512710116572 ],
+  '100': [ 14.496815346886164, 20.790997061698366 ]
+}
+FRAME_SRC 0 integer [
+  30.88,  30.8,
+  30.82, 30.82,
+  30.82, 30.81,
+  30.63
+] fractional [
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01
+] OUT [
+  19.18, 16.75,
+  17.32, 19.65,
+  18.93, 24.96,
+  23.59
+]
+FRAME_SRC 5 integer [
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01
+] fractional [
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01
+] OUT [
+  23.21, 29.36,
+  29.27, 23.43,
+  19.29, 25.15,
+  23.84
+]
+FRAME_SRC 7 integer [
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01
+] fractional [
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01, 33.01,
+  33.01
+] OUT [
+  15.03,  21.8,
+  20.76, 14.65,
+  13.52, 18.69,
+   18.7
+]
+NORMALIZE 0 rawCrest 4.654564400059806 predictedPeakAtMinus18 0.5859749404067763 memoryDb -17.999999999175156 wavDb -18.000963312748027 coreLen 12128
+NORMALIZE 1 rawCrest 4.454975068126626 predictedPeakAtMinus18 0.5608481322174061 memoryDb -17.999999993866357 wavDb -18.000856895155877 coreLen 12128
+NORMALIZE 2 rawCrest 4.669820859595049 predictedPeakAtMinus18 0.587895614867069 memoryDb -17.99999999808164 wavDb -18.000914026753 coreLen 12128
+NORMALIZE 3 rawCrest 4.440454263286268 predictedPeakAtMinus18 0.5590200711960831 memoryDb -18.000000003462976 wavDb -18.00093074175518 coreLen 12128
+NORMALIZE 4 rawCrest 6.251411790708742 predictedPeakAtMinus18 0.7870061162912916 memoryDb -18.000000003011735 wavDb -18.00092145929941 coreLen 12128
+NORMALIZE 5 rawCrest 5.342826572508255 predictedPeakAtMinus18 0.6726220142939774 memoryDb -17.99999998839429 wavDb -18.0009281348016 coreLen 12128
+NORMALIZE 6 rawCrest 6.527437103037848 predictedPeakAtMinus18 0.821755644290245 memoryDb -17.999999994752343 wavDb -18.00093293149721 coreLen 12128
+NORMALIZE 7 rawCrest 7.602618659500618 predictedPeakAtMinus18 0.9571129826625836 memoryDb -18.064791910758778 wavDb -18.06573243579839 coreLen 12128
+NO_FADE_HYPOTHESIS [ -18, -18, -18, -18, -18, -18, -18, -18.31209188691284 ] spread 0.31209188691283885
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+for(let [f,start,end] of [['src/spike/spectral-check.mjs',32,68],['src/spike/spectral-check.mjs',155,183],['src/core/analyze.mjs',32,80],['src/spike/run-match.mjs',15,21],['src/spike/build-test.mjs',25,57]]){console.log('FILE',f);fs.readFileSync(f,'utf8').split('\\n').slice(start-1,end).forEach((v,i)=>console.log(start+i,v));}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 292ms:
+FILE src/spike/spectral-check.mjs
+32 
+33 /** 谐波峰值包络：在第 h 次谐波附近的峰值幅度，插值到对数频率网格（dB）。 */
+34 function harmonicEnvelope(x, f0) {
+35   if (!(f0 > 0)) return null;
+36   const { mag, binHz } = avgSpectrum(x);
+37   const pts = [];
+38   for (let h = 1; h * f0 <= 4500; h += 1) {
+39     const k = Math.round((h * f0) / binHz);
+40     let m = 0;
+41     for (let j = k - 2; j <= k + 2; j += 1) if (j > 0 && j < mag.length) m = Math.max(m, mag[j]);
+42     pts.push([Math.log2(h * f0), 20 * Math.log10(m + 1e-9)]);
+43   }
+44   if (pts.length < 3) return null;
+45   const grid = [];
+46   for (let i = 0; i < 24; i += 1) {
+47     const lf = Math.log2(200 * 2 ** (i / 6));
+48     let v = pts[pts.length - 1][1];
+49     for (let j = 0; j + 1 < pts.length; j += 1) {
+50       if (lf >= pts[j][0] && lf <= pts[j + 1][0]) {
+51         const t = (lf - pts[j][0]) / (pts[j + 1][0] - pts[j][0] || 1e-9);
+52         v = pts[j][1] * (1 - t) + pts[j + 1][1] * t;
+53         break;
+54       }
+55       if (lf < pts[0][0]) { v = pts[0][1]; break; }
+56     }
+57     grid.push(v);
+58   }
+59   return grid;
+60 }
+61 
+62 /** 同一频率上的包络差（去均值后 RMS，dB）：衡量共振峰是否保持。 */
+63 function harmonicDistance(a, b) {
+64   if (!a || !b) return null;
+65   const d = a.map((v, i) => v - b[i]);
+66   const mean = d.reduce((s, v) => s + v, 0) / d.length;
+67   return Math.sqrt(d.reduce((s, v) => s + (v - mean) ** 2, 0) / d.length);
+68 }
+FILE src/spike/spectral-check.mjs
+155 const identityEnv = harmonicEnvelope(identity, idF0);
+156 const ctl = {};
+157 for (const c of controlsMeta.controls) {
+158   const x = load(path.join(TEST, c.file));
+159   const yin = unitFeatures({ samples: x }, SR).f0Median || 0;
+160   const ref = c.id === 'identity' || c.id === 'formant-shift' ? idF0 : c.targetHz;
+161   ctl[c.id] = {
+162     id: c.id,
+163     pitchErrorCents: +cents(yin || 1, ref).toFixed(1),
+164     envelopeDistanceDb: c.id === 'identity' ? 0 : (harmonicDistance(identityEnv, harmonicEnvelope(x, ref)) ?? null),
+165     hnrDropDb: +(hnrDb(x) - hnrDb(identity)).toFixed(2),
+166     clickRatio: c.id === 'click' ? +clickRatio(x, [c.clickSample]).toFixed(2) : 1,
+167   };
+168   console.log(`  ${c.id}: 音高 ${ctl[c.id].pitchErrorCents} 音分，包络距离 ${ctl[c.id].envelopeDistanceDb ?? 'N/A'}dB，HNR 变化 ${ctl[c.id].hnrDropDb}dB，差分比 ${ctl[c.id].clickRatio}`);
+169 }
+170 
+171 const thresholds = {
+172   pitchCents: Math.min(40, Math.max(25, Math.abs(ctl['correct'].pitchErrorCents) + 10)),
+173   envelopeDb: ctl['formant-shift'].envelopeDistanceDb
+174     ? Math.max(1.5, Math.min(ctl['formant-shift'].envelopeDistanceDb * 0.5, 4)) : null,
+175   hnrDropDb: Math.max(3, Math.abs(ctl['correct'].hnrDropDb) + 3),
+176   clickRatio: ctl.click.clickRatio > 2 ? Math.max(4, ctl.click.clickRatio * 0.4) : null,
+177 };
+178 const calibration = {
+179   separatesPitch: Math.abs(ctl['wrong-pitch'].pitchErrorCents) > thresholds.pitchCents,
+180   separatesTimbre: thresholds.envelopeDb !== null && (ctl['formant-shift'].envelopeDistanceDb ?? 0) > thresholds.envelopeDb,
+181   separatesClick: thresholds.clickRatio !== null && ctl.click.clickRatio > thresholds.clickRatio,
+182   thresholds,
+183 };
+FILE src/core/analyze.mjs
+32 }
+33 
+34 /** 六阶 LPC 的复根（Durand–Kerner）；不稳定或不足三个共轭极点则返回 null。 */
+35 function formants(frames, mask, sr) {
+36   const r = new Float64Array(7);
+37   for (let t = 0; t < frames.length; t++) if (mask[t]) {
+38     const x = frames[t].raw, y = new Float64Array(1024);
+39     for (let i = 1; i < 1024; i++) y[i] = (x[i] - 0.97 * x[i - 1]) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / 1023));
+40     for (let k = 0; k <= 6; k++) for (let i = k; i < 1024; i++) r[k] += y[i] * y[i - k];
+41   }
+42   if (r[0] < 1e-10) return null;
+43   let a = [1], err = r[0];
+44   for (let k = 1; k <= 6; k++) {
+45     let s = r[k]; for (let j = 1; j < k; j++) s += a[j] * r[k - j];
+46     const reflection = -s / err;
+47     if (!Number.isFinite(reflection) || Math.abs(reflection) >= 1) return null;
+48     const b = [...a, reflection];
+49     for (let j = 1; j < k; j++) b[j] = a[j] + reflection * a[k - j];
+50     a = b; err *= 1 - reflection ** 2;
+51   }
+52   const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+53   const roots = Array.from({ length: 6 }, (_, k) => [0.9 * Math.cos((k + 0.2) * Math.PI / 3), 0.9 * Math.sin((k + 0.2) * Math.PI / 3)]);
+54   let converged = false;
+55   for (let it = 0; it < 150; it++) {
+56     let change = 0;
+57     for (let i = 0; i < 6; i++) {
+58       let p = [1, 0], d = [1, 0];
+59       for (let j = 1; j <= 6; j++) { p = mul(p, roots[i]); p[0] += a[j]; }
+60       for (let j = 0; j < 6; j++) if (i !== j) d = mul(d, [roots[i][0] - roots[j][0], roots[i][1] - roots[j][1]]);
+61       const den = d[0] ** 2 + d[1] ** 2;
+62       if (den < 1e-25) return null;
+63       const dr = (p[0] * d[0] + p[1] * d[1]) / den, di = (p[1] * d[0] - p[0] * d[1]) / den;
+64       roots[i][0] -= dr; roots[i][1] -= di; change = Math.max(change, Math.hypot(dr, di));
+65     }
+66     if (change < 1e-9) { converged = true; break; }
+67   }
+68   if (!converged) return null;
+69   const hz = roots.filter(z => z[1] > 0 && Math.hypot(...z) < 1).map(z => ({
+70     f: Math.atan2(z[1], z[0]) * sr / (2 * Math.PI), bw: -sr * Math.log(Math.hypot(...z)) / Math.PI,
+71   })).filter(z => z.f > 90 && z.f < Math.min(5500, sr / 2) && z.bw < 700).map(z => z.f).sort((a, b) => a - b);
+72   return hz.length === 3 ? hz : null;
+73 }
+74 
+75 /**
+76  * unit.samples 必须是该音节的局部波形；start/endSample 是来源坐标，不再次切片。
+77  * 返回完整单元（含契约特征及 transientMask、frameSize、hopSize、durationSec）。
+78  */
+79 export function unitFeatures(unit, sampleRate) {
+80   const x = unit?.samples;
+FILE src/spike/run-match.mjs
+15 const TEST = path.join(ROOT, 'samples', 'test');
+16 const OUT = path.join(ROOT, 'output', 'match-tune');
+17 const SR = 22050;
+18 
+19 const readWav = (p) => decodeWav(new Uint8Array(fs.readFileSync(p)));
+20 const writeWav = (p, data) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, encodeWav([data], SR)); };
+21 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
+FILE src/spike/build-test.mjs
+25   o: [[500, 170, 1.0], [900, 210, 0.6], [2400, 250, 0.3]],
+26   u: [[350, 150, 1.0], [800, 180, 0.5], [2300, 250, 0.3]],
+27 };
+28 
+29 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
+30 
+31 /** 加法合成一个元音：谐波幅度由共振峰包络决定，带少量噪声。 */
+32 function synthVowel({ f0, durSec, formants, formantScale = 1, noise = 0.015, sr = SR }) {
+33   const n = Math.round(durSec * sr);
+34   const out = new Float32Array(n);
+35   const H = Math.min(48, Math.floor(4200 / f0));
+36   const amps = [];
+37   for (let h = 1; h <= H; h += 1) {
+38     const f = h * f0;
+39     let a = 0;
+40     for (const [F, BW, g] of formants) {
+41       const Fc = F * formantScale;
+42       a += g * Math.exp(-0.5 * ((f - Fc) / BW) ** 2);
+43     }
+44     amps.push(a / h ** 0.7);
+45   }
+46   const norm = Math.max(...amps, 1e-6);
+47   let seed = 12345;
+48   const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff - 0.5; };
+49   for (let i = 0; i < n; i += 1) {
+50     const t = i / sr;
+51     const env = Math.min(1, t / 0.03) * Math.min(1, (durSec - t) / 0.12);
+52     let s = 0;
+53     for (let h = 1; h <= H; h += 1) s += (amps[h - 1] / norm) * Math.sin(2 * Math.PI * h * f0 * t);
+54     out[i] = (s / 3 + noise * rand()) * env;
+55   }
+56   return out;
+57 }
+
+codex
+消融显示 HNR 下降有可定位的合成原因：第 7 音稳定段为 14.28dB，关闭强制颤音后升到 23.70dB，再将双 FFT bin 分摊改为逐样本谐波振荡后升到 27.46dB（仅在内存中试算）。同时，独立加法合成的“保持共振峰”参考也会被现有包络指标测出最高 10.07dB 的距离，因此这项指标不能直接用固定 4dB 阈值判定音色是否保持。
+
+codex
+**结论**
+
+现有证据支持“音高基本调准”，不支持“音色保持”。包络距离同时混入了谐波采样误差和真实合成失真，固定 4dB 阈值无效；HNR 下降也不是单纯的窗口问题，强制颤音和双 FFT bin 合成均有贡献。你提供的响度及边界摘要已与当前文件不同：当前 RMS 极差 **0.067dB**、边界差分比 **2.96**，无法复现 9.3dB／121。以下全部通过只读 Node 脚本在内存中复算，没有写文件。
+
+**证据**
+
+**1．包络指标：可用于诊断，不能直接证明共振峰保持。**
+
+- **频率范围、f0 和插值均影响结果。** 实际网格是 **200–2850.88Hz**，并非 200–3200Hz；24 点中，低于 f0 的部分全部复制基频幅度。例如源 f0=493.89Hz 时，前 **8 点**没有独立频谱信息。2048 点 FFT 的分辨率为 **10.77Hz**，峰值搜索为中心 bin ±2。对同一输出，仅改变传入 f0，所得包络自身距离如下：
+
+  | f0 扰动 | 八个输出、正负扰动的距离范围 |
+  |---|---:|
+  | ±5 音分 | 0.060–0.508dB |
+  | ±25 音分 | 0.519–1.306dB |
+  | ±100 音分 | 14.50–20.79dB |
+
+  因此，当前几音分的误差解释不了 6–13dB，但错误 f0 足以制造巨大“音色变化”。`wrong-pitch` 用目标频率计算为 **19.63dB**，改用实测 **278.51Hz** 后只有 **5.07dB**。第 5 音采用对数频率线性插值、普通频率线性插值、最近邻时，距离分别为 **6.47／6.39／8.95dB**；第 7 音为 **13.19／13.17／17.57dB**。实现见 [spectral-check.mjs:34](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/spectral-check.mjs:34)。
+
+- **直接比较源和输出，差异确实存在。** 以下是第 7 音完整 24 点包络，各自去均值，单位 dB；距离按代码公式计算为 **13.1894dB**。
+
+  ```text
+  频率 = 200 × 2^(i/6)，i=0…23
+
+  源：
+  26.30 26.30 26.30 26.30 26.30 26.30 26.30 26.30
+  24.46 13.97  3.47 -7.02 -17.51 -28.01 -36.60 -36.25
+ -35.90 -35.55 -31.46 -25.47 -17.45  0.11 12.10  6.75
+
+  输出：
+  13.59 13.59 13.59 13.59 13.59 13.59 13.59 12.69
+   7.50  2.32 -2.86 -8.04 -13.22 -17.72 -19.04 -20.36
+ -21.67 -18.24 -12.41 -6.16   2.06   8.05  7.14  4.79
+  ```
+
+  去首尾 30ms 后距离为 **12.90dB**，只取 100–300ms 稳定段仍为 **11.81dB**，首尾对齐不能解释主要差异。距离公式见 [spectral-check.mjs:63](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/spectral-check.mjs:63)。
+
+- **独立参考证明：既有指标偏差，也有真实失真。** 我用加法合成器，在目标 f0 下保留各源单元的共振峰参数，生成内存参考，再比较稳定段：
+
+  | 音编号 | 源→独立参考：仅更换谐波采样位置 | 实际输出→独立参考：相同目标 f0 |
+  |---|---:|---:|
+  | 0 | 10.07dB | 15.66dB |
+  | 5 | 2.37dB | 6.45dB |
+  | 7 | 3.98dB | 11.86dB |
+
+  第一列说明保持生成参数也可能被判出很大距离；第二列说明失真不能全部归咎于跨 f0 插值。两列不能相减当作失真量。`correct` 只有约 **4.7dB**，还因为它使用更密的 **220→261.63Hz** 谐波采样，且由待测 vocoder 自己生成；当前 **4dB** 阈值甚至拒绝这个正例，而 `separatesTimbre` 只检查负例超过阈值。见 [build-test.mjs:139](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/build-test.mjs:139)、[spectral-check.mjs:173](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/spectral-check.mjs:173)。
+
+**2．共振峰：没有证据支持可靠保持，低频包络已有明显改变。**
+
+- 对同一个现存源文件 `controls/identity.wav`，分别在内存中调用 vocoder 做 **+2／+5 半音**，时长均保持 0.5s。分析 100–300ms，采用预加重 0.97、1024 点 Hann 窗、512 hop、自相关 LPC，扫描响应峰：
+
+  | 信号 | 20 阶 LPC 的前三个响应峰／Hz | 相对源峰变化 |
+  |---|---|---|
+  | 源，220Hz | 800／1190／2605 | — |
+  | +2，246.94Hz | 725／1265／2555 | −75／+75／−50Hz |
+  | +5，293.66Hz | 675／1170／2910 | −125／−20／+305Hz |
+
+  源的生成参数为 **800／1200／2600Hz**，源 LPC 与其接近；输出则出现额外峰，不能把前三个峰无条件当成准确 F1–F3。源参数见 [build-test.mjs:21](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/build-test.mjs:21)。
+
+- **估计本身存在不确定性。** 换成 12 阶，+5 输出的前三峰变为 **745／1285／2600Hz**；4096 点 FFT 的谐波包络局部峰则从源的 **880／2640Hz**，变为 +2 的 **740.8／2469.4Hz**、+5 的 **587.3／2349.3／2936.6Hz**。源的 F1、F2在谐波包络中已经合并。因此可以判断包络形状改变，却不能声称“F3 精确移动了 305Hz”。项目现有六阶 LPC 对上述源和输出全部返回 **`null`**，不能承担保持共振峰的验证任务。见 [analyze.mjs:35](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/analyze.mjs:35)。
+
+- 合成器并非只保留固定频率包络：它还把源的 `mag[h·srcF0]/env[h·srcF0]` 按**谐波序号**迁移到目标谐波；这个残差仍可能携带共振峰结构。倒谱截断阶数 **26** 对应约 **1.18ms**，也不足以保证重建素材中宽度仅 150–260Hz 的细峰。见 [vocoder.mjs:7](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder.mjs:7)、[vocoder.mjs:84](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder.mjs:84)。
+
+**3．HNR：下降主要仍存在，但当前数值不是纯噪声量。**
+
+- 使用原 HNR 算法复算，首尾裁切不能消除下降：
+
+  | 音编号 | 整段：源→输出 | 各去首尾 30ms：源→输出 | 100–300ms：源→输出 |
+  |---|---|---|---|
+  | 0 | 30.78→18.23 | 30.81→18.39 | 30.82→17.94 |
+  | 5 | 33.01→21.19 | 33.01→21.75 | 33.01→22.08 |
+  | 7 | 33.01→14.18 | 33.01→14.25 | 33.01→14.28 |
+
+  单位均为 dB。算法采用 **46.44ms** 窗，遍历整数 lag，并把相关系数上限设为 **0.9995**，所以 **33.01dB 是人为测量上限**。见 [spectral-check.mjs:71](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/spectral-check.mjs:71)。
+
+- 第 7 音稳定段的连续七帧，原算法为 **14.28、16.88、16.28、13.28、13.23、14.38、14.22dB**；对自相关峰做抛物线插值后为 **15.03、21.80、20.76、14.65、13.52、18.69、18.70dB**，中位数 **18.69dB**。源的七帧仍全部触及 **33.01dB** 上限。因此整数周期误差确实低估输出周期性，但修正后仍有至少 **14.32dB** 的差距。
+
+- **内存消融定位了合成贡献。** 第 7 音稳定段，原算法结果依次为：
+
+  | 合成方式 | HNR |
+  |---|---:|
+  | 当前实现 | 14.28dB |
+  | 关闭强制颤音 | 23.70dB |
+  | 保留颤音，改逐样本谐波振荡 | 20.79dB |
+  | 关闭颤音＋逐样本谐波振荡 | 27.46dB |
+
+  当前代码对所有音施加 **5.5Hz、±20 音分**颤音，没有注释所说的“仅长音”条件；同时将非整数频率分摊到两个整数 FFT bin，这不等价于连续的目标频率正弦。结果支持“频率调制加合成伪影降低周期性”，不能把全部 HNR 下降解释成新增随机噪声。见 [vocoder.mjs:69](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder.mjs:69)、[vocoder.mjs:88](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder.mjs:88)。
+
+**4．响度：当前没有 9.3dB；代码确实允许归一化后 RMS 再下降。**
+
+- 当前八个 core WAV，编号 0–6 的 RMS 均为 **−18.001dBFS 左右**，编号 7 为 **−18.068dBFS**，极差 **0.0671dB**。当前 [metrics.json](/D:/timelydocument/hust_haikerson/jamroom-oneline/output/match-tune/metrics.json:1) 同样记录 **0.07dB／2.96**，生成时间为 `2026-12-08T11:22:28.116Z`；摘要中的 9.3dB／121 无法由当前文件核实。
+
+- `normalize` 的第二步是**整段降增益**，并非注释所称的软限幅，因此 −18dBFS 不是最终强保证：
+
+  \[
+  RMS_{\rm final}=\min(10^{-18/20},\;0.95/C),\qquad C=peak/RMS
+  \]
+
+  触发门槛为 **C>7.546**。当前第 7 音触发峰值保护，符合额外下降约 **0.067dB**；若最佳音仍为 −18dBFS，要产生 9.3dB 极差，最差音须具有约 **22.04** 的峰均比。当前数据不具备这个条件，不能据此断言历史上的具体成因。见 [tune.mjs:12](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/tune.mjs:12)。
+
+- 写盘没有再做 RMS 归一化：CLI 将 `res.coreSamples` 直接交给 PCM16 编码器；编码器只裁到 ±1 并量化，解码除以 32768。内存往返验证中，−18dBFS 变成约 **−18.0009dBFS**，量化解释不了 9.3dB。core 也未经过成品 EQ、混响或混音增益。见 [run-match.mjs:67](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/run-match.mjs:67)、[dsp.js:183](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/dsp.js:183)。
+
+**建议清单**
+
+- **P0｜弃用包络固定 4dB 通过线及当前 `separatesTimbre` 判据**；用独立加法合成的保持／移动共振峰正负例覆盖各元音、f0 和移调量，验证正例通过率与负例检出率。
+- **P0｜包络估计使用实测 f0，另行报告音准误差**；以 `wrong-pitch` 重算约 **5.07dB**、音准仍失败作为解耦验证。
+- **P0｜加入相同目标 f0 的独立参考谱误差，替代跨 f0 包络距离作为合成主指标**；验证第 0／5／7 音当前基线 **15.66／6.45／11.86dB**，并保留跨 f0 距离仅供诊断。
+- **P0｜关闭默认强制颤音，并以连续相位逐样本振荡替换双 bin 分摊**；同时复核音准、参考谱误差和稳定段 HNR，以第 7 音 **27.46dB** 的消融结果为对照。
+- **P1｜将当前 HNR 降为“自相关周期性”辅助指标，增加受 f0 约束的分数周期估计及谐波拟合残差**；用无噪声、仅颤音、仅加噪三组独立信号验证是否能区分调制与噪声。
+- **P1｜替换六阶 LPC 单值结论，报告多阶峰稳定性与不可辨识状态**；在已知 **800／1200／2600Hz** 的源及 +2／+5 输出上验证峰匹配，额外峰不得直接认作 F1–F3。
+- **P1｜保留峰值保护并报告其降增益量、峰均比和最终 RMS**；对当前八音验证极差约 **0.067dB**，再用高峰均比输入验证公式预测。
+- **P2｜固定输入、代码版本和指标时间戳，并扩充独立点击对照**；同一版本重复分析应得到一致 RMS／边界结果，且点击正负例均须参与阈值验证。
+2026-12-08T11:29:36.896060Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"
+2026-12-08T11:29:36.897617Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"
+tokens used
+75,973

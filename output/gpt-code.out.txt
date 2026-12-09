@@ -1,0 +1,22 @@
+已新增 5 个文件，要求的自检全部通过，未修改禁改文件。
+
+| 文件 | 行数 |
+|---|---:|
+| `psola2.mjs` | 80 |
+| `analyze.mjs` | 141 |
+| `match.mjs` | 67 |
+| `tune.mjs` | 101 |
+| `check-contract.mjs` | 82 |
+| **合计** | **471** |
+
+`check-contract` 输出：
+
+```text
+PASS contract v2: manual ABA cost=0; nonzero-shift ABA cost=9; filters/coverage/limits/analysis/PSOLA/WSOLA/tuning
+```
+
+另通过 80 组独立穷举对照，以及清音间隙保持零基频检查。
+
+主要取舍：超时使用枚举内的 `NO_FEASIBLE_MATCH`，消息明确原因；匹配提前排除逐帧超限候选；校正从原始音节重渲染，最多两次；成品调音独立调用。
+
+待确认：v2 未明确成功结果外层、手工边界格式和 `tuneStem` 签名，现已在 JSDoc 中说明。听感与频谱验收尚未执行，属于后续集成范围。

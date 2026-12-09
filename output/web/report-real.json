@@ -1,0 +1,198 @@
+{
+  "generatedAt": "2026-12-09T10:29:22.878Z",
+  "source": "samples/web/seg-48-54.wav",
+  "boundaries": [
+    0.35,
+    1.2,
+    1.63,
+    2.22,
+    2.95,
+    3.58,
+    4.45,
+    5.13,
+    5.6
+  ],
+  "rows": [
+    {
+      "noteIndex": 0,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.6,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 1,
+      "target": 329.6,
+      "measured": 329.6,
+      "errCents": 0.1,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 2,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.6,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 3,
+      "target": 440,
+      "measured": 440.2,
+      "errCents": 0.7,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 4,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.4,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 5,
+      "target": 329.6,
+      "measured": 329.6,
+      "errCents": 0,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 6,
+      "target": 329.6,
+      "measured": 329.6,
+      "errCents": 0,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 7,
+      "target": 440,
+      "measured": 440.1,
+      "errCents": 0.5,
+      "corrections": 0
+    }
+  ],
+  "song": {
+    "bpm": 90,
+    "totalBeats": 7.2,
+    "notes": [
+      {
+        "midi": 67,
+        "startBeat": 0,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 64,
+        "startBeat": 0.9,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 1.8,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 69,
+        "startBeat": 2.7,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 3.6,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 64,
+        "startBeat": 4.5,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 64,
+        "startBeat": 5.4,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 69,
+        "startBeat": 6.3,
+        "durBeat": 0.66
+      }
+    ],
+    "sampleRate": 22050
+  },
+  "stems": [
+    {
+      "noteIndex": 0,
+      "takeId": "web1",
+      "unitIndex": 0,
+      "cost": 1.5005476833932092,
+      "shiftSemitones": -0.18351662638116745,
+      "stretchRatio": 0.5176332497465721,
+      "feasible": true
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "web1",
+      "unitIndex": 1,
+      "cost": 2.681537132639905,
+      "shiftSemitones": -0.6161487820571607,
+      "stretchRatio": 1.023201856148492,
+      "feasible": true
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "web1",
+      "unitIndex": 2,
+      "cost": 2.30090561810865,
+      "shiftSemitones": -0.3592498787336501,
+      "stretchRatio": 0.7457913752017834,
+      "feasible": true
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "web1",
+      "unitIndex": 3,
+      "cost": 1.9795216041230639,
+      "shiftSemitones": 0.14969461688012436,
+      "stretchRatio": 0.6027210039137728,
+      "feasible": true
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "web1",
+      "unitIndex": 4,
+      "cost": 4.171748817058366,
+      "shiftSemitones": 0.9513174801298104,
+      "stretchRatio": 0.6984378374487078,
+      "feasible": true
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "web1",
+      "unitIndex": 5,
+      "cost": 9.093675924438505,
+      "shiftSemitones": 2.436708815073033,
+      "stretchRatio": 0.5057339449541285,
+      "feasible": true
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "web1",
+      "unitIndex": 6,
+      "cost": 8.287107539271043,
+      "shiftSemitones": 2.2863587722193333,
+      "stretchRatio": 0.6470588235294117,
+      "feasible": true
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "web1",
+      "unitIndex": 7,
+      "cost": 2.741867003778491,
+      "shiftSemitones": -0.6155931256804164,
+      "stretchRatio": 0.9362153816462414,
+      "feasible": true
+    }
+  ],
+  "files": {
+    "polished": "final-real.wav",
+    "dry": "final-real-dry.wav"
+  }
+}

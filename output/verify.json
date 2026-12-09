@@ -1,0 +1,203 @@
+{
+  "generatedAt": "2026-12-08T08:39:48.157Z",
+  "cases": [
+    {
+      "label": "留出音高（同录音）",
+      "sourceFile": "说话样本A.wav",
+      "notes": [
+        196,
+        246.94,
+        311.13,
+        415.3
+      ],
+      "rows": [
+        {
+          "note": 196,
+          "baseline": -8.8,
+          "codex": 0,
+          "gain": 8.8
+        },
+        {
+          "note": 246.94,
+          "baseline": -6.4,
+          "codex": 2.5,
+          "gain": 9
+        },
+        {
+          "note": 311.13,
+          "baseline": -6.7,
+          "codex": 2.3,
+          "gain": 9
+        },
+        {
+          "note": 415.3,
+          "baseline": -10.4,
+          "codex": -0.2,
+          "gain": 10.2
+        }
+      ],
+      "baselineAvg": -8.1,
+      "codexAvg": 1.1,
+      "msBaseline": 47,
+      "msCodex": 439,
+      "mixSeconds": 2.23
+    },
+    {
+      "label": "留出录音（同音高）",
+      "sourceFile": "说话样本B.wav",
+      "notes": [
+        164.81,
+        220,
+        293.66,
+        392
+      ],
+      "rows": [
+        {
+          "note": 164.81,
+          "baseline": -6.5,
+          "codex": 3.5,
+          "gain": 10
+        },
+        {
+          "note": 220,
+          "baseline": -5.8,
+          "codex": 3.1,
+          "gain": 8.9
+        },
+        {
+          "note": 293.66,
+          "baseline": -6.7,
+          "codex": 4.3,
+          "gain": 11
+        },
+        {
+          "note": 392,
+          "baseline": -10.8,
+          "codex": 3,
+          "gain": 13.9
+        }
+      ],
+      "baselineAvg": -7.5,
+      "codexAvg": 3.5,
+      "msBaseline": 44,
+      "msCodex": 396,
+      "mixSeconds": 2.19
+    },
+    {
+      "label": "留出两者 + 三人",
+      "sourceFile": "说话样本B.wav",
+      "notes": [
+        174.61,
+        233.08,
+        349.23
+      ],
+      "rows": [
+        {
+          "note": 174.61,
+          "baseline": -3.3,
+          "codex": 3.4,
+          "gain": 6.7
+        },
+        {
+          "note": 233.08,
+          "baseline": -1.7,
+          "codex": 5.8,
+          "gain": 7.5
+        },
+        {
+          "note": 349.23,
+          "baseline": -8,
+          "codex": -0.4,
+          "gain": 7.6
+        }
+      ],
+      "baselineAvg": -4.3,
+      "codexAvg": 2.9,
+      "msBaseline": 28,
+      "msCodex": 273,
+      "mixSeconds": 1.99
+    },
+    {
+      "label": "自然语调（默认 ±20 音分）",
+      "sourceFile": "说话样本A.wav",
+      "notes": [
+        164.81,
+        220,
+        293.66,
+        392
+      ],
+      "rows": [
+        {
+          "note": 164.81,
+          "baseline": -5.5,
+          "codex": -3.2,
+          "gain": 2.2
+        },
+        {
+          "note": 220,
+          "baseline": -4,
+          "codex": -1.6,
+          "gain": 2.4
+        },
+        {
+          "note": 293.66,
+          "baseline": -4.2,
+          "codex": -1.5,
+          "gain": 2.8
+        },
+        {
+          "note": 392,
+          "baseline": -6,
+          "codex": -3.5,
+          "gain": 2.6
+        }
+      ],
+      "baselineAvg": -4.9,
+      "codexAvg": -2.5,
+      "msBaseline": 33,
+      "msCodex": 370,
+      "mixSeconds": 2.19
+    },
+    {
+      "label": "自然语调（放宽 ±200 音分）",
+      "sourceFile": "说话样本A.wav",
+      "notes": [
+        164.81,
+        220,
+        293.66,
+        392
+      ],
+      "rows": [
+        {
+          "note": 164.81,
+          "baseline": -5.5,
+          "codex": -2.9,
+          "gain": 2.5
+        },
+        {
+          "note": 220,
+          "baseline": -4,
+          "codex": -0.9,
+          "gain": 3.1
+        },
+        {
+          "note": 293.66,
+          "baseline": -4.2,
+          "codex": -0.7,
+          "gain": 3.5
+        },
+        {
+          "note": 392,
+          "baseline": -6,
+          "codex": -1.8,
+          "gain": 4.2
+        }
+      ],
+      "baselineAvg": -4.9,
+      "codexAvg": -1.6,
+      "msBaseline": 36,
+      "msCodex": 454,
+      "mixSeconds": 2.19
+    }
+  ]
+}

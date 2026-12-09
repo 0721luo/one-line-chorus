@@ -1,0 +1,492 @@
+{
+  "generatedAt": "2026-12-08T13:39:43.673Z",
+  "contractVersion": "v2",
+  "sampleRate": 22050,
+  "song": {
+    "bpm": 90,
+    "totalBeats": 7.200000000000001,
+    "notes": [
+      {
+        "midi": 69,
+        "startBeat": 0,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 72,
+        "startBeat": 0.9,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 74,
+        "startBeat": 1.8,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 72,
+        "startBeat": 2.7,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 69,
+        "startBeat": 3.6,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 67,
+        "startBeat": 4.5,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 69,
+        "startBeat": 5.4,
+        "durBeat": 0.8250000000000001
+      },
+      {
+        "midi": 69,
+        "startBeat": 6.300000000000001,
+        "durBeat": 0.8250000000000001
+      }
+    ],
+    "sampleRate": 22050
+  },
+  "truth": {
+    "generatedAt": "2026-12-08T12:06:03.974Z",
+    "sampleRate": 22050,
+    "bpm": 90,
+    "syllableSeconds": 0.55,
+    "gapSeconds": 0.05,
+    "boundaries": [
+      0,
+      0.6,
+      1.2,
+      1.8,
+      2.4,
+      3,
+      3.6,
+      4.2,
+      4.8
+    ],
+    "takes": [
+      {
+        "id": "u1",
+        "transposeSemitones": -5,
+        "file": "samples\\test\\takes\\u1.wav"
+      },
+      {
+        "id": "u2",
+        "transposeSemitones": -2,
+        "file": "samples\\test\\takes\\u2.wav"
+      },
+      {
+        "id": "u3",
+        "transposeSemitones": 2,
+        "file": "samples\\test\\takes\\u3.wav"
+      },
+      {
+        "id": "u4",
+        "transposeSemitones": 5,
+        "file": "samples\\test\\takes\\u4.wav"
+      }
+    ],
+    "song": {
+      "contractVersion": "v2",
+      "bpm": 90,
+      "lyric": "我们一起唱这首歌",
+      "notes": [
+        {
+          "midi": 69,
+          "startSec": 0,
+          "durSec": 0.55
+        },
+        {
+          "midi": 72,
+          "startSec": 0.6,
+          "durSec": 0.55
+        },
+        {
+          "midi": 74,
+          "startSec": 1.2,
+          "durSec": 0.55
+        },
+        {
+          "midi": 72,
+          "startSec": 1.8,
+          "durSec": 0.55
+        },
+        {
+          "midi": 69,
+          "startSec": 2.4,
+          "durSec": 0.55
+        },
+        {
+          "midi": 67,
+          "startSec": 3,
+          "durSec": 0.55
+        },
+        {
+          "midi": 69,
+          "startSec": 3.6,
+          "durSec": 0.55
+        },
+        {
+          "midi": 69,
+          "startSec": 4.2,
+          "durSec": 0.55
+        }
+      ],
+      "totalBeats": 7.200000000000001
+    },
+    "syllableF0You": [
+      440,
+      523.25,
+      587.33,
+      523.25,
+      440,
+      392,
+      440,
+      440
+    ],
+    "vowels": [
+      "a",
+      "e",
+      "i",
+      "o",
+      "u",
+      "a",
+      "e",
+      "i"
+    ],
+    "formants": {
+      "a": [
+        [
+          800,
+          180,
+          1
+        ],
+        [
+          1200,
+          220,
+          0.6
+        ],
+        [
+          2600,
+          260,
+          0.3
+        ]
+      ],
+      "e": [
+        [
+          500,
+          160,
+          1
+        ],
+        [
+          1800,
+          210,
+          0.5
+        ],
+        [
+          2500,
+          250,
+          0.3
+        ]
+      ],
+      "i": [
+        [
+          300,
+          150,
+          1
+        ],
+        [
+          2300,
+          210,
+          0.5
+        ],
+        [
+          3000,
+          250,
+          0.3
+        ]
+      ],
+      "o": [
+        [
+          500,
+          170,
+          1
+        ],
+        [
+          900,
+          210,
+          0.6
+        ],
+        [
+          2400,
+          250,
+          0.3
+        ]
+      ],
+      "u": [
+        [
+          350,
+          150,
+          1
+        ],
+        [
+          800,
+          180,
+          0.5
+        ],
+        [
+          2300,
+          250,
+          0.3
+        ]
+      ]
+    }
+  },
+  "assignments": [
+    {
+      "noteIndex": 0,
+      "takeId": "u4",
+      "unitIndex": 0,
+      "cost": 15.130004416409507,
+      "shiftSemitones": -5.001491178108549,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "u3",
+      "unitIndex": 1,
+      "cost": 6.131736766412348,
+      "shiftSemitones": -2.0020686281094964,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "u2",
+      "unitIndex": 2,
+      "cost": 6.10678716559064,
+      "shiftSemitones": 1.9937520945022604,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "u3",
+      "unitIndex": 3,
+      "cost": 6.132233254825271,
+      "shiftSemitones": -2.0022341242471375,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "u2",
+      "unitIndex": 4,
+      "cost": 6.117038209423237,
+      "shiftSemitones": 1.997169109113126,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "u1",
+      "unitIndex": 5,
+      "cost": 15.120533858954849,
+      "shiftSemitones": 4.998334325623663,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "u2",
+      "unitIndex": 6,
+      "cost": 6.116262010452718,
+      "shiftSemitones": 1.996910376122953,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "u3",
+      "unitIndex": 7,
+      "cost": 6.1258902662506545,
+      "shiftSemitones": -2.000119794722265,
+      "stretchRatio": 0.9166666666666667,
+      "feasible": true
+    }
+  ],
+  "totalCost": 66.98048594831921,
+  "stats": {
+    "nodes": 2200,
+    "pruned": 1622,
+    "elapsedMs": 2.7204999999999018,
+    "usableTakeIds": [
+      "u2",
+      "u1",
+      "u4",
+      "u3"
+    ]
+  },
+  "pitchErrorsCents": [
+    0.4,
+    0.6,
+    0.09,
+    0.59,
+    0.43,
+    0.32,
+    0.43,
+    0.52
+  ],
+  "stems": [
+    {
+      "noteIndex": 0,
+      "takeId": "u4",
+      "unitIndex": 0,
+      "srcF0": 587.38,
+      "targetHz": 440,
+      "startSec": 0,
+      "durSec": 0.55,
+      "source": "stems/src-0.wav",
+      "core": "stems/core-0.wav"
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "u3",
+      "unitIndex": 1,
+      "srcF0": 587.4,
+      "targetHz": 523.25,
+      "startSec": 0.6,
+      "durSec": 0.55,
+      "source": "stems/src-1.wav",
+      "core": "stems/core-1.wav"
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "u2",
+      "unitIndex": 2,
+      "srcF0": 523.44,
+      "targetHz": 587.33,
+      "startSec": 1.2,
+      "durSec": 0.55,
+      "source": "stems/src-2.wav",
+      "core": "stems/core-2.wav"
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "u3",
+      "unitIndex": 3,
+      "srcF0": 587.41,
+      "targetHz": 523.25,
+      "startSec": 1.8,
+      "durSec": 0.55,
+      "source": "stems/src-3.wav",
+      "core": "stems/core-3.wav"
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "u2",
+      "unitIndex": 4,
+      "srcF0": 392.06,
+      "targetHz": 440,
+      "startSec": 2.4,
+      "durSec": 0.55,
+      "source": "stems/src-4.wav",
+      "core": "stems/core-4.wav"
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "u1",
+      "unitIndex": 5,
+      "srcF0": 293.69,
+      "targetHz": 392,
+      "startSec": 3,
+      "durSec": 0.55,
+      "source": "stems/src-5.wav",
+      "core": "stems/core-5.wav"
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "u2",
+      "unitIndex": 6,
+      "srcF0": 392.07,
+      "targetHz": 440,
+      "startSec": 3.6,
+      "durSec": 0.55,
+      "source": "stems/src-6.wav",
+      "core": "stems/core-6.wav"
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "u3",
+      "unitIndex": 7,
+      "srcF0": 493.89,
+      "targetHz": 440,
+      "startSec": 4.2,
+      "durSec": 0.55,
+      "source": "stems/src-7.wav",
+      "core": "stems/core-7.wav"
+    }
+  ],
+  "final": "final.wav",
+  "score": [
+    {
+      "noteIndex": 0,
+      "takeId": "u4",
+      "startSec": 0,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "u3",
+      "startSec": 0.6,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "u2",
+      "startSec": 1.2,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "u3",
+      "startSec": 1.8,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "u2",
+      "startSec": 2.4,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "u1",
+      "startSec": 3,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "u2",
+      "startSec": 3.6,
+      "durSec": 0.55,
+      "gain": 0.55
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "u3",
+      "startSec": 4.2,
+      "durSec": 0.55,
+      "gain": 0.55
+    }
+  ]
+}

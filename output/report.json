@@ -1,0 +1,378 @@
+{
+  "generatedAt": "2026-12-08T08:01:54.362Z",
+  "source": "samples/说话样本A.wav（取 1.4 秒，中位音高 240 Hz）",
+  "excerptSec": 1.4,
+  "idealRoute": {
+    "notes": [
+      164.81,
+      220,
+      293.66,
+      392
+    ],
+    "arrangement": {
+      "label": "一人一麦",
+      "loopSec": 5.33,
+      "peak": 0.9,
+      "file": "03-成品-一人一麦.wav",
+      "placement": [
+        {
+          "name": "一号",
+          "noteHz": 164.81,
+          "rate": 10.13,
+          "syllables": 10,
+          "slotBeat": 0,
+          "slotSec": 0
+        },
+        {
+          "name": "二号",
+          "noteHz": 220,
+          "rate": 9.57,
+          "syllables": 11,
+          "slotBeat": 2,
+          "slotSec": 1.33
+        },
+        {
+          "name": "三号",
+          "noteHz": 293.66,
+          "rate": 8.76,
+          "syllables": 12,
+          "slotBeat": 4,
+          "slotSec": 2.67
+        },
+        {
+          "name": "四号",
+          "noteHz": 392,
+          "rate": 6.15,
+          "syllables": 10,
+          "slotBeat": 6,
+          "slotSec": 4
+        }
+      ],
+      "score": [
+        {
+          "index": 0,
+          "noteHz": 164.81,
+          "slotBeat": 0,
+          "startSec": 0,
+          "durSec": 1.33,
+          "srcDurSec": 1.15,
+          "shiftSemitones": -5,
+          "warnings": [
+            "t=0.67s 变调 12.2 半音（82→165Hz）",
+            "t=0.68s 变调 12.2 半音（82→165Hz）",
+            "t=0.69s 变调 12.2 半音（82→165Hz）",
+            "t=0.69s 变调 12.2 半音（82→165Hz）",
+            "t=0.89s 变调 11.8 半音（84→165Hz）",
+            "t=0.90s 变调 11.8 半音（84→165Hz）",
+            "t=0.90s 变调 11.8 半音（84→165Hz）",
+            "t=0.91s 变调 11.8 半音（84→165Hz）"
+          ]
+        },
+        {
+          "index": 1,
+          "noteHz": 220,
+          "slotBeat": 2,
+          "startSec": 1.33,
+          "durSec": 1.33,
+          "srcDurSec": 1.4,
+          "shiftSemitones": 0,
+          "warnings": [
+            "t=1.10s 变调 12.0 半音（110→220Hz）",
+            "t=1.10s 变调 12.0 半音（110→220Hz）",
+            "t=1.14s 变调 12.0 半音（110→220Hz）",
+            "t=1.14s 变调 12.0 半音（110→220Hz）",
+            "t=1.15s 变调 12.0 半音（110→220Hz）",
+            "t=1.15s 变调 12.0 半音（110→220Hz）"
+          ]
+        },
+        {
+          "index": 2,
+          "noteHz": 293.66,
+          "slotBeat": 4,
+          "startSec": 2.67,
+          "durSec": 1.33,
+          "srcDurSec": 1.65,
+          "shiftSemitones": 5,
+          "warnings": []
+        },
+        {
+          "index": 3,
+          "noteHz": 392,
+          "slotBeat": 6,
+          "startSec": 4,
+          "durSec": 1.33,
+          "srcDurSec": 1.9,
+          "shiftSemitones": 10,
+          "warnings": [
+            "t=0.99s 变调 11.2 半音（206→392Hz）",
+            "t=0.99s 变调 11.2 半音（206→392Hz）",
+            "t=0.99s 变调 11.2 半音（206→392Hz）",
+            "t=1.00s 变调 11.2 半音（206→392Hz）",
+            "t=1.00s 变调 11.2 半音（206→392Hz）",
+            "t=1.00s 变调 11.2 半音（206→392Hz）",
+            "t=1.00s 变调 11.9 半音（197→392Hz）",
+            "t=1.01s 变调 11.9 半音（197→392Hz）"
+          ]
+        }
+      ]
+    }
+  },
+  "sameMixRoute": {
+    "quartal": {
+      "notes": [
+        164.81,
+        220,
+        293.66,
+        392
+      ],
+      "rows": [
+        {
+          "name": "一号",
+          "targetHz": 164.81,
+          "sdrDb": -5.3,
+          "estPitchHz": 164.9,
+          "refRmsDb": -29.3,
+          "estRmsDb": -23.2
+        },
+        {
+          "name": "二号",
+          "targetHz": 220,
+          "sdrDb": -3.9,
+          "estPitchHz": 164.8,
+          "refRmsDb": -29,
+          "estRmsDb": -23.9
+        },
+        {
+          "name": "三号",
+          "targetHz": 293.66,
+          "sdrDb": -4.2,
+          "estPitchHz": 190.2,
+          "refRmsDb": -29.7,
+          "estRmsDb": -24.4
+        },
+        {
+          "name": "四号",
+          "targetHz": 392,
+          "sdrDb": -6.2,
+          "estPitchHz": 190.1,
+          "refRmsDb": -31.5,
+          "estRmsDb": -25.1
+        }
+      ],
+      "avgSdr": -4.9,
+      "arrangement": {
+        "label": "单麦分离",
+        "loopSec": 5.33,
+        "peak": 0.9,
+        "file": "03-成品-单麦分离.wav",
+        "placement": [
+          {
+            "name": "一号",
+            "noteHz": 164.81,
+            "rate": 12.89,
+            "syllables": 19,
+            "slotBeat": 0,
+            "slotSec": 0
+          },
+          {
+            "name": "二号",
+            "noteHz": 220,
+            "rate": 12.89,
+            "syllables": 19,
+            "slotBeat": 2,
+            "slotSec": 1.33
+          },
+          {
+            "name": "四号",
+            "noteHz": 392,
+            "rate": 12.89,
+            "syllables": 19,
+            "slotBeat": 4,
+            "slotSec": 2.67
+          },
+          {
+            "name": "三号",
+            "noteHz": 293.66,
+            "rate": 12.79,
+            "syllables": 19,
+            "slotBeat": 6,
+            "slotSec": 4
+          }
+        ],
+        "score": [
+          {
+            "index": 0,
+            "noteHz": 164.81,
+            "slotBeat": 0,
+            "startSec": 0,
+            "durSec": 1.33,
+            "srcDurSec": 2.19,
+            "shiftSemitones": -5,
+            "warnings": [
+              "t=0.08s 变调 14.0 半音（74→165Hz）",
+              "t=0.09s 变调 13.9 半音（74→165Hz）",
+              "t=0.09s 变调 13.9 半音（74→165Hz）",
+              "t=0.10s 变调 14.0 半音（74→165Hz）",
+              "t=0.10s 变调 14.0 半音（74→165Hz）",
+              "t=0.11s 变调 14.0 半音（74→165Hz）",
+              "t=0.12s 变调 14.0 半音（74→165Hz）",
+              "t=0.12s 变调 13.9 半音（74→165Hz）"
+            ]
+          },
+          {
+            "index": 1,
+            "noteHz": 220,
+            "slotBeat": 2,
+            "startSec": 1.33,
+            "durSec": 1.33,
+            "srcDurSec": 2.19,
+            "shiftSemitones": 0,
+            "warnings": [
+              "t=0.08s 变调 19.0 半音（74→220Hz）",
+              "t=0.08s 变调 18.9 半音（74→220Hz）",
+              "t=0.09s 变调 18.9 半音（74→220Hz）",
+              "t=0.09s 变调 19.0 半音（74→220Hz）",
+              "t=0.10s 变调 19.0 半音（74→220Hz）",
+              "t=0.10s 变调 19.0 半音（74→220Hz）",
+              "t=0.11s 变调 19.0 半音（74→220Hz）",
+              "t=0.11s 变调 19.0 半音（74→220Hz）"
+            ]
+          },
+          {
+            "index": 2,
+            "noteHz": 392,
+            "slotBeat": 4,
+            "startSec": 2.67,
+            "durSec": 1.33,
+            "srcDurSec": 2.19,
+            "shiftSemitones": 10,
+            "warnings": [
+              "t=0.08s 变调 29.0 半音（74→392Hz）",
+              "t=0.08s 变调 29.0 半音（74→392Hz）",
+              "t=0.08s 变调 28.9 半音（74→392Hz）",
+              "t=0.09s 变调 28.9 半音（74→392Hz）",
+              "t=0.09s 变调 28.9 半音（74→392Hz）",
+              "t=0.09s 变调 28.9 半音（74→392Hz）",
+              "t=0.10s 变调 29.0 半音（74→392Hz）",
+              "t=0.10s 变调 29.0 半音（74→392Hz）"
+            ]
+          },
+          {
+            "index": 3,
+            "noteHz": 293.66,
+            "slotBeat": 6,
+            "startSec": 4,
+            "durSec": 1.33,
+            "srcDurSec": 2.19,
+            "shiftSemitones": 5,
+            "warnings": [
+              "t=0.08s 变调 24.0 半音（74→294Hz）",
+              "t=0.08s 变调 24.0 半音（74→294Hz）",
+              "t=0.09s 变调 23.9 半音（74→294Hz）",
+              "t=0.09s 变调 23.9 半音（74→294Hz）",
+              "t=0.09s 变调 24.0 半音（74→294Hz）",
+              "t=0.10s 变调 24.0 半音（74→294Hz）",
+              "t=0.10s 变调 24.0 半音（74→294Hz）",
+              "t=0.10s 变调 24.0 半音（74→294Hz）"
+            ]
+          }
+        ]
+      }
+    },
+    "wide": {
+      "notes": [
+        130.81,
+        207.65,
+        329.63,
+        523.25
+      ],
+      "rows": [
+        {
+          "name": "一号",
+          "targetHz": 130.81,
+          "sdrDb": -4.1,
+          "estPitchHz": 207.3,
+          "refRmsDb": -28.8,
+          "estRmsDb": -23.6
+        },
+        {
+          "name": "二号",
+          "targetHz": 207.65,
+          "sdrDb": -3.5,
+          "estPitchHz": 175.1,
+          "refRmsDb": -29.2,
+          "estRmsDb": -24.3
+        },
+        {
+          "name": "三号",
+          "targetHz": 329.63,
+          "sdrDb": -4.7,
+          "estPitchHz": 175.1,
+          "refRmsDb": -30.3,
+          "estRmsDb": -24.8
+        },
+        {
+          "name": "四号",
+          "targetHz": 523.25,
+          "sdrDb": -7.5,
+          "estPitchHz": 262.9,
+          "refRmsDb": -33.1,
+          "estRmsDb": -25.6
+        }
+      ],
+      "avgSdr": -5
+    },
+    "pairs": {
+      "far": {
+        "notes": [
+          164.81,
+          392
+        ],
+        "rows": [
+          {
+            "name": "一号",
+            "targetHz": 164.81,
+            "sdrDb": 1.4,
+            "estPitchHz": 164.7,
+            "refRmsDb": -29.3,
+            "estRmsDb": -27.1
+          },
+          {
+            "name": "二号",
+            "targetHz": 392,
+            "sdrDb": -1.8,
+            "estPitchHz": 173.3,
+            "refRmsDb": -31.5,
+            "estRmsDb": -28
+          }
+        ],
+        "avgSdr": -0.2
+      },
+      "near": {
+        "notes": [
+          164.81,
+          220
+        ],
+        "rows": [
+          {
+            "name": "一号",
+            "targetHz": 164.81,
+            "sdrDb": -1.2,
+            "estPitchHz": 218.7,
+            "refRmsDb": -29.3,
+            "estRmsDb": -25.9
+          },
+          {
+            "name": "二号",
+            "targetHz": 220,
+            "sdrDb": 0.8,
+            "estPitchHz": 169.8,
+            "refRmsDb": -29,
+            "estRmsDb": -26.7
+          }
+        ],
+        "avgSdr": -0.2
+      }
+    }
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "source": "samples/说话样本A.wav",
+  "sampleRate": 22050,
+  "excerptStartSample": 1820,
+  "excerptSamples": 30870,
+  "mixTailSeconds": 0.25,
+  "alignmentMs": 50,
+  "scoring": "Full mixture timeline, zero-extended, best integer lag within ±50 ms",
+  "cases": [
+    {
+      "speakers": 2,
+      "mixFile": "2p-mix.wav",
+      "mixPeak": 0.6000000238418579,
+      "averageSdrDb": 6.217065197377414,
+      "measuredBaselineDb": -0.24771218567138265,
+      "deltaMeasuredBaselineDb": 6.464777383048796,
+      "briefBaselineDb": -0.2,
+      "deltaBriefBaselineDb": 6.417065197377414,
+      "rows": [
+        {
+          "targetHz": 164.81,
+          "durationSeconds": 1.15,
+          "onsetMs": 0,
+          "offsetSamples": 0,
+          "sdrDb": 7.035285091812388,
+          "lagSamples": 0,
+          "medianPitchHz": 164.875,
+          "baselineSdrDb": 1.322547105304367,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 5.712737986508021,
+          "referenceFile": "2p-ref-1.wav",
+          "estimateFile": "2p-est-1.wav"
+        },
+        {
+          "targetHz": 392,
+          "durationSeconds": 1.4,
+          "onsetMs": 22,
+          "offsetSamples": 485,
+          "sdrDb": 5.39884530294244,
+          "lagSamples": 0,
+          "medianPitchHz": 393.796,
+          "baselineSdrDb": -1.8179714766471322,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 7.216816779589572,
+          "referenceFile": "2p-ref-2.wav",
+          "estimateFile": "2p-est-2.wav"
+        }
+      ]
+    },
+    {
+      "speakers": 3,
+      "mixFile": "3p-mix.wav",
+      "mixPeak": 0.6000000238418579,
+      "averageSdrDb": 4.128578025349565,
+      "measuredBaselineDb": -3.1958903348022734,
+      "deltaMeasuredBaselineDb": 7.3244683601518386,
+      "briefBaselineDb": null,
+      "deltaBriefBaselineDb": null,
+      "rows": [
+        {
+          "targetHz": 164.81,
+          "durationSeconds": 1.15,
+          "onsetMs": 0,
+          "offsetSamples": 309,
+          "sdrDb": 4.1666151523853525,
+          "lagSamples": 0,
+          "medianPitchHz": 164.86,
+          "baselineSdrDb": -4.227112767213099,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 8.39372791959845,
+          "referenceFile": "3p-ref-1.wav",
+          "estimateFile": "3p-est-1.wav"
+        },
+        {
+          "targetHz": 220,
+          "durationSeconds": 1.4,
+          "onsetMs": 22,
+          "offsetSamples": 794,
+          "sdrDb": 3.84686266851343,
+          "lagSamples": 0,
+          "medianPitchHz": 220.537,
+          "baselineSdrDb": -2.5547720108672207,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 6.401634679380651,
+          "referenceFile": "3p-ref-2.wav",
+          "estimateFile": "3p-est-2.wav"
+        },
+        {
+          "targetHz": 293.66,
+          "durationSeconds": 1.65,
+          "onsetMs": -14,
+          "offsetSamples": 0,
+          "sdrDb": 4.372256255149915,
+          "lagSamples": 0,
+          "medianPitchHz": 293.895,
+          "baselineSdrDb": -2.8057862263265005,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 7.178042481476416,
+          "referenceFile": "3p-ref-3.wav",
+          "estimateFile": "3p-est-3.wav"
+        }
+      ]
+    },
+    {
+      "speakers": 4,
+      "mixFile": "4p-mix.wav",
+      "mixPeak": 0.6000000238418579,
+      "averageSdrDb": 3.3889897766007184,
+      "measuredBaselineDb": -5.037216970656898,
+      "deltaMeasuredBaselineDb": 8.426206747257616,
+      "briefBaselineDb": -4.9,
+      "deltaBriefBaselineDb": 8.288989776600719,
+      "rows": [
+        {
+          "targetHz": 164.81,
+          "durationSeconds": 1.15,
+          "onsetMs": 0,
+          "offsetSamples": 309,
+          "sdrDb": 3.0660741964996383,
+          "lagSamples": 0,
+          "medianPitchHz": 164.935,
+          "baselineSdrDb": -5.643797484668132,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 8.709871681167769,
+          "referenceFile": "4p-ref-1.wav",
+          "estimateFile": "4p-est-1.wav"
+        },
+        {
+          "targetHz": 220,
+          "durationSeconds": 1.4,
+          "onsetMs": 22,
+          "offsetSamples": 794,
+          "sdrDb": 2.6540117372745047,
+          "lagSamples": 0,
+          "medianPitchHz": 220.537,
+          "baselineSdrDb": -4.05916246598025,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 6.713174203254754,
+          "referenceFile": "4p-ref-2.wav",
+          "estimateFile": "4p-est-2.wav"
+        },
+        {
+          "targetHz": 293.66,
+          "durationSeconds": 1.65,
+          "onsetMs": -14,
+          "offsetSamples": 0,
+          "sdrDb": 3.912577326357174,
+          "lagSamples": 0,
+          "medianPitchHz": 293.787,
+          "baselineSdrDb": -4.264324656746586,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 8.176901983103761,
+          "referenceFile": "4p-ref-3.wav",
+          "estimateFile": "4p-est-3.wav"
+        },
+        {
+          "targetHz": 392,
+          "durationSeconds": 1.9,
+          "onsetMs": 36,
+          "offsetSamples": 1103,
+          "sdrDb": 3.9232958462715573,
+          "lagSamples": 0,
+          "medianPitchHz": 393.547,
+          "baselineSdrDb": -6.181583275232626,
+          "baselineLagSamples": 0,
+          "deltaMeasuredBaselineDb": 10.104879121504183,
+          "referenceFile": "4p-ref-4.wav",
+          "estimateFile": "4p-est-4.wav"
+        }
+      ]
+    }
+  ]
+}

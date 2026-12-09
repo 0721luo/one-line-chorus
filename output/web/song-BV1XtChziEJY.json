@@ -1,0 +1,59 @@
+{
+  "name": "BV1XtChziEJY",
+  "source": "samples/web/BV1XtChziEJY-22k.wav",
+  "start": 1053,
+  "notes": [
+    57,
+    62,
+    57,
+    57,
+    57,
+    62,
+    57,
+    60
+  ],
+  "rows": [
+    {
+      "noteIndex": 0,
+      "target": 220,
+      "errCents": 0.3
+    },
+    {
+      "noteIndex": 1,
+      "target": 293.7,
+      "errCents": 0.2
+    },
+    {
+      "noteIndex": 2,
+      "target": 220,
+      "errCents": 0.3
+    },
+    {
+      "noteIndex": 3,
+      "target": 220,
+      "errCents": 0.2
+    },
+    {
+      "noteIndex": 4,
+      "target": 220,
+      "errCents": 0.2
+    },
+    {
+      "noteIndex": 5,
+      "target": 293.7,
+      "errCents": 0.4
+    },
+    {
+      "noteIndex": 6,
+      "target": 220,
+      "errCents": 0.2
+    },
+    {
+      "noteIndex": 7,
+      "target": 261.6,
+      "errCents": 0.2
+    }
+  ],
+  "medErr": 0.2,
+  "maxErr": 0.4
+}

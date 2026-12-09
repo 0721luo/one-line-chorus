@@ -1,0 +1,13 @@
+{
+  "name": "jamroom-oneline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "一句话合唱：多人同时说同一句话，按音高分离，再按语调与速度排进歌里",
+  "type": "module",
+  "scripts": {
+    "spike": "node src/spike/run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
