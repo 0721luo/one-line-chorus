@@ -1,0 +1,199 @@
+{
+  "generatedAt": "2026-12-09T10:56:13.715Z",
+  "source": "samples/web/seg-48-54-noisy.wav",
+  "denoised": true,
+  "boundaries": [
+    0.35,
+    1.2,
+    1.63,
+    2.22,
+    2.95,
+    3.58,
+    4.45,
+    5.13,
+    5.6
+  ],
+  "rows": [
+    {
+      "noteIndex": 0,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.6,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 1,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.6,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 2,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.4,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 3,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.4,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 4,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.4,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 5,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.4,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 6,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.4,
+      "corrections": 0
+    },
+    {
+      "noteIndex": 7,
+      "target": 392,
+      "measured": 392.1,
+      "errCents": 0.4,
+      "corrections": 0
+    }
+  ],
+  "song": {
+    "bpm": 90,
+    "totalBeats": 7.2,
+    "notes": [
+      {
+        "midi": 67,
+        "startBeat": 0,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 0.9,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 1.8,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 2.7,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 3.6,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 4.5,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 5.4,
+        "durBeat": 0.66
+      },
+      {
+        "midi": 67,
+        "startBeat": 6.3,
+        "durBeat": 0.66
+      }
+    ],
+    "sampleRate": 22050
+  },
+  "stems": [
+    {
+      "noteIndex": 0,
+      "takeId": "web1",
+      "unitIndex": 0,
+      "cost": 1.503368142136928,
+      "shiftSemitones": -0.1844567792957405,
+      "stretchRatio": 0.5176332497465721,
+      "feasible": true
+    },
+    {
+      "noteIndex": 1,
+      "takeId": "web1",
+      "unitIndex": 1,
+      "cost": 2.303368142136928,
+      "shiftSemitones": -0.1844567792957405,
+      "stretchRatio": 0.5176332497465721,
+      "feasible": true
+    },
+    {
+      "noteIndex": 2,
+      "takeId": "web1",
+      "unitIndex": 2,
+      "cost": 2.296925309783444,
+      "shiftSemitones": -0.3579231092919149,
+      "stretchRatio": 0.7457913752017834,
+      "feasible": true
+    },
+    {
+      "noteIndex": 3,
+      "takeId": "web1",
+      "unitIndex": 3,
+      "cost": 2.296925309783444,
+      "shiftSemitones": -0.3579231092919149,
+      "stretchRatio": 0.7457913752017834,
+      "feasible": true
+    },
+    {
+      "noteIndex": 4,
+      "takeId": "web1",
+      "unitIndex": 4,
+      "cost": 2.296925309783444,
+      "shiftSemitones": -0.3579231092919149,
+      "stretchRatio": 0.7457913752017834,
+      "feasible": true
+    },
+    {
+      "noteIndex": 5,
+      "takeId": "web1",
+      "unitIndex": 5,
+      "cost": 2.296925309783444,
+      "shiftSemitones": -0.3579231092919149,
+      "stretchRatio": 0.7457913752017834,
+      "feasible": true
+    },
+    {
+      "noteIndex": 6,
+      "takeId": "web1",
+      "unitIndex": 6,
+      "cost": 2.296925309783444,
+      "shiftSemitones": -0.3579231092919149,
+      "stretchRatio": 0.7457913752017834,
+      "feasible": true
+    },
+    {
+      "noteIndex": 7,
+      "takeId": "web1",
+      "unitIndex": 7,
+      "cost": 2.296925309783444,
+      "shiftSemitones": -0.3579231092919149,
+      "stretchRatio": 0.7457913752017834,
+      "feasible": true
+    }
+  ],
+  "files": {
+    "polished": "final-noisy.wav",
+    "dry": "final-noisy-dry.wav"
+  }
+}

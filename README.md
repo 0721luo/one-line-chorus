@@ -1,4 +1,4 @@
-# one-line chorus（一句话合唱团）
+﻿# one-line chorus（一句话合唱团）
 
 把多条"同一句话"的录音，按音高拆成音节单元，重新匹配到一条目标旋律上，变调、拼接、调音，生成一首短歌。
 
@@ -53,3 +53,19 @@ node src/spike/run-web-auto.mjs <名字> samples/web/<名字>-22k.wav
 ## 许可
 
 仅供学习与实验使用；音源版权归原作者。
+
+## 嘈杂环境
+
+- 噪声门：`src/core/voice/denoise.mjs`（20ms 包络 + 分位噪声底 + 平滑衰减），用于压字间噪声；
+- 5dB 白噪下合成仍稳定（音高 0.4 音分），HNR 18.3→15.7dB；
+- 频谱减法实验在 0~5dB 下反而损害 SI-SDR，已回退，详见 `docs/嘈杂环境-测试.md`。
+
+## 产物
+
+| 文件 | 说明 |
+|---|---|
+| output/web/final-real.wav | 真实人声成品（B 站演唱片段） |
+| output/web/song-BV1tsCFzMEqc.wav | 访谈音源 A |
+| output/web/song-BV1XtChziEJY.wav | 访谈音源 B |
+| output/web/final-noisy.wav | 5dB 白噪输入，不降噪 |
+| output/web/final-noisy-gate.wav | 5dB 白噪输入 + 噪声门 |

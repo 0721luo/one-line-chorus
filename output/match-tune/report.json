@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T13:39:43.673Z",
+  "generatedAt": "2026-12-09T10:56:32.040Z",
   "contractVersion": "v2",
   "sampleRate": 22050,
   "song": {
@@ -50,7 +50,7 @@
     "sampleRate": 22050
   },
   "truth": {
-    "generatedAt": "2026-12-08T12:06:03.974Z",
+    "generatedAt": "2026-12-09T10:56:30.983Z",
     "sampleRate": 22050,
     "bpm": 90,
     "syllableSeconds": 0.55,
@@ -322,7 +322,7 @@
   "stats": {
     "nodes": 2200,
     "pruned": 1622,
-    "elapsedMs": 2.7204999999999018,
+    "elapsedMs": 5.286200000000008,
     "usableTakeIds": [
       "u2",
       "u1",
@@ -336,7 +336,7 @@
     0.09,
     0.59,
     0.43,
-    0.32,
+    0.33,
     0.43,
     0.52
   ],
