@@ -1,4 +1,4 @@
-﻿// 职责：音节干声变形、最多两次反馈校正，以及独立成品调音链；不拼装时间轴。
+// 职责：音节干声变形、最多两次反馈校正，以及独立成品调音链；不拼装时间轴。
 // 决策：A 段仅返回干声；成品 EQ/混响通过 tuneStem 显式调用，余量不侵入核心时值。
 import { rms } from './voice/dsp.js';
 import { unitFeatures } from './analyze.mjs';
@@ -35,7 +35,10 @@ export function renderSyllable(unit, targetHz, targetDurSec, sampleRate, opts = 
   let commanded = targetHz, result, measured, error = Infinity, corrections = 0;
   for (let attempt = 0; attempt <= 2; attempt++) {
     result = engine === 'vocoder2'
-      ? vocode2(source, commanded, targetDurSec, sampleRate, { envMethod: opts.envMethod })
+      ? vocode2(source, commanded, targetDurSec, sampleRate, {
+        envMethod: opts.envMethod, copyConsonant: opts.copyConsonant, aperiodic: opts.aperiodic,
+        cepOrder: opts.cepOrder, vibratoCents: opts.vibratoCents,
+      })
       : engine === 'vocoder'
         ? vocode(source, commanded, targetDurSec, sampleRate)
         : psola2(source, commanded, targetDurSec, sampleRate);
@@ -71,6 +74,7 @@ export function renderSyllable(unit, targetHz, targetDurSec, sampleRate, opts = 
   }
   return { ok: true, contractVersion: CONTRACT_VERSION, signal, coreSamples, coreStartSample: pre, coreEndSample: pre + coreSamples.length,
     preSec: pre / sampleRate, postSec: post / sampleRate, targetHz, targetDurSec, corrections, pitchErrorCents: error,
+    timeMap: result.timeMap ?? null, plan: result.plan ?? null,
     voicedMask: measured.voicedMask, transientMask: measured.transientMask };
 }
 

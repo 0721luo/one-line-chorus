@@ -1,12 +1,21 @@
-// 职责：Vocaloid 式源-滤波器重合成（v3）——谐波支路与噪声支路分别按源帧 RMS 标定，噪声按源谱塑形；
-// 帧中心对齐，平滑只在稳定浊音段生效，起音/清浊过渡不做平滑。
-// 依据：GPT-6.2 审计——旧版两路电平差 43.9dB、噪声未塑形、帧中心偏 23ms、平滑抹掉起音。
+// 职责：Vocaloid 式源-滤波器重合成（v4）——清音/辅音段原样拷贝、浊音段重合成，谐波与噪声按源帧分解后分别标定。
+// 依据：GPT-6.2 审计 P0-1（保留原始辅音，伸缩留给稳定元音，接缝 3–8ms 交叉淡化）与 P0-2（两路电平统一、噪声按源谱塑形）。
+// 关键改动（相对 v3）：
+//   1. 时间映射分段：连续清音段（voicedMask=0）1:1 原样拷贝，不重合成；全部时长伸缩由浊音段承担；
+//   2. 帧内谐波/噪声分解：谐波幅度取"谐波峰功率 − 中值噪声底"，噪声支路在浊音帧按噪声底塑形、在清音帧按真包络塑形；
+//   3. 支路增益按功率分配（gainV=√p·目标/RMS，gainN=√(1−p)·目标/RMS），不再用 w 与 1−w 的线性相加（过渡帧会掉 3dB）；
+//   4. 全局电平只用浊音段标定，避免压缩后的能量差把原样拷贝的辅音一起抬高。
+// 帧中心对齐；3 点谐波平滑只在稳定浊音段生效。
 
 import { fft } from './dsp.js';
 
 const FRAME = 1024;
 const HOP = 256;
 const TWO_PI = 2 * Math.PI;
+const SEAM_FADE_SEC = 0.004;   // 接缝两侧各 4ms 交叉淡化（合计 8ms，落在 3–8ms 区间）
+const MIN_COPY_SEC = 0.02;     // 短于 20ms 的清音段不值得拷贝（多为闭塞或抖动）
+const COPY_ENERGY_DB = -45;    // 能量低于整段 −45dB 的清音段视为静音尾巴，不拷贝
+const STRETCH_MIN = 0.3, STRETCH_MAX = 4;
 
 /** 从 off 开始的 1024 点 Hann 窗幅度谱。 */
 function frameMag(x, off) {
@@ -21,6 +30,16 @@ function frameMag(x, off) {
   return mag;
 }
 
+/** 真包络：以倒谱包络为初值，反复用 max(包络, 幅度谱) 抬升谐波峰后重新平滑。 */
+function trueEnvelope(mag, order = 26, iters = 3) {
+  let env = cepstralEnvelope(mag, order);
+  for (let it = 0; it < iters; it += 1) {
+    const lifted = new Float64Array(mag.length);
+    for (let k = 0; k < mag.length; k += 1) lifted[k] = Math.max(env[k], mag[k]);
+    env = cepstralEnvelope(lifted, order);
+  }
+  return env;
+}
 /** 倒谱平滑包络（线性幅度）。 */
 function cepstralEnvelope(mag, order = 26) {
   const half = FRAME / 2;
@@ -36,12 +55,126 @@ function cepstralEnvelope(mag, order = 26) {
   return env;
 }
 
+const meanPow = (x, a = 0, b = x.length) => {
+  let e = 0;
+  for (let i = a; i < b; i += 1) e += x[i] * x[i];
+  return e / Math.max(1, b - a);
+};
+
+/**
+ * 把单元切成"连续清音 / 连续浊音"段。段边界取首末帧的帧中心，
+ * 因为 voicedMask 是对整帧 1024 点做的判断，帧中心才是它真正描述的位置。
+ */
+function classifyRuns(x, mask, sampleRate) {
+  const n = mask ? mask.length : Math.ceil(x.length / HOP);
+  const N = x.length, half = FRAME / 2;
+  const runs = [];
+  const at = (t) => (mask && mask[t] === 1 ? 1 : 0);
+  let start = 0, cur = at(0);
+  for (let t = 1; t <= n; t += 1) {
+    const v = t < n ? at(t) : -1;
+    if (v !== cur) {
+      const a = Math.max(0, Math.min(N, start * HOP + half));
+      const b = Math.max(0, Math.min(N, t * HOP + half));
+      if (b > a) runs.push({ start: a, end: b, voiced: cur === 1 });
+      start = t; cur = v;
+    }
+  }
+  return runs;
+}
+
+/**
+ * 生成输出时间轴：清音段 1:1 拷贝，浊音段统一伸缩。
+ * 返回 { segs:[{copied,srcStart,srcEnd,outStart,outEnd}], copied:boolean }。
+ */
+function planTimeline(x, runs, length, sampleRate, allowCopy) {
+  const N = x.length;
+  const minCopy = Math.round(MIN_COPY_SEC * sampleRate);
+  const total = meanPow(x);
+  const picked = allowCopy
+    ? runs.filter((r) => !r.voiced && r.end - r.start >= minCopy &&
+        meanPow(x, r.start, r.end) >= total * 10 ** (COPY_ENERGY_DB / 10))
+    : [];
+  const segs = [];
+  let pos = 0;
+  for (const r of picked) {
+    if (r.start > pos) segs.push({ copied: false, srcStart: pos, srcEnd: r.start });
+    segs.push({ copied: true, srcStart: r.start, srcEnd: r.end });
+    pos = r.end;
+  }
+  if (pos < N) segs.push({ copied: false, srcStart: pos, srcEnd: N });
+  if (!segs.length) segs.push({ copied: false, srcStart: 0, srcEnd: N });
+
+  const copiedLen = segs.reduce((s, g) => s + (g.copied ? g.srcEnd - g.srcStart : 0), 0);
+  const voicedSrc = N - copiedLen, voicedOut = length - copiedLen;
+  const stretch = voicedSrc > 0 ? voicedOut / voicedSrc : 0;
+  if (!(voicedSrc > 0) || !(voicedOut > 0) || stretch < STRETCH_MIN || stretch > STRETCH_MAX) {
+    // 兜底：整段均匀伸缩（等价于 v3 行为），保证任何输入都有可用输出。
+    return { segs: [{ copied: false, srcStart: 0, srcEnd: N, outStart: 0, outEnd: length }], copied: false, stretch: length / N };
+  }
+  // 浊音段按统一伸缩分配长度，最后一段吸收取整误差，保证总长精确等于 length。
+  const voicedSegs = segs.filter((g) => !g.copied);
+  let used = 0;
+  voicedSegs.forEach((g, i) => {
+    const srcLen = g.srcEnd - g.srcStart;
+    g.outLen = i === voicedSegs.length - 1 ? voicedOut - used : Math.round(srcLen * stretch);
+    used += g.outLen;
+  });
+  let out = 0;
+  for (const g of segs) {
+    g.outStart = out;
+    g.outLen = g.copied ? g.srcEnd - g.srcStart : g.outLen;
+    out += g.outLen;
+    g.outEnd = out;
+  }
+  return { segs, copied: true, stretch };
+}
+
+/** 输出样本 → 源样本；落在拷贝段内时钳到相邻浊音边界（那里才需要重合成参数）。 */
+function voicedMapper(segs, length, N) {
+  return (n) => {
+    const c = Math.max(0, Math.min(length - 1, n));
+    for (const g of segs) {
+      if (c < g.outEnd) {
+        if (g.copied) return c < (g.outStart + g.outEnd) / 2 ? g.srcStart : g.srcEnd;
+        const f = (c - g.outStart) / Math.max(1, g.outEnd - g.outStart);
+        return Math.max(0, Math.min(N - 1, g.srcStart + f * (g.srcEnd - g.srcStart)));
+      }
+    }
+    const last = segs[segs.length - 1];
+    return last.srcEnd;
+  };
+}
+
+/**
+ * 中值滤波求噪声底（功率）：窗长取一个谐波间距，并剔除谐波主瓣（±2 bin）覆盖的频点，
+ * 否则强基频的裙边会把噪声底抬高，在谐波之间凭空填出一层宽带能量。
+ */
+function medianFloor(mag, width, harmonicMask) {
+  const n = mag.length, out = new Float64Array(n), buf = new Float64Array(2 * width + 1);
+  const half = width >> 1;
+  for (let k = 0; k < n; k += 1) {
+    const a = Math.max(0, k - half), b = Math.min(n - 1, k + half);
+    let m = 0, mAll = 0;
+    for (let j = a; j <= b; j += 1) {
+      buf[mAll++] = mag[j] * mag[j];
+      if (!harmonicMask || !harmonicMask[j]) buf[m++] = mag[j] * mag[j];
+    }
+    if (m < 3) { m = mAll; }
+    const view = buf.subarray(0, m);
+    view.sort();
+    out[k] = m % 2 ? view[m >> 1] : 0.5 * (view[(m >> 1) - 1] + view[m >> 1]);
+  }
+  return out;
+}
+
 /**
  * @param {object} unit 含 samples / f0Frames / voicedMask / transientMask
  * @param {number} targetHz 目标基频
  * @param {number} targetDurSec 目标时值
  * @param {number} sampleRate 采样率
- * @param {object} opts { cepOrder, vibratoCents, noiseGain }
+ * @param {object} opts { cepOrder, vibratoCents, envMethod, copyConsonant, aperiodic }
+ * @returns {{ok:true,signal:Float32Array,timeMap:Array,plan:object}|{ok:false,code:string,message:string}}
  */
 export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
   const x = unit?.samples, mask = unit?.voicedMask, f0Frames = unit?.f0Frames, transient = unit?.transientMask;
@@ -53,41 +186,106 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
 
   const cepOrder = opts.cepOrder ?? 26;
   const vibDepthCents = opts.vibratoCents ?? 0;
+  const allowCopy = opts.copyConsonant !== false;
+  const aperiodic = opts.aperiodic !== false;
   const length = Math.round(targetDurSec * sampleRate);
   const frames = Math.ceil(length / HOP) + 2;
   const binHz = sampleRate / FRAME;
-  const maxH = Math.min(96, Math.floor(Math.min(5000, sampleRate / 2) / targetHz));
+  const maxH = Math.min(160, Math.floor(Math.min(8000, sampleRate / 2) / targetHz));
   const hann = Float64Array.from({ length: FRAME }, (_, i) => 0.5 - 0.5 * Math.cos(TWO_PI * i / (FRAME - 1)));
 
-  // 逐输出帧：帧中心对齐到源帧中心（旧版少了 FRAME/2 偏移）。
+  // 时间轴：清音段 1:1 拷贝，浊音段统一伸缩。
+  const runs = classifyRuns(x, mask, sampleRate);
+  const plan = planTimeline(x, runs, length, sampleRate, allowCopy);
+  const segs = plan.segs;
+  const mapSrc = voicedMapper(segs, length, x.length);
+
+  // 逐输出帧：帧中心对齐到源帧中心；谐波幅度与噪声形状都来自同一源帧。
+  // 周期占比 p 由谱结构实测（谐波峰超出中值噪声底 6dB 以上才计入），不再依赖清浊掩码——
+  // 掩码在音高滑音、能量凹陷处会误判为清音，把本该是谐波的能量渲染成包络整形的宽带噪声。
+  const nSrc = Math.floor(x.length / HOP);
+  const f0Guess = new Float32Array(nSrc);
+  for (let i = 0; i < nSrc; i += 1) {
+    const f = f0Frames && f0Frames[i] >= 70 && f0Frames[i] <= 1200 ? f0Frames[i] : 0;
+    f0Guess[i] = f;
+  }
+  {
+    // 没有有效 f0 的帧用最近的邻帧 f0 兜底（全无则用目标音高），只用于分析，不影响输出音高。
+    let last = 0;
+    for (let i = 0; i < nSrc; i += 1) { if (f0Guess[i] > 0) last = f0Guess[i]; else f0Guess[i] = last; }
+    let next = 0;
+    for (let i = nSrc - 1; i >= 0; i -= 1) { if (f0Guess[i] > 0) next = f0Guess[i]; else f0Guess[i] = next; }
+    for (let i = 0; i < nSrc; i += 1) if (!(f0Guess[i] > 0)) f0Guess[i] = targetHz;
+  }
   const amps = new Array(frames);
   const voicedW = new Float32Array(frames);
   const transW = new Uint8Array(frames);
   const srcRms = new Float32Array(frames);
-  const envOf = new Array(frames);
+  const noiseOf = new Array(frames);
+  const periodic = new Float32Array(frames);
   for (let t = 0; t < frames; t += 1) {
     const outCenter = t * HOP + HOP / 2;
-    const srcCenter = outCenter / stretch;
+    const srcCenter = mapSrc(outCenter);
     const srcStart = Math.round(srcCenter - FRAME / 2);
-    const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), Math.floor(x.length / HOP) - 1));
+    const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), nSrc - 1));
     const mag = frameMag(x, srcStart);
-    const env = cepstralEnvelope(mag, cepOrder);
-    const srcF0 = f0Frames && f0Frames[si] >= 70 && f0Frames[si] <= 1200 ? f0Frames[si] : targetHz;
+    const env = (opts.envMethod === 'plain') ? cepstralEnvelope(mag, cepOrder) : trueEnvelope(mag, cepOrder, 3);
+    const srcF0 = f0Guess[si];
     const a = new Float32Array(maxH + 1);
-    for (let h = 1; h <= maxH; h += 1) {
-      const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
-      const srcK = Math.min(mag.length - 1, Math.round((h * srcF0) / binHz));
-      const srcEnv = env[Math.min(env.length - 1, srcK)] + 1e-9;
-      const fine = Math.min(20, Math.max(0.05, mag[srcK] / srcEnv));
-      a[h] = env[outK] * fine;
+    let noiseShape = env, p = 1;
+    if (aperiodic) {
+      // 谐波/噪声分解：窗长取一个谐波间距，剔除谐波主瓣后取中值作为噪声底。
+      const width = Math.max(7, Math.min(64, Math.round(srcF0 / binHz)));
+      const srcMaxH = Math.min(mag.length - 2, Math.floor(Math.min(8000, sampleRate / 2) / srcF0));
+      const harmonicMask = new Uint8Array(mag.length);
+      for (let h = 1; h <= srcMaxH; h += 1) {
+        const k0 = Math.round((h * srcF0) / binHz);
+        for (let j = Math.max(0, k0 - 2); j <= Math.min(mag.length - 1, k0 + 2); j += 1) harmonicMask[j] = 1;
+      }
+      const floor = medianFloor(mag, width, harmonicMask);
+      const peakAt = (k0) => {
+        let pk = 0;
+        for (let j = Math.max(1, k0 - 1); j <= Math.min(mag.length - 1, k0 + 1); j += 1) pk = Math.max(pk, mag[j] * mag[j]);
+        return pk;
+      };
+      let eHarm = 0, eNoise = 0;
+      for (let k = 1; k < mag.length; k += 1) eNoise += floor[k];
+      for (let h = 1; h <= srcMaxH; h += 1) {
+        const k0 = Math.min(mag.length - 2, Math.max(1, Math.round((h * srcF0) / binHz)));
+        // 6dB 门限：纯噪声的峰只比中值高 3dB 左右，不会被误判成谐波。
+        const excess = peakAt(k0) - 4 * floor[k0];
+        if (excess > 0) eHarm += excess;
+      }
+      p = eHarm + eNoise > 0 ? eHarm / (eHarm + eNoise) : 0;
+      noiseShape = new Float64Array(mag.length);
+      for (let k = 0; k < mag.length; k += 1) noiseShape[k] = Math.sqrt(floor[k]);
+      for (let h = 1; h <= maxH; h += 1) {
+        const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
+        const k0 = Math.min(mag.length - 2, Math.max(1, Math.round((h * srcF0) / binHz)));
+        const peak = Math.sqrt(Math.max(0, peakAt(k0) - floor[k0]));
+        const srcEnv = env[Math.min(env.length - 1, k0)] + 1e-9;
+        // fine 是"谐波峰 / 真包络"之比；真包络在窄谐波峰处会低于峰本身，所以上限放宽到 40dB。
+        const fine = Math.min(200, Math.max(0.001, peak / srcEnv));
+        a[h] = env[outK] * fine;
+      }
+    } else {
+      for (let h = 1; h <= maxH; h += 1) {
+        const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
+        const srcK = Math.min(mag.length - 1, Math.round((h * srcF0) / binHz));
+        const srcEnv = env[Math.min(env.length - 1, srcK)] + 1e-9;
+        const fine = Math.min(200, Math.max(0.001, mag[srcK] / srcEnv));
+        a[h] = env[outK] * fine;
+      }
+      p = 1;
     }
     let e = 0;
     for (let i = 0; i < FRAME; i += 1) { const v = x[srcStart + i] || 0; e += v * v; }
     srcRms[t] = Math.sqrt(e / FRAME);
     voicedW[t] = mask ? (mask[si] === 1 ? 1 : 0) : 1;
     transW[t] = transient ? (transient[si] === 1 ? 1 : 0) : 0;
+    periodic[t] = p;
     amps[t] = a;
-    envOf[t] = env;
+    noiseOf[t] = noiseShape;
   }
 
   // 平滑只在"连续三帧都是稳定浊音且无瞬态"时生效。
@@ -101,8 +299,9 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     }
   }
 
-  // 清浊权重：3 帧滑动（原来的 7 帧会把过渡糊掉）。
-  const smoothW = new Float32Array(frames);
+  // 周期占比逐帧实测后直接作为功率分配权重（帧间 75% 重叠，本身已足够平滑）；
+  // 清浊掩码只用于"是否允许 3 点谐波平滑"的判断，不再参与电平分配。
+  const smoothW = new Float32Array(frames), smoothP = new Float32Array(frames);
   for (let t = 0; t < frames; t += 1) {
     let s = 0, n = 0;
     for (let d = -1; d <= 1; d += 1) {
@@ -110,11 +309,11 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
       if (i >= 0 && i < frames) { s += voicedW[i]; n += 1; }
     }
     smoothW[t] = s / n;
+    smoothP[t] = Math.min(1, Math.max(0, periodic[t]));
   }
 
   // 支路 1：谐波（逐样本连续相位）
   const H = new Float32Array(length);
-  const step = (TWO_PI * targetHz) / sampleRate;
   for (let n = 0; n < length; n += 1) {
     const ft = n / HOP;
     const t0 = Math.min(frames - 1, Math.floor(ft));
@@ -131,7 +330,7 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     H[n] = s;
   }
 
-  // 支路 2：噪声（按源谱塑形，逐帧 IFFT + 重叠相加）
+  // 支路 2：噪声（浊音帧按噪声底塑形、清音帧按真包络塑形，逐帧 IFFT + 重叠相加）
   const N = new Float32Array(length);
   const norm = new Float32Array(length);
   let seed = 987654321;
@@ -140,9 +339,9 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const pos = t * HOP;
     if (pos >= length) break;
     const re = new Float64Array(FRAME), im = new Float64Array(FRAME);
-    const env = envOf[t];
+    const shape = noiseOf[t];
     for (let k = 1; k < FRAME / 2; k += 1) {
-      const mag = env[Math.min(env.length - 1, k)];
+      const mag = shape[Math.min(shape.length - 1, k)];
       const ph = rand() * TWO_PI;
       re[k] = mag * Math.cos(ph); im[k] = mag * Math.sin(ph);
       re[FRAME - k] = re[k]; im[FRAME - k] = -im[k];
@@ -157,7 +356,7 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   }
   for (let i = 0; i < length; i += 1) N[i] = norm[i] > 1e-6 ? N[i] / norm[i] : 0;
 
-  // 支路电平标定：按源帧 RMS 分配给浊音/清音，先算每帧两路实际 RMS，再逐样本插值增益。
+  // 支路电平标定：目标为源帧 RMS，按周期占比做功率分配（两路功率之和恒等于目标功率）。
   const frameRms = (buf, t) => {
     const a = Math.max(0, t * HOP), b = Math.min(length, a + HOP);
     if (b <= a) return 0;
@@ -168,10 +367,10 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   const gainV = new Float32Array(frames), gainN = new Float32Array(frames);
   for (let t = 0; t < frames; t += 1) {
     const target = srcRms[t];
-    const w = smoothW[t];
+    const p = smoothP[t];
     const rv = frameRms(H, t), rn = frameRms(N, t);
-    gainV[t] = rv > 1e-6 ? (w * target) / rv : 0;
-    gainN[t] = rn > 1e-6 ? ((1 - w) * target) / rn : 0;
+    gainV[t] = rv > 1e-6 ? (Math.sqrt(p) * target) / rv : 0;
+    gainN[t] = rn > 1e-6 ? (Math.sqrt(1 - p) * target) / rn : 0;
   }
   const y = new Float32Array(length);
   for (let n = 0; n < length; n += 1) {
@@ -183,17 +382,47 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     y[n] = gv * H[n] + gn * N[n];
   }
 
-  // 全局电平校准到源 RMS，避免档位漂移
-  let srcE = 0, outE = 0;
-  const n = Math.min(x.length, y.length);
-  for (let i = 0; i < n; i += 1) { srcE += x[i] * x[i]; outE += y[i] * y[i]; }
-  if (outE > 1e-12) {
-    const g = Math.sqrt(srcE / outE);
-    for (let i = 0; i < length; i += 1) y[i] *= g;
+  // 清音段：1:1 原样拷贝，接缝两侧各 4ms 线性交叉淡化。
+  const fade = Math.max(1, Math.round(SEAM_FADE_SEC * sampleRate));
+  let copiedSamples = 0;
+  if (plan.copied) {
+    for (const g of segs) {
+      if (!g.copied) continue;
+      const a = g.outStart, b = g.outEnd;
+      for (let n = Math.max(0, a - fade); n < Math.min(length, b + fade); n += 1) {
+        const srcPos = g.srcStart + (n - a);
+        if (srcPos < 0 || srcPos >= x.length) continue;
+        const w = n < a ? (n - (a - fade)) / fade : n >= b ? 1 - (n - b + 1) / fade : 1;
+        if (w <= 0) continue;
+        y[n] = w * x[srcPos] + (1 - w) * y[n];
+        if (w === 1) copiedSamples += 1;
+      }
+    }
   }
+
+  // 全局电平标定只比较浊音段（拷贝段不参与），避免压缩后的能量差抬高辅音。
+  {
+    let srcE = 0, srcN = 0, outE = 0, outN = 0;
+    for (const g of segs) {
+      if (g.copied) continue;
+      srcE += meanPow(x, g.srcStart, g.srcEnd) * (g.srcEnd - g.srcStart);
+      srcN += g.srcEnd - g.srcStart;
+      outE += meanPow(y, g.outStart, g.outEnd) * (g.outEnd - g.outStart);
+      outN += g.outEnd - g.outStart;
+    }
+    if (outN > 0 && srcN > 0 && outE > 1e-12) {
+      const g = Math.sqrt((srcE / srcN) / (outE / outN));
+      for (let i = 0; i < length; i += 1) y[i] *= g;
+    }
+  }
+
   const fadeIn = Math.max(1, Math.round(0.005 * sampleRate));
   const fadeOut = Math.max(1, Math.round(0.015 * sampleRate));
   for (let i = 0; i < fadeIn && i < length; i += 1) y[i] *= i / fadeIn;
   for (let i = 0; i < fadeOut && i < length; i += 1) y[length - 1 - i] *= i / fadeOut;
-  return { ok: true, signal: y };
+  return {
+    ok: true, signal: y,
+    timeMap: segs.map((g) => ({ outStart: g.outStart, outEnd: g.outEnd, srcStart: g.srcStart, srcEnd: g.srcEnd, copied: !!g.copied })),
+    plan: { copied: plan.copied, stretch: plan.stretch, copiedSamples, runs: runs.length },
+  };
 }

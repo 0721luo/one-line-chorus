@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-09T11:14:09.088Z",
+  "sampleRate": 22050,
+  "siteProbe": [
+    {
+      "site": "哔哩哔哩",
+      "ok": true,
+      "note": "yt-dlp 可直接下载音频"
+    },
+    {
+      "site": "喜马拉雅",
+      "ok": false,
+      "note": "移动端 API 返回 ret=929（需登录），yt-dlp album 提取器 KeyError"
+    },
+    {
+      "site": "网易云音乐",
+      "ok": false,
+      "note": "weapi 需加密参数，直连 API 返回 400"
+    },
+    {
+      "site": "蜻蜓FM",
+      "ok": false,
+      "note": "页面为 JS 渲染，HTML 内无音频直链"
+    },
+    {
+      "site": "维基共享资源",
+      "ok": false,
+      "note": "upload.wikimedia.org 持续 429（bot-traffic 限流）"
+    }
+  ],
+  "sources": [
+    {
+      "id": "clean-interview",
+      "bvid": "BV1tsCFzMEqc",
+      "kind": "clean",
+      "label": "演播室访谈（干净人声）",
+      "clip": [
+        112,
+        124
+      ],
+      "file": "samples\\web2\\clean-interview.wav",
+      "sizeKb": 517
+    },
+    {
+      "id": "clean-interview2",
+      "bvid": "BV1XtChziEJY",
+      "kind": "clean",
+      "label": "演播室访谈 2（干净人声）",
+      "clip": [
+        1050,
+        1062
+      ],
+      "file": "samples\\web2\\clean-interview2.wav",
+      "sizeKb": 517
+    },
+    {
+      "id": "street-noisy",
+      "bvid": "BV13FCvzGEHW",
+      "kind": "noisy",
+      "label": "街头采访（环境噪声）",
+      "clip": [
+        0,
+        12
+      ],
+      "file": "samples\\web2\\street-noisy.wav",
+      "sizeKb": 517
+    },
+    {
+      "id": "street-loud",
+      "bvid": "BV1Q8CbztEiR",
+      "kind": "noisy",
+      "label": "街头采访 2（高电平、含配乐）",
+      "clip": [
+        0,
+        12
+      ],
+      "file": "samples\\web2\\street-loud.wav",
+      "sizeKb": 517
+    },
+    {
+      "id": "song-accomp",
+      "bvid": "BV1RGkDzsEt7",
+      "kind": "music",
+      "label": "演唱片段（含伴奏）",
+      "clip": [
+        48,
+        54
+      ],
+      "file": "samples\\web2\\song-accomp.wav",
+      "sizeKb": 258
+    }
+  ]
+}

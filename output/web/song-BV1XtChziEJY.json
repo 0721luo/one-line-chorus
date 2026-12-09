@@ -41,7 +41,7 @@
     {
       "noteIndex": 5,
       "target": 293.7,
-      "errCents": 0.4
+      "errCents": 0.3
     },
     {
       "noteIndex": 6,
@@ -55,5 +55,5 @@
     }
   ],
   "medErr": 0.2,
-  "maxErr": 0.4
+  "maxErr": 0.3
 }

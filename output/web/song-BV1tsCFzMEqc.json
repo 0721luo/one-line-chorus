@@ -16,32 +16,32 @@
     {
       "noteIndex": 0,
       "target": 261.6,
-      "errCents": 0.2
+      "errCents": 0.3
     },
     {
       "noteIndex": 1,
       "target": 220,
-      "errCents": 0.3
+      "errCents": 0.4
     },
     {
       "noteIndex": 2,
       "target": 196,
-      "errCents": 0.3
+      "errCents": 0.2
     },
     {
       "noteIndex": 3,
       "target": 164.8,
-      "errCents": 0.4
+      "errCents": 0.3
     },
     {
       "noteIndex": 4,
       "target": 164.8,
-      "errCents": 0.4
+      "errCents": 0.3
     },
     {
       "noteIndex": 5,
       "target": 220,
-      "errCents": 0.2
+      "errCents": 0.3
     },
     {
       "noteIndex": 6,
@@ -51,7 +51,7 @@
     {
       "noteIndex": 7,
       "target": 164.8,
-      "errCents": 0
+      "errCents": -0.1
     }
   ],
   "medErr": 0.3,
