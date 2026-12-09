@@ -1,219 +1,247 @@
 {
-  "generatedAt": "2026-12-09T11:22:54.713Z",
+  "generatedAt": "2026-12-09T11:34:16.953Z",
   "onset": [
     {
       "note": 0,
-      "aligned": -0.46,
-      "legacy": 14.16,
-      "legacyFloor": 14.62
+      "cEndMs": 0,
+      "vEndMs": 440,
+      "cDelta": "无清音起音",
+      "vDelta": 0.07,
+      "vOut": -10.71,
+      "vSrc": -10.78,
+      "levelDelta": "不可测"
     },
     {
       "note": 1,
-      "aligned": -0.99,
-      "legacy": 2.47,
-      "legacyFloor": 3.46
+      "cEndMs": 0,
+      "vEndMs": 440,
+      "cDelta": "无清音起音",
+      "vDelta": 0.68,
+      "vOut": -16.42,
+      "vSrc": -17.11,
+      "levelDelta": "不可测"
     },
     {
       "note": 2,
-      "aligned": -0.95,
-      "legacy": 2.69,
-      "legacyFloor": 3.65
+      "cEndMs": 35,
+      "vEndMs": 440,
+      "cDelta": "不可测",
+      "vDelta": -1.02,
+      "vOut": -20.54,
+      "vSrc": -19.52,
+      "levelDelta": "不可测"
     },
     {
       "note": 3,
-      "aligned": -4.97,
-      "legacy": 7.03,
-      "legacyFloor": 12.01
+      "cEndMs": 0,
+      "vEndMs": 325,
+      "cDelta": "无清音起音",
+      "vDelta": 1.58,
+      "vOut": -12.17,
+      "vSrc": -13.75,
+      "levelDelta": "不可测"
     },
     {
       "note": 4,
-      "aligned": 4.29,
-      "legacy": 7.25,
-      "legacyFloor": 2.96
+      "cEndMs": 232,
+      "vEndMs": 391,
+      "cDelta": -0.07,
+      "cOut": -14.82,
+      "cSrc": -14.75,
+      "vDelta": -3.27,
+      "vOut": -23.54,
+      "vSrc": -20.27,
+      "levelDelta": 3.05,
+      "levelOut": -13.74,
+      "levelSrc": -16.79
     },
     {
       "note": 5,
-      "aligned": 4.19,
-      "legacy": -9.35,
-      "legacyFloor": 13.54
+      "cEndMs": 35,
+      "vEndMs": 440,
+      "cDelta": "不可测",
+      "vDelta": 1.25,
+      "vOut": -10.99,
+      "vSrc": -12.24,
+      "levelDelta": "不可测"
     },
     {
       "note": 6,
-      "aligned": -3.32,
-      "legacy": -0.56,
-      "legacyFloor": 2.76
+      "cEndMs": 0,
+      "vEndMs": 440,
+      "cDelta": "无清音起音",
+      "vDelta": -0.66,
+      "vOut": -12.34,
+      "vSrc": -11.67,
+      "levelDelta": "不可测"
     },
     {
       "note": 7,
-      "aligned": -0.77,
-      "legacy": -2.08,
-      "legacyFloor": 1.31
+      "cEndMs": 0,
+      "vEndMs": 440,
+      "cDelta": "无清音起音",
+      "vDelta": 4.81,
+      "vOut": -12.87,
+      "vSrc": -17.68,
+      "levelDelta": "不可测"
     }
   ],
   "valley": [
     {
-      "bus": "纯人声",
-      "k": 0,
-      "depthDb": 216.4,
-      "durMs": 140
+      "label": "0→1",
+      "kind": "正常间隔",
+      "gapMs": 160,
+      "deepestDb": 218.4,
+      "runMs": 156
     },
     {
-      "bus": "纯人声",
-      "k": 1,
-      "depthDb": 200.4,
-      "durMs": 130
+      "label": "1→2",
+      "kind": "正常间隔",
+      "gapMs": 160,
+      "deepestDb": 211.8,
+      "runMs": 156
     },
     {
-      "bus": "纯人声",
-      "k": 2,
-      "depthDb": 218.2,
-      "durMs": 140
+      "label": "2→3",
+      "kind": "正常间隔",
+      "gapMs": 160,
+      "deepestDb": 212.2,
+      "runMs": 151
     },
     {
-      "bus": "纯人声",
-      "k": 3,
-      "depthDb": 198.8,
-      "durMs": 130
+      "label": "3→4",
+      "kind": "正常间隔",
+      "gapMs": 160,
+      "deepestDb": 201,
+      "runMs": 150
     },
     {
-      "bus": "纯人声",
-      "k": 4,
-      "depthDb": 215,
-      "durMs": 130
+      "label": "4→5",
+      "kind": "正常间隔",
+      "gapMs": 160,
+      "deepestDb": 222.5,
+      "runMs": 156
     },
     {
-      "bus": "纯人声",
-      "k": 5,
-      "depthDb": 216.9,
-      "durMs": 130
+      "label": "5→6",
+      "kind": "正常间隔",
+      "gapMs": 160,
+      "deepestDb": 220.2,
+      "runMs": 152
     },
     {
-      "bus": "纯人声",
-      "k": 6,
-      "depthDb": 212.8,
-      "durMs": 130
+      "label": "6→7",
+      "kind": "正常间隔",
+      "gapMs": 160,
+      "deepestDb": 212.8,
+      "runMs": 151
     },
     {
-      "bus": "成品干声(含伴奏)",
-      "k": 0,
-      "depthDb": 221.8,
-      "durMs": 140
-    },
-    {
-      "bus": "成品干声(含伴奏)",
-      "k": 1,
-      "depthDb": 205.8,
-      "durMs": 130
-    },
-    {
-      "bus": "成品干声(含伴奏)",
-      "k": 2,
-      "depthDb": 223.5,
-      "durMs": 140
-    },
-    {
-      "bus": "成品干声(含伴奏)",
-      "k": 3,
-      "depthDb": 204.2,
-      "durMs": 130
-    },
-    {
-      "bus": "成品干声(含伴奏)",
-      "k": 4,
-      "depthDb": 220.5,
-      "durMs": 130
-    },
-    {
-      "bus": "成品干声(含伴奏)",
-      "k": 5,
-      "depthDb": 223,
-      "durMs": 120
-    },
-    {
-      "bus": "成品干声(含伴奏)",
-      "k": 6,
-      "depthDb": 11.8,
-      "durMs": 5
+      "label": "句尾",
+      "kind": "句尾",
+      "gapMs": 160,
+      "deepestDb": 222.7,
+      "runMs": 156
     }
   ],
-  "burst": [
+  "burst": {
+    "withBurst": 7,
+    "miss": 0,
+    "falseAlarm": 0,
+    "worstErrMs": 1.4
+  },
+  "pitch": [
     {
       "note": 0,
-      "markSec": 0.1638,
-      "outSec": 0.1103,
-      "errMs": 53.5,
-      "srcFlux": 0.534,
-      "outFlux": 0.368
+      "medianCents": 0.7,
+      "p95Cents": 38.6,
+      "voicedCoverage": 1,
+      "octaveRate": 0,
+      "copiedP95Cents": 132
     },
     {
       "note": 1,
-      "markSec": 0.0802,
-      "outSec": 0.0493,
-      "errMs": 30.8,
-      "srcFlux": 0.613,
-      "outFlux": 0.452
+      "medianCents": 0.1,
+      "p95Cents": 1201.6,
+      "voicedCoverage": 0.97,
+      "octaveRate": 0.063,
+      "copiedP95Cents": 41.7
     },
     {
       "note": 2,
-      "markSec": 0.0195,
-      "outSec": 0.0087,
-      "errMs": 10.8,
-      "srcFlux": 0.56,
-      "outFlux": 0.404
+      "medianCents": 0.9,
+      "p95Cents": 1203.4,
+      "voicedCoverage": 1,
+      "octaveRate": 0.25,
+      "copiedP95Cents": 2
     },
     {
       "note": 3,
-      "markSec": 0.0787,
-      "outSec": 0.0203,
-      "errMs": 58.4,
-      "srcFlux": 0.49,
-      "outFlux": 0.36
+      "medianCents": 0.8,
+      "p95Cents": 15.3,
+      "voicedCoverage": 0.857,
+      "octaveRate": 0,
+      "copiedP95Cents": 36.7
     },
     {
       "note": 4,
-      "markSec": 0.1561,
-      "outSec": 0.1277,
-      "errMs": 28.4,
-      "srcFlux": 0.709,
-      "outFlux": 0.697
+      "medianCents": 0.6,
+      "p95Cents": 10.8,
+      "voicedCoverage": 0.813,
+      "octaveRate": 0,
+      "copiedP95Cents": 25.8
     },
     {
       "note": 5,
-      "markSec": 0.0147,
-      "outSec": 0.0087,
-      "errMs": 6,
-      "srcFlux": 0.555,
-      "outFlux": 0.348
+      "medianCents": 0.4,
+      "p95Cents": 2,
+      "voicedCoverage": 0.973,
+      "octaveRate": 0,
+      "copiedP95Cents": null
     },
     {
       "note": 6,
-      "markSec": 0.1296,
-      "outSec": 0.119,
-      "errMs": 10.6,
-      "srcFlux": 0.587,
-      "outFlux": 0.358
+      "medianCents": 0.4,
+      "p95Cents": 6.3,
+      "voicedCoverage": 0.944,
+      "octaveRate": 0,
+      "copiedP95Cents": null
     },
     {
       "note": 7,
-      "markSec": 0.0978,
-      "outSec": 0.061,
-      "errMs": 36.9,
-      "srcFlux": 0.193,
-      "outFlux": 0.22
+      "medianCents": 0.6,
+      "p95Cents": 7.5,
+      "voicedCoverage": 0.972,
+      "octaveRate": 0.029,
+      "copiedP95Cents": 9.5
     }
   ],
-  "onsetMedian": 3.32,
-  "onsetMax": 4.97,
-  "onsetLegacyMedian": 7.03,
-  "onsetLegacyMax": 14.16,
-  "valleyWorstDb": 198.8,
-  "valleyWorstDurMs": 130,
-  "valleyMixWorstDb": 11.8,
-  "burstWorstMs": 58.4,
-  "pitchMaxCents": 0.7,
+  "onsetConsonant": {
+    "n": 1,
+    "median": 0.07,
+    "max": 0.07
+  },
+  "onsetVowel": {
+    "n": 8,
+    "median": 1.25,
+    "max": 4.81
+  },
+  "consonantLevel": {
+    "n": 1,
+    "median": 3.05,
+    "max": 3.05
+  },
+  "valleyWorstRunMs": 150,
+  "pitchWorstP95": 1203.4,
+  "pitchWorstCoverage": 0.813,
+  "pitchWorstOctave": 0.25,
+  "hnrVowelMin": 18.13,
+  "hnrVowelSrcMedian": 19.46,
+  "hnrVowelDropMedian": 3.74,
+  "hnrConsonantMedian": -6.53,
   "failures": [
-    "Y3 对齐中位 3.32dB > 3",
-    "Y6 爆破定位最大误差 58.4ms > 10ms"
+    "Y1 逐帧 P95 1203.4 音分 > 10",
+    "Y1 八度错率 0.25 > 0"
   ],
   "pass": false
 }

@@ -5,3 +5,9 @@ samples/web/*-22k.wav
 samples/test/
 *.log
 *.bak
+
+samples/web2/BV*.wav
+samples/web2/*-22k.wav
+samples/web2/commons_*
+tmp/
+tmp-*.mjs

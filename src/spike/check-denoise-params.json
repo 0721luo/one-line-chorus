@@ -1,9 +1,7 @@
 [
   {},
-  { "gainFloorDb": -10 },
-  { "gainFloorDb": -12, "gainSmoothFrames": 2, "gainSmoothBins": 2 },
-  { "gainFloorDb": -12, "ddTauSec": 0.03 },
-  { "gainFloorDb": -10, "gainSmoothFrames": 2, "gainSmoothBins": 2 },
-  { "gainFloorDb": -12, "sppDelta": 2 },
-  { "gainFloorDb": -12, "gainSmoothBins": 2 }
+  { "bypassHiDb": -15 },
+  { "bypassHiDb": -12 },
+  { "bypassHiDb": -15, "biasQ": 2.0 },
+  { "bypassHiDb": -12, "biasQ": 2.0 }
 ]

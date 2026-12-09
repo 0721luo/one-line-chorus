@@ -102,6 +102,54 @@ export function gainMmseStsa(xi, gamma) {
 export function gainWiener(xi) {
   return xi / (1 + xi);
 }
+
+/**
+ * 直通（bypass）判定：干净输入不该被误伤。
+ * 用全局"噪声/语音"功率比 nsrDb 决定处理强度 β：
+ *   β = clamp((nsrDb − bypassLoDb) / (bypassHiDb − bypassLoDb), 0, 1)
+ *   nsrDb ≤ bypassLoDb（很干净）→ β=0 → 增益全 1（直通）；
+ *   nsrDb ≥ bypassHiDb（有噪声）→ β=1 → 全量处理；中间线性过渡。
+ * 最终增益 G' = 1 − β·(1 − G)。
+ */
+export function bypassFactor(P, lam0, T, K, o) {
+  let lamTotal = 0;
+  for (let k = 0; k < K; k += 1) lamTotal += lam0[k];
+  const E = new Float64Array(T);
+  for (let t = 0; t < T; t += 1) {
+    let s = 0;
+    const off = t * K;
+    for (let k = 0; k < K; k += 1) s += P[off + k];
+    E[t] = s;
+  }
+  const sorted = Array.from(E).sort((a, b) => b - a);
+  const take = Math.max(1, Math.floor(T * 0.6));
+  let speech = 0;
+  for (let i = 0; i < take; i += 1) speech += sorted[i];
+  speech /= take;
+  const nsrDb = 10 * Math.log10(Math.max(1e-30, lamTotal) / Math.max(1e-30, speech));
+  const span = o.bypassHiDb - o.bypassLoDb;
+  const beta = span > 0 ? Math.min(1, Math.max(0, (nsrDb - o.bypassLoDb) / span)) : (nsrDb >= o.bypassHiDb ? 1 : 0);
+  return { beta, nsrDb };
+}
+
+/**
+ * 逐帧语音存在概率（0..1）：帧功率相对噪声底的超出量，映射到 [presenceLoDb, presenceHiDb]。
+ * 供下游"低置信度时减弱处理"（例如 y = presence·denoised + (1−presence)·original）。
+ */
+export function framePresence(P, lam0, T, K, o) {
+  let lamTotal = 0;
+  for (let k = 0; k < K; k += 1) lamTotal += lam0[k];
+  const out = new Float32Array(T);
+  const span = o.presenceHiDb - o.presenceLoDb;
+  for (let t = 0; t < T; t += 1) {
+    let s = 0;
+    const off = t * K;
+    for (let k = 0; k < K; k += 1) s += P[off + k];
+    const d = 10 * Math.log10(Math.max(1e-30, s) / Math.max(1e-30, lamTotal));
+    out[t] = span > 0 ? Math.min(1, Math.max(0, (d - o.presenceLoDb) / span)) : (d >= o.presenceHiDb ? 1 : 0);
+  }
+  return out;
+}
 /** Ephraim-Malah 对数谱幅度（LSA，1985）增益：G = ξ/(1+ξ)·exp(0.5·E1(ν))。 */
 export function gainLsa(xi, gamma) {
   const nu = (gamma * xi) / (1 + xi);
@@ -113,19 +161,26 @@ export function gainLsa(xi, gamma) {
 
 /** 默认参数（外置，方便调参与复现）。 */
 export const DENOISE_DEFAULTS = {
-  mode: 'mmse',        // 'mmse' | 'gate'
-  frame: 512,          // 23.2ms @22050
+  mode: 'full',        // 'full'（默认，完整处理）| 'analysis'（保守，只用于 f0 等参数估计）| 'gate'（旧版噪声门）
+  frame: 512,          // 23.2ms @22050（未显式指定时按采样率取 ~23ms 的 2 的幂）
   hop: 128,            // 5.8ms，75% 重叠
   estimator: 'stsa',   // 'stsa' | 'lsa' | 'wiener'
   // —— 噪声估计
   noiseQuantile: 0.1,  // 噪声帧 = 能量最低的 10% 分位附近
   noiseFrameFactor: 1.5, // 帧能量 ≤ 1.5×该分位 视为噪声帧
+  noiseQuantileMs: 0.05, // 最小统计交叉校验：每频点平滑功率的时间 5% 分位
+  biasQ: 2.5,          // 上述分位的偏差补偿（纯噪声标定：白噪 2.11、粉噪 2.92；取 2.5 让有停顿时仍以无偏的帧均值为主）
   alphaS: 0.7,         // SPP 判决用的功率谱时间平滑
   freqSmooth: 1,       // SPP 判决用的频率平滑半径（bin）
-  sppDelta: 2.5,       // 语音存在判决阈值 δ（倍）
+  sppDelta: 4,         // 语音存在判决阈值 δ（倍）
   alphaP: 0.2,         // 语音存在概率的平滑
   alphaD: 0.9,         // 噪声递归平均系数
   lamClampDb: 12,      // 噪声自适应范围（相对 λ0 的 ±dB）
+  // —— 直通判定（干净输入不误伤）
+  bypassLoDb: -35,     // 全局 噪声/语音 ≤ −35dB → 完全直通
+  bypassHiDb: -20,     // 全局 噪声/语音 ≥ −20dB → 全量处理
+  presenceLoDb: 3,     // 帧功率超噪声底 3dB → 语音存在概率 0
+  presenceHiDb: 12,    // 帧功率超噪声底 12dB → 语音存在概率 1
   // —— 增益
   ddTauSec: 0.04,      // 判决引导的时间常数
   xiMax: 100,          // 先验 SNR 上限（防单点噪声尖峰）
@@ -133,6 +188,9 @@ export const DENOISE_DEFAULTS = {
   gainSmoothFrames: 2, // 增益沿时间的平滑半径（帧）
   gainSmoothBins: 2,   // 增益沿频率的平滑半径（bin）
   gainSmoothMode: 'median', // 'median' | 'mean'
+  // —— analysis 模式的保守覆盖
+  analysisFloorDb: -4,     // analysis 副本的增益下限（只轻压噪声，保住谐波结构供 f0）
+  analysisDdTauSec: 0.08,  // analysis 副本的判决引导时间常数（更平滑）
   unityGain: false,    // 调试：强制增益全 1（identity 测试用）
 };
 
@@ -178,17 +236,20 @@ export function powerSpectrum(st, K) {
  * 噪声功率谱估计（离线）。
  *
  * 第一步（全局、无偏）：按帧能量挑出"噪声帧"（能量最低的 noiseQuantile 分位附近的帧），
- *   λ0[k] = 这些帧的功率谱均值。均值对噪声 PSD 是无偏的（不像分位数/最小值那样要补偿偏差）。
- * 第二步（自适应）：语音存在概率 p 门控的递归平均，跟踪噪声的非平稳变化：
+ *   λ_frames[k] = 这些帧的功率谱均值。均值对噪声 PSD 是无偏的（不像分位数/最小值那样要补偿偏差）。
+ * 第二步（交叉校验）：λ_q[k] = biasQ × 每频点平滑功率谱的时间低分位（noiseQuantileMs）。
+ *   这是最小统计法的分位变体：分位数的偏差几乎不随句长变化（最小值会），而且在
+ *   "整段几乎没有停顿"的输入上不会被语音抬高（帧能量法在这类输入上会把语音当噪声）。
+ *   取 λ0 = min(λ_frames, λ_q)：有停顿的输入两者一致；无停顿的输入由 λ_q 兜住。
+ * 第三步（自适应）：语音存在概率 p 门控的递归平均，跟踪噪声的非平稳变化：
  *   S[t][k] = αs·S[t−1][k] + (1−αs)·P[t][k]（再做 freqSmooth 半径的频率平滑）
  *   speech[t][k] = S[t][k] > δ·λ0[k]
  *   p[t][k] = αp·p[t−1][k] + (1−αp)·speech[t][k]
  *   λ[t][k] = clamp( αd·λ[t−1][k] + (1−αd)(1−p[t][k])·P[t][k],  λ0/ρ, λ0·ρ )
  *   （ρ = 10^(lamClampDb/20)，把自适应限制在 ±lamClampDb 内，避免语音把 λ 拖高后回不来）
  *
- * 早期版本用"平滑功率谱的滑动最小"（MCRA 最小统计）做主估计：平滑滞后 ~70ms，
+ * 历史：早期版本用"平滑功率谱的滑动最小"（MCRA 最小统计）做主估计——平滑滞后 ~70ms，
  * 暂停段里 S 衰减不到背景电平，干净语音的 λ 被抬高 45dB → 干净语音被毁（D1=3.6dB）。
- * 现在最小统计只作为 λ0 的兜底（噪声帧不足时）。
  */
 export function estimateNoise(P, T, K, sampleRate, hop, o) {
   // ---- 1) 帧能量与噪声帧集合
@@ -205,36 +266,55 @@ export function estimateNoise(P, T, K, sampleRate, hop, o) {
   const pick = [];
   for (const t of order) { if (E[t] <= thr) pick.push(t); if (pick.length >= Math.max(4, Math.ceil(T * 0.5))) break; }
   if (pick.length < 4) for (let i = 0; i < Math.min(4, T); i += 1) if (!pick.includes(order[i])) pick.push(order[i]);
-  const lam0 = new Float64Array(K);
+  const lamFrames = new Float64Array(K);
   for (const t of pick) {
     const off = t * K;
-    for (let k = 0; k < K; k += 1) lam0[k] += P[off + k];
+    for (let k = 0; k < K; k += 1) lamFrames[k] += P[off + k];
   }
-  for (let k = 0; k < K; k += 1) lam0[k] = Math.max(EPS, lam0[k] / pick.length);
+  for (let k = 0; k < K; k += 1) lamFrames[k] = Math.max(EPS, lamFrames[k] / pick.length);
 
-  // ---- 2) SPP 门控递归自适应
+  // ---- 2) 平滑功率谱（时间 αs + 频率 freqSmooth），全矩阵
+  const Sf = new Float64Array(T * K);
+  {
+    const S = new Float64Array(K);
+    const r = Math.max(0, o.freqSmooth | 0);
+    for (let t = 0; t < T; t += 1) {
+      const off = t * K;
+      for (let k = 0; k < K; k += 1) S[k] = t === 0 ? P[off + k] : o.alphaS * S[k] + (1 - o.alphaS) * P[off + k];
+      if (r === 0) { for (let k = 0; k < K; k += 1) Sf[off + k] = S[k]; }
+      else {
+        for (let k = 0; k < K; k += 1) {
+          let s = 0, c = 0;
+          for (let d = -r; d <= r; d += 1) { const kk = k + d; if (kk >= 0 && kk < K) { s += S[kk]; c += 1; } }
+          Sf[off + k] = s / c;
+        }
+      }
+    }
+  }
+  // 每频点的时间低分位（最小统计法的分位变体）
+  const lamQ = new Float64Array(K);
+  {
+    const col = new Float64Array(T);
+    const qi = Math.min(T - 1, Math.max(0, Math.floor(T * o.noiseQuantileMs)));
+    for (let k = 0; k < K; k += 1) {
+      for (let t = 0; t < T; t += 1) col[t] = Sf[t * K + k];
+      col.sort();
+      lamQ[k] = Math.max(EPS, o.biasQ * col[qi]);
+    }
+  }
+  const lam0 = new Float64Array(K);
+  for (let k = 0; k < K; k += 1) lam0[k] = Math.max(EPS, Math.min(lamFrames[k], lamQ[k]));
+
+  // ---- 3) SPP 门控递归自适应
   const lam = new Float64Array(T * K);
   const spp = new Float64Array(T * K);
-  const S = new Float64Array(K);
-  const Sf = new Float64Array(K);
   const lamPrev = Float64Array.from(lam0);
   const pPrev = new Float64Array(K);
   const rho = 10 ** (o.lamClampDb / 20);
-  const r = Math.max(0, o.freqSmooth | 0);
-  for (let k = 0; k < K; k += 1) S[k] = P[k];
   for (let t = 0; t < T; t += 1) {
     const off = t * K;
-    for (let k = 0; k < K; k += 1) S[k] = t === 0 ? P[off + k] : o.alphaS * S[k] + (1 - o.alphaS) * P[off + k];
-    if (r === 0) Sf.set(S);
-    else {
-      for (let k = 0; k < K; k += 1) {
-        let s = 0, c = 0;
-        for (let d = -r; d <= r; d += 1) { const kk = k + d; if (kk >= 0 && kk < K) { s += S[kk]; c += 1; } }
-        Sf[k] = s / c;
-      }
-    }
     for (let k = 0; k < K; k += 1) {
-      const speech = Sf[k] > o.sppDelta * lam0[k] ? 1 : 0;
+      const speech = Sf[off + k] > o.sppDelta * lam0[k] ? 1 : 0;
       const p = o.alphaP * pPrev[k] + (1 - o.alphaP) * speech;
       let v = o.alphaD * lamPrev[k] + (1 - o.alphaD) * (1 - p) * P[off + k];
       const lo = lam0[k] / rho, hi = lam0[k] * rho;
@@ -245,7 +325,7 @@ export function estimateNoise(P, T, K, sampleRate, hop, o) {
       pPrev[k] = p;
     }
   }
-  return { lam, spp, lam0, noiseFrames: pick.length };
+  return { lam, spp, lam0, lamFrames, lamQ, noiseFrames: pick.length };
 }
 
 /** 增益矩阵 G[t*K+k]。 */
@@ -373,13 +453,18 @@ export function noiseGate(x, sampleRate, opts = {}) {
  * @param {Float32Array} x
  * @param {number} sampleRate
  * @param {object} opts 见 DENOISE_DEFAULTS
- * @returns {{ok:boolean, signal?:Float32Array, stats?:object, code?:string, message?:string}}
+ * @returns {{ok:boolean, signal?:Float32Array, presence?:Float32Array, stats?:object, code?:string, message?:string}}
  */
 export function denoise(x, sampleRate, opts = {}) {
   if (!(x instanceof Float32Array) || !x.length) return { ok: false, code: 'PITCH_TRACK_FAILED', message: '缺少波形' };
   if (!Number.isFinite(sampleRate) || sampleRate < 2400) return { ok: false, code: 'PITCH_TRACK_FAILED', message: '采样率无效' };
   const o = { ...DENOISE_DEFAULTS, ...opts };
   if (o.mode === 'gate') return noiseGate(x, sampleRate, opts);
+  if (o.mode === 'analysis') {
+    // 保守副本：只轻压噪声，保住谐波结构供 f0/起音等参数估计；绝不可混回成品音频
+    o.gainFloorDb = Math.max(o.gainFloorDb, o.analysisFloorDb);
+    o.ddTauSec = Math.max(o.ddTauSec, o.analysisDdTauSec);
+  }
 
   // 帧长按采样率取 ~23ms 的 2 的幂（FFT 是基 2），除非显式指定
   let frame = o.frame;
@@ -395,8 +480,15 @@ export function denoise(x, sampleRate, opts = {}) {
   const st = stft(xp, { frame, hop });
   const T = st.frames.length, K = frame / 2 + 1;
   const P = powerSpectrum(st, K);
-  const { lam } = estimateNoise(P, T, K, sampleRate, hop, o);
+  const { lam, lam0, noiseFrames } = estimateNoise(P, T, K, sampleRate, hop, o);
   const G = o.unityGain ? new Float64Array(T * K).fill(1) : computeGains(P, lam, T, K, sampleRate, hop, o);
+
+  // 直通判定：干净输入不该被误伤（β=0 → 增益全 1）
+  const { beta, nsrDb } = o.unityGain ? { beta: 1, nsrDb: NaN } : bypassFactor(P, lam0, T, K, o);
+  if (beta < 1) {
+    for (let i = 0; i < G.length; i += 1) G[i] = 1 - beta * (1 - G[i]);
+  }
+  const presence = framePresence(P, lam0, T, K, o);
 
   for (let t = 0; t < T; t += 1) {
     const { re, im } = st.frames[t];
@@ -423,9 +515,13 @@ export function denoise(x, sampleRate, opts = {}) {
     hop,
     frames: T,
     bins: K,
+    noiseFrames,
     meanGain: gSum / G.length,
     meanNoisePower: nSum / lam.length,
     gainFloorDb: o.gainFloorDb,
+    globalNsrDb: nsrDb,
+    bypass: beta,
+    presenceHopSec: hop / sampleRate,
   };
-  return { ok: true, signal: y, stats: stat };
+  return { ok: true, signal: y, presence, stats: stat };
 }

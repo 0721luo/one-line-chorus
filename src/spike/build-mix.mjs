@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { encodeWav } from '../core/voice/dsp.js';
+import { decodeWav, encodeWav } from '../core/voice/dsp.js';
 import { synthVowel } from '../core/voice/synth.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -150,23 +150,30 @@ function scaleTo(x, targetRms) {
   return out;
 }
 
-/**
- * 组一条混合：人声 ref + 伴奏 acc，伴奏整体 RMS 相对人声为 levelDb。
- * 返回 { id, desc, sr, mix, ref, acc, timeline, levelDb }。
- */
-export function buildMix({ id, desc, notes, vowels, chords, padRootHz = 110, levelDb = 0, vibratoCents = 25, syl = 0.5, gap = 0.08 }) {
-  const { signal: ref, timeline } = vocalTrack(notes, vowels, { syl, gap, vibratoCents });
+/** 干净人声 + 一条伴奏总线（铺底 0.45、和弦 0.35、鼓 0.20 的幅度权重），伴奏整体 RMS 相对人声为 levelDb。 */
+function assemble({ id, group, desc, ref, timeline, pad, chord, drums, levelDb, padRootHz = 110 }) {
   const n = ref.length;
-  const pad = padTrack(n, { rootHz: padRootHz });
-  const chord = chordTrack(n, { chords, changeSec: Math.round(3 * (syl + gap) * SR) / SR });
-  const drums = drumTrack(n);
-  // 三条伴奏按固定比例合成一条"伴奏总线"（铺底 0.45、和弦 0.35、鼓 0.20 的幅度权重），再整体定标。
   const acc = new Float32Array(n);
   for (let i = 0; i < n; i += 1) acc[i] = 0.45 * pad[i] + 0.35 * chord[i] + 0.2 * drums[i];
   const accScaled = scaleTo(acc, rmsOf(ref) * 10 ** (levelDb / 20));
   const mix = new Float32Array(n);
   for (let i = 0; i < n; i += 1) mix[i] = ref[i] + accScaled[i];
-  return { id, desc, sr: SR, mix, ref, acc: accScaled, timeline, levelDb, padRootHz };
+  return { id, group, desc, sr: SR, mix, ref, acc: accScaled, timeline, levelDb, padRootHz };
+}
+
+/**
+ * 组一条合成元音混合：人声 ref + 伴奏 acc，伴奏整体 RMS 相对人声为 levelDb。
+ * 返回 { id, group, desc, sr, mix, ref, acc, timeline, levelDb }。
+ */
+export function buildMix({ id, group = 'standard', desc, notes, vowels, chords, padRootHz = 110, levelDb = 0, vibratoCents = 25, syl = 0.5, gap = 0.08 }) {
+  const { signal: ref, timeline } = vocalTrack(notes, vowels, { syl, gap, vibratoCents });
+  const n = ref.length;
+  return assemble({
+    id, group, desc, ref, timeline, levelDb, padRootHz,
+    pad: padTrack(n, { rootHz: padRootHz }),
+    chord: chordTrack(n, { chords, changeSec: Math.round(3 * (syl + gap) * SR) / SR }),
+    drums: drumTrack(n),
+  });
 }
 
 const MELODY_A = [64, 67, 69, 72, 74, 72, 69, 67, 64, 62, 64, 67];
@@ -175,14 +182,118 @@ const VOWELS = ['a', 'e', 'i', 'o', 'u'];
 const CHORDS_C = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]]; // C  Am  F  G（三和弦）
 const CHORDS_ALT = [[45, 48, 52], [41, 45, 48], [48, 52, 55], [43, 47, 50]]; // Am F  C  G
 
-/** 标准测试集：每条都带干净人声真值。 */
-export function buildMixes() {
+/** 真实干净人声（samples/web2/clean-interview*.wav，确认无伴奏的自然语音）。 */
+export function loadCleanInterview(which = 1) {
+  const file = path.join(ROOT, 'samples', 'web2', which === 1 ? 'clean-interview.wav' : 'clean-interview2.wav');
+  const wav = decodeWav(new Uint8Array(fs.readFileSync(file)));
+  return { signal: wav.channels[0], sampleRate: wav.sampleRate, file: path.relative(ROOT, file) };
+}
+
+/** 语音起音点（20ms 帧能量突升），用于"鼓点撞辅音"挑战组。 */
+export function speechOnsets(x, sr = SR) {
+  const N = Math.round(0.02 * sr);
+  const frames = Math.floor(x.length / N);
+  const e = new Float64Array(frames);
+  let maxE = 0;
+  for (let t = 0; t < frames; t += 1) {
+    let s = 0;
+    for (let i = 0; i < N; i += 1) { const v = x[t * N + i]; s += v * v; }
+    e[t] = s / N;
+    if (e[t] > maxE) maxE = e[t];
+  }
+  const onsets = [];
+  for (let t = 2; t < frames - 1; t += 1) {
+    const rise = (e[t] + 1e-12) / (Math.max(e[t - 1], e[t - 2]) + 1e-12);
+    if (rise > 3 && e[t] > 0.01 * maxE) onsets.push(t * N / sr);
+  }
+  return onsets;
+}
+
+/** 标准夹具：4 条合成元音混合，混合比例固定（伴奏与人声等功率 / 伴奏高 3dB）。 */
+export function buildStandardMixes() {
   return [
     buildMix({ id: 'std-0dB', desc: '标准旋律 + 110Hz 铺底 + C/Am/F/G 和弦 + 鼓，伴奏与人声等功率', notes: MELODY_A, vowels: VOWELS, chords: CHORDS_C, levelDb: 0 }),
     buildMix({ id: 'std+3dB', desc: '同上，伴奏比人声高 3dB', notes: MELODY_A, vowels: VOWELS, chords: CHORDS_C, levelDb: 3 }),
     buildMix({ id: 'alt-0dB', desc: '换根音（98Hz）与和弦进行，检验不依赖特定频率', notes: MELODY_A, vowels: VOWELS, chords: CHORDS_ALT, padRootHz: 98, levelDb: 0 }),
     buildMix({ id: 'hard-0dB', desc: '人声 f0 落在铺底泛音上（A3/A4 vs 110Hz 铺底），谐波完全重合', notes: MELODY_HARD, vowels: VOWELS, chords: CHORDS_C, levelDb: 0 }),
   ];
+}
+
+/** 挑战组：真实干净人声重混、同音伴奏、鼓点撞辅音。 */
+export function buildChallengeMixes() {
+  const out = [];
+  // A) 真实干净人声 + 合成伴奏
+  const real = loadCleanInterview(1);
+  const n = real.signal.length;
+  out.push(assemble({
+    id: 'real-0dB', group: 'challenge', desc: '真实干净语音（clean-interview.wav）+ 合成铺底/和弦/鼓，伴奏与人声等功率',
+    ref: real.signal, timeline: [], levelDb: 0,
+    pad: padTrack(n, { rootHz: 110 }),
+    chord: chordTrack(n, { chords: CHORDS_C, changeSec: 2.0 }),
+    drums: drumTrack(n),
+  }));
+  // B) 同音伴奏：和弦音就是人声旋律音，每个泛音都与人声谐波重合
+  const syl = 0.5;
+  const gap = 0.08;
+  const chords = [];
+  for (let k = 0; k < MELODY_A.length; k += 1) chords.push([MELODY_A[k] - 12, MELODY_A[k], MELODY_A[k] + 7]);
+  out.push(buildMix({
+    id: 'samepitch-0dB', group: 'challenge', desc: '同音伴奏：和弦音 = 人声旋律音（低八度 + 同音 + 五度），人声谐波全部与伴奏泛音重合',
+    notes: MELODY_A, vowels: VOWELS, chords, levelDb: 0, syl, gap,
+  }));
+  // C) 鼓点撞辅音：鼓点放在真实语音的起音点上（爆破音/擦音位置），鼓占伴奏的大头
+  const real2 = loadCleanInterview(2);
+  const n2 = real2.signal.length;
+  const onsets = speechOnsets(real2.signal);
+  const drums = new Float32Array(n2);
+  const rand = lcg(4242);
+  onsets.forEach((tSec, i) => {
+    const at = Math.round(tSec * SR);
+    const len = Math.round((i % 3 === 0 ? 0.16 : 0.09) * SR);
+    for (let j = 0; j < len && at + j < n2; j += 1) {
+      const u = j / len;
+      const tone = i % 3 === 0 ? Math.sin(2 * Math.PI * (60 + 60 * Math.exp(-j / (0.03 * SR))) * (j / SR)) : 0;
+      drums[at + j] += (0.9 * tone + 0.8 * rand()) * Math.exp(-u * 5);
+    }
+  });
+  out.push(assemble({
+    id: 'drum-consonant', group: 'challenge', desc: `鼓点撞辅音：${onsets.length} 个鼓点压在真实语音的起音点上（clean-interview2.wav）`,
+    ref: real2.signal, timeline: [], levelDb: 0,
+    pad: padTrack(n2, { rootHz: 110 }).map(() => 0),
+    chord: chordTrack(n2, { chords: CHORDS_C, changeSec: 2.0 }).map(() => 0),
+    drums,
+  }));
+  return out;
+}
+
+/** 全部混合：标准夹具 + 挑战组。 */
+export function buildMixes() {
+  return [...buildStandardMixes(), ...buildChallengeMixes()];
+}
+
+/**
+ * 立体声挑战：人声居中（L=R），伴奏分置（铺底偏左、鼓偏右、和弦左右反相）。
+ * 返回 { id, desc, sr, mid, side, ref }，mid=(L+R)/2，side=(L−R)/2。
+ */
+export function buildStereoChallenge() {
+  const { signal: ref, timeline } = vocalTrack(MELODY_A, VOWELS, { vibratoCents: 25 });
+  const n = ref.length;
+  const pad = padTrack(n, { rootHz: 110 });
+  const chord = chordTrack(n, { chords: CHORDS_C, changeSec: Math.round(3 * 0.58 * SR) / SR });
+  const drums = drumTrack(n);
+  const accMid = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) accMid[i] = 0.6 * 0.45 * pad[i] + 0.8 * 0.2 * drums[i];
+  const g = rmsOf(ref) / Math.max(1e-9, rmsOf(accMid));
+  const mid = new Float32Array(n);
+  const side = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const a = 0.45 * pad[i] * g;
+    const c = 0.35 * chord[i] * g;
+    const d = 0.2 * drums[i] * g;
+    mid[i] = ref[i] + 0.6 * a + 0.8 * d;
+    side[i] = 0.4 * a + c + 0.2 * d;
+  }
+  return { id: 'stereo-panned', desc: '立体声：人声居中，铺底偏左/鼓偏右/和弦反相；侧声道带大部分伴奏', sr: SR, mid, side, ref, timeline };
 }
 
 /** 干净人声（无伴奏、无颤音 / 带颤音），用于 S3 误伤测试。 */
@@ -206,14 +317,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const refFile = writeWav(path.join(OUT_DIR, `${m.id}-ref.wav`), m.ref);
     const accFile = writeWav(path.join(OUT_DIR, `${m.id}-acc.wav`), m.acc);
     const info = {
-      id: m.id, desc: m.desc, sampleRate: SR, levelDb: m.levelDb, padRootHz: m.padRootHz,
+      id: m.id, group: m.group, desc: m.desc, sampleRate: SR, levelDb: m.levelDb, padRootHz: m.padRootHz,
       durationSec: +(m.mix.length / SR).toFixed(3),
       rms: { mix: +rmsOf(m.mix).toFixed(5), ref: +rmsOf(m.ref).toFixed(5), acc: +rmsOf(m.acc).toFixed(5) },
       timeline: m.timeline.map((t) => ({ ...t, startSec: +t.startSec.toFixed(3), endSec: +t.endSec.toFixed(3), f0Hz: +t.f0Hz.toFixed(2) })),
       files: { mix: path.relative(ROOT, mixFile), ref: path.relative(ROOT, refFile), acc: path.relative(ROOT, accFile) },
     };
     fs.writeFileSync(path.join(OUT_DIR, `${m.id}.json`), JSON.stringify(info, null, 2), 'utf8');
-    console.log(`  ${m.id}：${m.desc}`);
+    console.log(`  [${m.group}] ${m.id}：${m.desc}`);
     console.log(`    ${info.durationSec}s，RMS 混合 ${info.rms.mix} / 人声 ${info.rms.ref} / 伴奏 ${info.rms.acc} → ${info.files.mix}`);
   }
   for (const c of buildCleanVocals()) {

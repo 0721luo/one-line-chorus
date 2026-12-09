@@ -2,9 +2,12 @@
 // 依据：GPT-6.2 审计 P0-1（保留原始辅音，伸缩留给稳定元音，接缝 3–8ms 交叉淡化）与 P0-2（两路电平统一、噪声按源谱塑形）。
 // 关键改动（相对 v3）：
 //   1. 时间映射分段：连续清音段（voicedMask=0）1:1 原样拷贝，不重合成；全部时长伸缩由浊音段承担；
-//   2. 帧内谐波/噪声分解：谐波幅度取"谐波峰功率 − 中值噪声底"，噪声支路在浊音帧按噪声底塑形、在清音帧按真包络塑形；
-//   3. 支路增益按功率分配（gainV=√p·目标/RMS，gainN=√(1−p)·目标/RMS），不再用 w 与 1−w 的线性相加（过渡帧会掉 3dB）；
-//   4. 全局电平只用浊音段标定，避免压缩后的能量差把原样拷贝的辅音一起抬高。
+//      首段起音无条件保护（不设长度门槛），首段从样本 0 开始、末段到样本 N 结束，避免半个分析窗落在拷贝区外；
+//   2. 帧内谐波/噪声分解：谐波功率取主瓣（±2 bin）之和减同范围噪声底，噪声支路在浊音帧按噪声底塑形、清音帧按真包络塑形；
+//   3. 周期占比由谱结构实测（谐波主瓣超出噪声底 6dB 才计入），不再用清浊掩码——掩码在滑音与能量凹陷处会误判；
+//   4. 支路增益按功率分配（gainV=√p·目标/RMS，gainN=√(1−p)·目标/RMS），不再用 w 与 1−w 线性相加（过渡帧会掉 3dB）；
+//   5. 全局电平只用浊音段标定，避免压缩后的能量差把原样拷贝的辅音一起抬高；
+//   6. 分析用 unit.analysisSamples（轻处理副本，可选），辅音回填始终用 unit.samples 原始波形。
 // 帧中心对齐；3 点谐波平滑只在稳定浊音段生效。
 
 import { fft } from './dsp.js';
@@ -13,9 +16,10 @@ const FRAME = 1024;
 const HOP = 256;
 const TWO_PI = 2 * Math.PI;
 const SEAM_FADE_SEC = 0.004;   // 接缝两侧各 4ms 交叉淡化（合计 8ms，落在 3–8ms 区间）
-const MIN_COPY_SEC = 0.02;     // 短于 20ms 的清音段不值得拷贝（多为闭塞或抖动）
+const MIN_COPY_SEC = 0.01;     // 句中清音段短于 10ms 的不拷贝（多为闭塞或抖动）；首段起音不受此限
 const COPY_ENERGY_DB = -45;    // 能量低于整段 −45dB 的清音段视为静音尾巴，不拷贝
 const STRETCH_MIN = 0.3, STRETCH_MAX = 4;
+const LOW_CONFIDENCE_VOICED = 0.35;
 
 /** 从 off 开始的 1024 点 Hann 窗幅度谱。 */
 function frameMag(x, off) {
@@ -62,38 +66,41 @@ const meanPow = (x, a = 0, b = x.length) => {
 };
 
 /**
- * 把单元切成"连续清音 / 连续浊音"段。段边界取首末帧的帧中心，
- * 因为 voicedMask 是对整帧 1024 点做的判断，帧中心才是它真正描述的位置。
+ * 把单元切成"连续清音 / 连续浊音"段。内部边界取首末帧的帧中心（voicedMask 是对整帧 1024 点做的判断）；
+ * 但首段必须从样本 0 开始、末段必须到样本 N 结束——否则开头约 23ms（半个分析窗）落在拷贝区之外，
+ * 短爆破正好丢在这里。
  */
-function classifyRuns(x, mask, sampleRate) {
+function classifyRuns(x, mask) {
   const n = mask ? mask.length : Math.ceil(x.length / HOP);
   const N = x.length, half = FRAME / 2;
   const runs = [];
   const at = (t) => (mask && mask[t] === 1 ? 1 : 0);
+  const push = (f0, f1, voiced, first, last) => {
+    const a = first ? 0 : Math.max(0, Math.min(N, f0 * HOP + half));
+    const b = last ? N : Math.max(0, Math.min(N, f1 * HOP + half));
+    if (b > a) runs.push({ start: a, end: b, voiced: voiced === 1, leading: first, trailing: last });
+  };
   let start = 0, cur = at(0);
   for (let t = 1; t <= n; t += 1) {
     const v = t < n ? at(t) : -1;
-    if (v !== cur) {
-      const a = Math.max(0, Math.min(N, start * HOP + half));
-      const b = Math.max(0, Math.min(N, t * HOP + half));
-      if (b > a) runs.push({ start: a, end: b, voiced: cur === 1 });
-      start = t; cur = v;
-    }
+    if (v !== cur) { push(start, t, cur, start === 0, t === n); start = t; cur = v; }
   }
   return runs;
 }
 
 /**
  * 生成输出时间轴：清音段 1:1 拷贝，浊音段统一伸缩。
- * 返回 { segs:[{copied,srcStart,srcEnd,outStart,outEnd}], copied:boolean }。
+ * 返回 { segs:[{copied,srcStart,srcEnd,outStart,outEnd}], copied:boolean, stretch }。
  */
 function planTimeline(x, runs, length, sampleRate, allowCopy) {
   const N = x.length;
   const minCopy = Math.round(MIN_COPY_SEC * sampleRate);
   const total = meanPow(x);
+  // 首段清音（起音）无条件保护长度：短爆破与弱起音都必须原样保留；
+  // 其余清音段（句中辅音、韵尾）才用长度与能量门槛筛掉闭塞与静音尾巴。
+  const enough = (r) => meanPow(x, r.start, r.end) >= total * 10 ** (COPY_ENERGY_DB / 10);
   const picked = allowCopy
-    ? runs.filter((r) => !r.voiced && r.end - r.start >= minCopy &&
-        meanPow(x, r.start, r.end) >= total * 10 ** (COPY_ENERGY_DB / 10))
+    ? runs.filter((r) => !r.voiced && (r.leading ? enough(r) : (r.end - r.start >= minCopy && enough(r))))
     : [];
   const segs = [];
   let pos = 0;
@@ -141,8 +148,7 @@ function voicedMapper(segs, length, N) {
         return Math.max(0, Math.min(N - 1, g.srcStart + f * (g.srcEnd - g.srcStart)));
       }
     }
-    const last = segs[segs.length - 1];
-    return last.srcEnd;
+    return segs[segs.length - 1].srcEnd;
   };
 }
 
@@ -160,7 +166,7 @@ function medianFloor(mag, width, harmonicMask) {
       buf[mAll++] = mag[j] * mag[j];
       if (!harmonicMask || !harmonicMask[j]) buf[m++] = mag[j] * mag[j];
     }
-    if (m < 3) { m = mAll; }
+    if (m < 3) m = mAll;
     const view = buf.subarray(0, m);
     view.sort();
     out[k] = m % 2 ? view[m >> 1] : 0.5 * (view[(m >> 1) - 1] + view[m >> 1]);
@@ -169,7 +175,7 @@ function medianFloor(mag, width, harmonicMask) {
 }
 
 /**
- * @param {object} unit 含 samples / f0Frames / voicedMask / transientMask
+ * @param {object} unit 含 samples / f0Frames / voicedMask / transientMask；可选 analysisSamples（轻处理副本）
  * @param {number} targetHz 目标基频
  * @param {number} targetDurSec 目标时值
  * @param {number} sampleRate 采样率
@@ -185,9 +191,16 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   if (!(stretch >= 0.5 && stretch <= 2)) return { ok: false, code: 'NO_FEASIBLE_MATCH', message: '时长比越界' };
 
   const cepOrder = opts.cepOrder ?? 26;
+  const fineClampMax = opts.fineClampMax ?? 20;
   const vibDepthCents = opts.vibratoCents ?? 0;
+  // 轻处理分析副本：f0 兜底、谱包络与支路电平都用它；辅音回填始终用原始波形。
+  const xa = (unit?.analysisSamples instanceof Float32Array && unit.analysisSamples.length === x.length) ? unit.analysisSamples : x;
+  // 低置信度（浊音帧占比过低）时减弱处理：不做真包络的 max 抬升，避免把噪声峰当成共振峰。
+  const voicedFrac = mask ? mask.reduce((s, v) => s + v, 0) / Math.max(1, mask.length) : 1;
+  const lowConfidence = voicedFrac < LOW_CONFIDENCE_VOICED;
   const allowCopy = opts.copyConsonant !== false;
   const aperiodic = opts.aperiodic !== false;
+  const envMethod = lowConfidence ? 'plain' : opts.envMethod;
   const length = Math.round(targetDurSec * sampleRate);
   const frames = Math.ceil(length / HOP) + 2;
   const binHz = sampleRate / FRAME;
@@ -195,13 +208,13 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   const hann = Float64Array.from({ length: FRAME }, (_, i) => 0.5 - 0.5 * Math.cos(TWO_PI * i / (FRAME - 1)));
 
   // 时间轴：清音段 1:1 拷贝，浊音段统一伸缩。
-  const runs = classifyRuns(x, mask, sampleRate);
+  const runs = classifyRuns(x, mask);
   const plan = planTimeline(x, runs, length, sampleRate, allowCopy);
   const segs = plan.segs;
   const mapSrc = voicedMapper(segs, length, x.length);
 
   // 逐输出帧：帧中心对齐到源帧中心；谐波幅度与噪声形状都来自同一源帧。
-  // 周期占比 p 由谱结构实测（谐波峰超出中值噪声底 6dB 以上才计入），不再依赖清浊掩码——
+  // 周期占比 p 由谱结构实测（谐波主瓣超出噪声底 6dB 以上才计入），不再依赖清浊掩码——
   // 掩码在音高滑音、能量凹陷处会误判为清音，把本该是谐波的能量渲染成包络整形的宽带噪声。
   const nSrc = Math.floor(x.length / HOP);
   const f0Guess = new Float32Array(nSrc);
@@ -228,8 +241,8 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const srcCenter = mapSrc(outCenter);
     const srcStart = Math.round(srcCenter - FRAME / 2);
     const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), nSrc - 1));
-    const mag = frameMag(x, srcStart);
-    const env = (opts.envMethod === 'plain') ? cepstralEnvelope(mag, cepOrder) : trueEnvelope(mag, cepOrder, 3);
+    const mag = frameMag(xa, srcStart);
+    const env = (envMethod === 'plain') ? cepstralEnvelope(mag, cepOrder) : trueEnvelope(mag, cepOrder, 3);
     const srcF0 = f0Guess[si];
     const a = new Float32Array(maxH + 1);
     let noiseShape = env, p = 1;
@@ -243,18 +256,25 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
         for (let j = Math.max(0, k0 - 2); j <= Math.min(mag.length - 1, k0 + 2); j += 1) harmonicMask[j] = 1;
       }
       const floor = medianFloor(mag, width, harmonicMask);
-      const peakAt = (k0) => {
-        let pk = 0;
-        for (let j = Math.max(1, k0 - 1); j <= Math.min(mag.length - 1, k0 + 1); j += 1) pk = Math.max(pk, mag[j] * mag[j]);
-        return pk;
+      // 谐波功率取主瓣（±lobeHalf bin）之和再减去同范围的噪声底：只取峰值 bin 会漏掉 Hann 主瓣
+      // 其余 bin 的能量（低估约 6dB），进而把周期占比算低、噪声支路算高。
+      const lobeHalf = Math.max(1, Math.min(2, (width >> 1) - 1));
+      const lobeAt = (k0) => {
+        let lobe = 0, base = 0;
+        for (let j = Math.max(1, k0 - lobeHalf); j <= Math.min(mag.length - 1, k0 + lobeHalf); j += 1) {
+          lobe += mag[j] * mag[j]; base += floor[j];
+        }
+        return { lobe, base, power: Math.max(0, lobe - base) };
       };
       let eHarm = 0, eNoise = 0;
+      // 指数分布（高斯噪声的每 bin 功率）的中值是均值的 ln2 倍，乘回去才是无偏的噪声总功率。
       for (let k = 1; k < mag.length; k += 1) eNoise += floor[k];
+      eNoise /= Math.LN2;
       for (let h = 1; h <= srcMaxH; h += 1) {
         const k0 = Math.min(mag.length - 2, Math.max(1, Math.round((h * srcF0) / binHz)));
-        // 6dB 门限：纯噪声的峰只比中值高 3dB 左右，不会被误判成谐波。
-        const excess = peakAt(k0) - 4 * floor[k0];
-        if (excess > 0) eHarm += excess;
+        const { lobe, base, power } = lobeAt(k0);
+        // 6dB 门限：纯噪声的主瓣只比中值底高 3dB 左右，不会被误判成谐波。
+        if (lobe > 4 * base) eHarm += power;
       }
       p = eHarm + eNoise > 0 ? eHarm / (eHarm + eNoise) : 0;
       noiseShape = new Float64Array(mag.length);
@@ -262,10 +282,14 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
       for (let h = 1; h <= maxH; h += 1) {
         const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
         const k0 = Math.min(mag.length - 2, Math.max(1, Math.round((h * srcF0) / binHz)));
-        const peak = Math.sqrt(Math.max(0, peakAt(k0) - floor[k0]));
+        const { lobe, base, power } = lobeAt(k0);
+        // 源里这一号谐波不存在（主瓣没超过噪声底 6dB）就不合成：否则会用噪声的随机幅度
+        // 生成一批逐帧抖动的"伪谐波"，等效于给谐波支路加幅度调制，把 HNR 拉低。
+        if (!(lobe > 4 * base)) { a[h] = 0; continue; }
+        const peak = Math.sqrt(power);
         const srcEnv = env[Math.min(env.length - 1, k0)] + 1e-9;
         // fine 是"谐波峰 / 真包络"之比；真包络在窄谐波峰处会低于峰本身，所以上限放宽到 40dB。
-        const fine = Math.min(200, Math.max(0.001, peak / srcEnv));
+        const fine = Math.min(fineClampMax, Math.max(0.001, peak / srcEnv));
         a[h] = env[outK] * fine;
       }
     } else {
@@ -273,13 +297,13 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
         const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
         const srcK = Math.min(mag.length - 1, Math.round((h * srcF0) / binHz));
         const srcEnv = env[Math.min(env.length - 1, srcK)] + 1e-9;
-        const fine = Math.min(200, Math.max(0.001, mag[srcK] / srcEnv));
+        const fine = Math.min(fineClampMax, Math.max(0.001, mag[srcK] / srcEnv));
         a[h] = env[outK] * fine;
       }
       p = 1;
     }
     let e = 0;
-    for (let i = 0; i < FRAME; i += 1) { const v = x[srcStart + i] || 0; e += v * v; }
+    for (let i = 0; i < FRAME; i += 1) { const v = xa[srcStart + i] || 0; e += v * v; }
     srcRms[t] = Math.sqrt(e / FRAME);
     voicedW[t] = mask ? (mask[si] === 1 ? 1 : 0) : 1;
     transW[t] = transient ? (transient[si] === 1 ? 1 : 0) : 0;
@@ -301,16 +325,8 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
 
   // 周期占比逐帧实测后直接作为功率分配权重（帧间 75% 重叠，本身已足够平滑）；
   // 清浊掩码只用于"是否允许 3 点谐波平滑"的判断，不再参与电平分配。
-  const smoothW = new Float32Array(frames), smoothP = new Float32Array(frames);
-  for (let t = 0; t < frames; t += 1) {
-    let s = 0, n = 0;
-    for (let d = -1; d <= 1; d += 1) {
-      const i = t + d;
-      if (i >= 0 && i < frames) { s += voicedW[i]; n += 1; }
-    }
-    smoothW[t] = s / n;
-    smoothP[t] = Math.min(1, Math.max(0, periodic[t]));
-  }
+  const smoothP = new Float32Array(frames);
+  for (let t = 0; t < frames; t += 1) smoothP[t] = Math.min(1, Math.max(0, periodic[t]));
 
   // 支路 1：谐波（逐样本连续相位）
   const H = new Float32Array(length);
@@ -382,7 +398,7 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     y[n] = gv * H[n] + gn * N[n];
   }
 
-  // 清音段：1:1 原样拷贝，接缝两侧各 4ms 线性交叉淡化。
+  // 清音段：1:1 原样拷贝（用原始波形），接缝两侧各 4ms 线性交叉淡化。
   const fade = Math.max(1, Math.round(SEAM_FADE_SEC * sampleRate));
   let copiedSamples = 0;
   if (plan.copied) {
@@ -405,7 +421,7 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     let srcE = 0, srcN = 0, outE = 0, outN = 0;
     for (const g of segs) {
       if (g.copied) continue;
-      srcE += meanPow(x, g.srcStart, g.srcEnd) * (g.srcEnd - g.srcStart);
+      srcE += meanPow(xa, g.srcStart, g.srcEnd) * (g.srcEnd - g.srcStart);
       srcN += g.srcEnd - g.srcStart;
       outE += meanPow(y, g.outStart, g.outEnd) * (g.outEnd - g.outStart);
       outN += g.outEnd - g.outStart;
@@ -423,6 +439,6 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   return {
     ok: true, signal: y,
     timeMap: segs.map((g) => ({ outStart: g.outStart, outEnd: g.outEnd, srcStart: g.srcStart, srcEnd: g.srcEnd, copied: !!g.copied })),
-    plan: { copied: plan.copied, stretch: plan.stretch, copiedSamples, runs: runs.length },
+    plan: { copied: plan.copied, stretch: plan.stretch, copiedSamples, runs: runs.length, lowConfidence, voicedFrac },
   };
 }

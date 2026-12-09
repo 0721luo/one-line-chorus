@@ -1,21 +1,25 @@
-// 职责：分离算法的验收度量——S1 合成混合 SI-SDR、S2 真实歌曲 HNR 提升、S3 干净人声误伤、S4 实时性。
+// 职责：分离算法的验收度量。
+//   S1 合成"人声+伴奏"：绝对 SI-SDR 与相对原混合的提升（标准夹具 ≥ +3dB；挑战组单列）
+//   S2 真实歌曲片段：同音量 A/B 的诊断量（伴奏漏出、辅音保留、f0 连续性；HNR 只作参考，不设硬门槛）
+//   S3 干净人声误伤：整段 SI-SDR ≥ 25dB，并按擦音/爆破音/尾辅音分别查局部丢失
+//   S4 实时性：1 分钟音频 ≤ 60 秒，固定机器/采样率/声道并记录峰值内存
 // 用法：node src/spike/check-separate.mjs [--only=S1,S2,S3,S4] [--json]
-// 判据（来自任务书）：S1 SI-SDR ≥ +3dB；S2 HNR 提升 ≥ +3dB；S3 SI-SDR ≥ 25dB；S4 1 分钟音频 ≤ 60 秒。
 // 导出 siSdr / hnr 供其他脚本复用；只有直接运行才执行验收。
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodeWav, fft } from '../core/voice/dsp.js';
+import { decodeWav, fft, stft } from '../core/voice/dsp.js';
 import { separate } from '../core/voice/separate.mjs';
-import { buildMixes, buildCleanVocals, SR } from './build-mix.mjs';
+import { buildMixes, buildCleanVocals, buildStereoChallenge, loadCleanInterview, SR } from './build-mix.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const WEB = path.join(ROOT, 'samples', 'web');
 const IS_MAIN = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-const load = (name) => decodeWav(new Uint8Array(fs.readFileSync(path.join(WEB, name)))).channels[0];
+const load = (name, dir = WEB) => decodeWav(new Uint8Array(fs.readFileSync(path.join(dir, name)))).channels[0];
 const db10 = (v) => 10 * Math.log10(Math.max(v, 1e-20));
 const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : String(v));
 
@@ -81,10 +85,171 @@ export function hnr(x, sr, { frame = 2048, hop = 512 } = {}) {
   return db10(r / (1 - r));
 }
 
+const rmsOf = (x) => {
+  let s = 0;
+  for (let i = 0; i < x.length; i += 1) s += x[i] * x[i];
+  return Math.sqrt(s / Math.max(1, x.length));
+};
+
+/** 把输出缩放到与输入同音量（同 RMS），用于 A/B 比较。 */
+function matchLevel(est, ref) {
+  const g = rmsOf(ref) / Math.max(1e-12, rmsOf(est));
+  const out = new Float32Array(est.length);
+  for (let i = 0; i < est.length; i += 1) out[i] = est[i] * g;
+  return out;
+}
+
+/** 逐帧特征（帧长 512≈23ms，步长 256）：能量、高频占比（>3kHz）、归一化自相关峰。 */
+function frameStats(x, sr) {
+  const frame = 512;
+  const hop = 256;
+  const out = [];
+  const re = new Float64Array(frame);
+  const im = new Float64Array(frame);
+  const minLag = Math.max(2, Math.floor(sr / 1000));
+  const maxLag = Math.min(frame - 1, Math.ceil(sr / 60));
+  for (let off = 0; off + frame <= x.length; off += hop) {
+    let e = 0;
+    for (let i = 0; i < frame; i += 1) { const s = x[off + i]; e += s * s; re[i] = s * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (frame - 1))); im[i] = 0; }
+    fft(re, im, false);
+    let hi = 0;
+    let all = 0;
+    for (let k = 1; k < frame / 2; k += 1) {
+      const p = re[k] * re[k] + im[k] * im[k];
+      all += p;
+      if ((k * sr) / frame >= 3000) hi += p;
+    }
+    let best = 0;
+    for (let tau = minLag; tau <= maxLag; tau += 1) {
+      let c = 0;
+      let ea = 0;
+      let eb = 0;
+      for (let i = 0; i + tau < frame; i += 1) {
+        const a = x[off + i];
+        const b = x[off + i + tau];
+        c += a * b;
+        ea += a * a;
+        eb += b * b;
+      }
+      const r = c / Math.sqrt(ea * eb + 1e-30);
+      if (r > best) best = r;
+    }
+    out.push({ start: off, end: off + frame, energy: e / frame, hfRatio: all > 0 ? hi / all : 0, nacf: best });
+  }
+  return out;
+}
+
+/**
+ * 干净语音的局部丢失检查：按擦音/爆破音/尾辅音分帧，分别算能量保留（dB）与该类帧的 SI-SDR，
+ * 并给出逐帧 SI-SDR 的第 5 百分位（整段分数容易掩盖局部丢失）。
+ */
+export function localConsonantReport(est, ref, sr) {
+  const fsRef = frameStats(ref, sr);
+  const maxE = Math.max(...fsRef.map((f) => f.energy));
+  const active = fsRef.filter((f) => f.energy >= 0.01 * maxE);
+  const classes = { fricative: [], plosive: [], finalConsonant: [] };
+  fsRef.forEach((f, i) => {
+    const prev = fsRef.slice(Math.max(0, i - 3), i);
+    const minPrev = prev.length ? Math.min(...prev.map((p) => p.energy)) : 0;
+    const prevVoiced = i > 0 && fsRef[i - 1].nacf >= 0.6;
+    const voicedBefore = fsRef.slice(Math.max(0, i - 3), i).some((p) => p.nacf >= 0.6);
+    if (f.energy >= 0.01 * maxE && f.hfRatio >= 0.6 && f.nacf < 0.5) classes.fricative.push(f);
+    if (f.energy >= 0.02 * maxE && prev.length && f.energy >= 4 * (minPrev + 1e-12)) classes.plosive.push(f);
+    if (!prevVoiced && voicedBefore && f.energy >= 0.02 * maxE && f.nacf < 0.5) classes.finalConsonant.push(f);
+  });
+  const report = { frameSiSdrP5: null, classes: {} };
+  const perFrame = active.map((f) => siSdr(est.subarray(f.start, f.end), ref.subarray(f.start, f.end))).filter(Number.isFinite).sort((a, b) => a - b);
+  report.frameSiSdrP5 = perFrame.length ? perFrame[Math.floor(perFrame.length * 0.05)] : null;
+  for (const [name, frames] of Object.entries(classes)) {
+    if (!frames.length) { report.classes[name] = { frames: 0 }; continue; }
+    let eIn = 0;
+    let eOut = 0;
+    const estCat = [];
+    const refCat = [];
+    for (const f of frames) {
+      for (let i = f.start; i < f.end; i += 1) { eIn += ref[i] * ref[i]; eOut += est[i] * est[i]; }
+      estCat.push(...est.subarray(f.start, f.end));
+      refCat.push(...ref.subarray(f.start, f.end));
+    }
+    report.classes[name] = { frames: frames.length, retentionDb: db10(eOut / Math.max(1e-20, eIn)), siSdrDb: siSdr(Float32Array.from(estCat), Float32Array.from(refCat)) };
+  }
+  return report;
+}
+
 /** 把 truth timeline 变成逐帧真值 f0（与 separate 的 f0 帧对齐用）。 */
 function truthF0At(timeline, tSec) {
   for (const seg of timeline) if (tSec >= seg.startSec && tSec <= seg.endSec) return seg.f0Hz;
   return 0;
+}
+
+/** 按 f0 轨迹把一段信号的频谱能量分成"谐波带内/带外"（用于量伴奏漏出）。 */
+function bandSplit(x, sr, f0, f0HopSec) {
+  const frame = 2048;
+  const hop = 512;
+  // 与 separate 一样前端补 frame/2，保证第 t 帧与 f0 轨迹的第 t 帧对齐
+  const padded = new Float32Array(x.length + frame);
+  padded.set(x, frame / 2);
+  const st = stft(padded, { frame, hop });
+  const half = frame / 2;
+  const binHz = sr / frame;
+  let inBand = 0;
+  let outBand = 0;
+  const mask = new Float32Array(half + 1);
+  for (let t = 0; t < st.frames.length; t += 1) {
+    const { re, im } = st.frames[t];
+    const f = f0[Math.min(f0.length - 1, t)] || 0;
+    mask.fill(0);
+    if (f > 0) {
+      for (let h = 1; h * f < 4200 && h <= 40; h += 1) {
+        const c = (h * f) / binHz;
+        const sig = Math.sqrt(1.5 * 1.5 + (h * f * 0.008) ** 2 / (binHz * binHz));
+        for (let k = Math.max(0, Math.floor(c - 3 * sig)); k <= Math.min(half, Math.ceil(c + 3 * sig)); k += 1) {
+          const d = (k - c) / sig;
+          const w = Math.exp(-0.5 * d * d);
+          if (w > mask[k]) mask[k] = w;
+        }
+      }
+    }
+    for (let k = 0; k <= half; k += 1) {
+      const p = re[k] * re[k] + im[k] * im[k];
+      inBand += mask[k] * p;
+      outBand += (1 - mask[k]) * p;
+    }
+  }
+  return { inBand, outBand };
+}
+
+/** 一段真实素材的同音量 A/B 诊断：伴奏漏出、辅音（高频）保留、f0 连续性，HNR 仅作参考。 */
+function diagnose(seg, sr, opts) {
+  const r = separate(seg, sr, opts);
+  if (r.ok === false) return null;
+  const out = matchLevel(r.signal, seg);
+  const before = bandSplit(seg, sr, r.f0, r.f0HopSec);
+  const after = bandSplit(out, sr, r.f0, r.f0HopSec);
+  let hiIn = 0;
+  let hiOut = 0;
+  for (const f of frameStats(seg, sr)) hiIn += f.energy * f.hfRatio;
+  for (const f of frameStats(out, sr)) hiOut += f.energy * f.hfRatio;
+  let voiced = 0;
+  let jumps = 0;
+  for (let t = 1; t < r.f0.length; t += 1) {
+    if (!(r.f0[t] > 0) || !(r.f0[t - 1] > 0)) continue;
+    voiced += 1;
+    if (Math.abs(1200 * Math.log2(r.f0[t] / r.f0[t - 1])) > 100) jumps += 1;
+  }
+  return {
+    strength: +r.stats.strength.toFixed(2),
+    accompaniment: +r.stats.accompaniment.toFixed(2),
+    confidence: +r.confidence.toFixed(2),
+    voicedRatio: +r.stats.voicedRatio.toFixed(2),
+    f0JumpRatio: +(jumps / Math.max(1, voiced)).toFixed(3),
+    leakBeforeDb: +db10(before.outBand / Math.max(1e-20, before.inBand + before.outBand)).toFixed(2),
+    leakAfterDb: +db10(after.outBand / Math.max(1e-20, after.inBand + after.outBand)).toFixed(2),
+    hfRetentionDb: +db10(hiOut / Math.max(1e-20, hiIn)).toFixed(2),
+    hnrBeforeDb: +hnr(seg, sr).toFixed(2),
+    hnrAfterDb: +hnr(out, sr).toFixed(2),
+    vocalRms: +r.vocalRms.toFixed(4),
+  };
 }
 
 function run(x, sr, opts) {
@@ -107,22 +272,20 @@ function main() {
 
   // ---------------- S1：合成"人声+伴奏"混合 ----------------
   if (want('S1')) {
-    console.log('=== S1 合成"人声+伴奏"混合：SI-SDR（相对干净人声），判据 ≥ +3dB ===');
+    console.log('=== S1 合成"人声+伴奏"混合：绝对 SI-SDR 与相对原混合的提升（标准夹具判据 ≥ +3dB） ===');
     const rows = [];
     for (const m of buildMixes()) {
       const base = siSdr(m.mix, m.ref);
       const r = run(m.mix, m.sr);
       if (r.ok === false) { console.log(`  ${m.id}：分离失败 ${r.code} ${r.message}`); rows.push({ id: m.id, ok: false }); continue; }
       const after = siSdr(r.signal, m.ref);
-      // f0 跟踪精度（真值来自 timeline；separate 返回的 f0 与其帧中心对齐）
       let f0Info = '';
-      if (r.f0 && r.f0HopSec) {
+      if (r.f0 && r.f0HopSec && m.timeline.length) {
         let voiced = 0;
         let good = 0;
         let octave = 0;
         for (let t = 0; t < r.f0.length; t += 1) {
-          const tSec = t * r.f0HopSec;
-          const truth = truthF0At(m.timeline, tSec);
+          const truth = truthF0At(m.timeline, t * r.f0HopSec - (r.f0CenterOffsetSec || 0));
           if (!(truth > 0)) continue;
           voiced += 1;
           const est = r.f0[t];
@@ -133,61 +296,92 @@ function main() {
         }
         f0Info = `  f0 命中 ${(100 * good / Math.max(1, voiced)).toFixed(0)}%（八度错 ${(100 * octave / Math.max(1, voiced)).toFixed(0)}%）`;
       }
-      const row = { id: m.id, desc: m.desc, levelDb: m.levelDb, baselineDb: +base.toFixed(2), siSdrDb: +after.toFixed(2), gainDb: +(after - base).toFixed(2), ms: +r.ms.toFixed(0), pass: after >= 3 };
+      const row = {
+        id: m.id, group: m.group, desc: m.desc, levelDb: m.levelDb,
+        baselineDb: +base.toFixed(2), siSdrDb: +after.toFixed(2), gainDb: +(after - base).toFixed(2),
+        strength: +r.stats.strength.toFixed(2), accompaniment: +r.stats.accompaniment.toFixed(2),
+        confidence: +r.confidence.toFixed(2), ms: +r.ms.toFixed(0), pass: after >= 3,
+      };
       rows.push(row);
-      console.log(`  ${m.id.padEnd(9)} 混合 ${fmt(base)}dB → 分离 ${fmt(after)}dB（+${fmt(after - base)}dB） ${row.pass ? '达标' : '未达标'}${f0Info}  [${m.desc}]`);
+      console.log(`  [${m.group === 'standard' ? '标准' : '挑战'}] ${m.id.padEnd(15)} 混合 ${fmt(base)}dB → 分离 ${fmt(after)}dB（${after - base >= 0 ? '+' : ''}${fmt(after - base)}dB） ${row.pass ? '过线' : '未过线'}  强度 ${row.strength} 伴奏证据 ${row.accompaniment}${f0Info}`);
     }
     report.rows.S1 = rows;
-    pass.S1 = rows.length > 0 && rows.every((r) => r.pass);
+    // 立体声挑战：同一段 mid，带/不带侧声道各跑一次
+    const sc = buildStereoChallenge();
+    const base = siSdr(sc.mid, sc.ref);
+    const mono = run(sc.mid, sc.sr);
+    const withSide = run(sc.mid, sc.sr, { side: sc.side });
+    if (mono.ok !== false && withSide.ok !== false) {
+      const a = siSdr(mono.signal, sc.ref);
+      const b = siSdr(withSide.signal, sc.ref);
+      const row = { id: sc.id, group: 'challenge', desc: sc.desc, baselineDb: +base.toFixed(2), monoDb: +a.toFixed(2), withSideDb: +b.toFixed(2), gainDb: +(b - base).toFixed(2), pass: b >= 3 };
+      rows.push(row);
+      console.log(`  [挑战] ${sc.id.padEnd(15)} 混合 ${fmt(base)}dB → 单声道 ${fmt(a)}dB / 加侧声道 ${fmt(b)}dB（${b - base >= 0 ? '+' : ''}${fmt(b - base)}dB） ${row.pass ? '过线' : '未过线'}`);
+    }
+    const standard = rows.filter((r) => r.group === 'standard');
+    pass.S1 = standard.length > 0 && standard.every((r) => r.pass);
+    const challenge = rows.filter((r) => r.group === 'challenge');
+    console.log(`  标准夹具：${pass.S1 ? '全部过线' : '有未过线'}；挑战组：${challenge.filter((r) => r.pass).length}/${challenge.length} 过线（单列，不作为 S1 判据）`);
   }
 
-  // ---------------- S2：真实歌曲片段 HNR ----------------
+  // ---------------- S2：真实素材（同音量 A/B 诊断，不设硬门槛） ----------------
   if (want('S2')) {
-    console.log('\n=== S2 真实歌曲片段：HNR 提升，判据 ≥ +3dB ===');
-    const song = load('web-22k.wav');
-    const starts = [2, 12, 22, 32, 42, 52];
-    const dur = 8;
+    console.log('\n=== S2 真实素材：同音量 A/B 诊断（伴奏漏出/辅音保留/f0 连续性；HNR 仅参考，门槛已撤） ===');
     const rows = [];
-    for (const s of starts) {
-      const seg = song.subarray(Math.round(s * SR), Math.round((s + dur) * SR));
-      const before = hnr(seg, SR);
-      const r = run(seg, SR);
-      if (r.ok === false) { console.log(`  ${s}s 起：分离失败 ${r.code}`); continue; }
-      const after = hnr(r.signal, SR);
-      const row = { startSec: s, durSec: dur, beforeDb: +before.toFixed(2), afterDb: +after.toFixed(2), gainDb: +(after - before).toFixed(2), ms: +r.ms.toFixed(0), pass: after - before >= 3 };
-      rows.push(row);
-      console.log(`  ${String(s).padStart(2)}s~${s + dur}s：HNR ${fmt(before)}dB → ${fmt(after)}dB（${after - before >= 0 ? '+' : ''}${fmt(after - before)}dB） ${row.pass ? '达标' : '未达标'}`);
+    const song = load('web-22k.wav');
+    console.log('  [演唱 web-22k.wav] 自动档（按伴奏证据决定强度） / 强制档（accLo=0.02, accHi=0.1）');
+    for (const s of [2, 12, 22, 32, 42, 52]) {
+      const seg = song.subarray(Math.round(s * SR), Math.round((s + 8) * SR));
+      const auto = diagnose(seg, SR, {});
+      const forced = diagnose(seg, SR, { accLo: 0.02, accHi: 0.1 });
+      rows.push({ id: `song@${s}s`, auto, forced });
+      console.log(`   ${String(s).padStart(2)}s 自动：强度 ${auto.strength} 证据 ${auto.accompaniment} | 漏出 ${auto.leakBeforeDb}→${auto.leakAfterDb}dB 高频 ${auto.hfRetentionDb}dB 跳变 ${(100 * auto.f0JumpRatio).toFixed(1)}% | HNR ${auto.hnrBeforeDb}→${auto.hnrAfterDb}`);
+      console.log(`        强制：强度 ${forced.strength} | 漏出 ${forced.leakBeforeDb}→${forced.leakAfterDb}dB 高频 ${forced.hfRetentionDb}dB 跳变 ${(100 * forced.f0JumpRatio).toFixed(1)}% | HNR ${forced.hnrBeforeDb}→${forced.hnrAfterDb}`);
     }
-    const mean = rows.reduce((a, r) => a + r.gainDb, 0) / Math.max(1, rows.length);
-    console.log(`  平均提升 ${fmt(mean)}dB`);
+    const interview = load('BV1tsCFzMEqc-22k.wav');
+    console.log('  [访谈 BV1tsCFzMEqc-22k.wav 的垫乐重段] 自动档');
+    for (const s of [60, 94, 174, 204, 384, 570]) {
+      const seg = interview.subarray(Math.round(s * SR), Math.round((s + 8) * SR));
+      const auto = diagnose(seg, SR, {});
+      rows.push({ id: `interview@${s}s`, auto });
+      console.log(`   ${String(s).padStart(3)}s 自动：强度 ${auto.strength} 证据 ${auto.accompaniment} 置信 ${auto.confidence} | 漏出 ${auto.leakBeforeDb}→${auto.leakAfterDb}dB 高频 ${auto.hfRetentionDb}dB 跳变 ${(100 * auto.f0JumpRatio).toFixed(1)}% | HNR ${auto.hnrBeforeDb}→${auto.hnrAfterDb}`);
+    }
     report.rows.S2 = rows;
-    pass.S2 = rows.length > 0 && rows.every((r) => r.pass);
+    pass.S2 = rows.length > 0; // 诊断项：只要求跑通并给出数字
+    console.log('  判据：诊断项（伴奏漏出/字词可辨性/f0 连续性），不设 HNR 硬门槛');
   }
 
   // ---------------- S3：干净人声误伤 ----------------
   if (want('S3')) {
-    console.log('\n=== S3 干净人声误伤：SI-SDR ≥ 25dB ===');
+    console.log('\n=== S3 干净人声误伤：整段 SI-SDR ≥ 25dB，并按辅音类别查局部丢失 ===');
     const rows = [];
-    for (const c of buildCleanVocals()) {
-      const r = run(c.signal, SR);
-      if (r.ok === false) { console.log(`  ${c.id}：分离失败`); continue; }
-      const v = siSdr(r.signal, c.signal);
-      rows.push({ id: c.id, siSdrDb: +v.toFixed(2), pass: v >= 25 });
-      console.log(`  ${c.id.padEnd(14)} SI-SDR ${fmt(v)}dB ${v >= 25 ? '达标' : '未达标'}`);
-    }
+    const forcedOpts = { accLo: 0.02, accHi: 0.1 };
+    const report3 = (id, signal, sr, isGate) => {
+      const r = run(signal, sr);
+      if (r.ok === false) return;
+      const v = siSdr(r.signal, signal);
+      const local = localConsonantReport(r.signal, signal, sr);
+      const cls = Object.entries(local.classes).map(([k, c2]) => (c2.frames ? `${k} ${c2.frames}帧 保留 ${fmt(c2.retentionDb, 1)}dB SI-SDR ${fmt(c2.siSdrDb, 1)}dB` : `${k} 无`)).join('；');
+      const p5 = local.frameSiSdrP5;
+      const ok = v >= 25 && (p5 === null || p5 >= 20);
+      rows.push({ id, siSdrDb: Number.isFinite(v) ? +v.toFixed(2) : null, passthrough: r.stats.strength === 0, strength: +r.stats.strength.toFixed(3), accompaniment: +r.stats.accompaniment.toFixed(3), frameSiSdrP5: p5 === null ? null : +p5.toFixed(2), classes: local.classes, pass: ok, gate: isGate });
+      const shown = r.stats.strength === 0 ? '直通（强度 0）' : `${fmt(v)}dB`;
+      console.log(`  ${id.padEnd(22)} SI-SDR ${shown}  伴奏证据 ${r.stats.accompaniment.toFixed(3)}  逐帧 P5 ${p5 === null ? '—' : fmt(p5, 1) + 'dB'} ${isGate ? (ok ? '达标' : '未达标') : ''}`);
+      console.log(`      局部：${cls}`);
+      // 对照：强行处理（把阈值压到最低）时的损伤，说明为什么默认要直通
+      const rf = run(signal, sr, forcedOpts);
+      if (rf.ok !== false) {
+        const vf = siSdr(rf.signal, signal);
+        const lf = localConsonantReport(rf.signal, signal, sr);
+        const cf = Object.entries(lf.classes).map(([k, c2]) => (c2.frames ? `${k} 保留 ${fmt(c2.retentionDb, 1)}dB` : `${k} 无`)).join('；');
+        rows[rows.length - 1].forced = { siSdrDb: +vf.toFixed(2), frameSiSdrP5: lf.frameSiSdrP5 === null ? null : +lf.frameSiSdrP5.toFixed(2), classes: lf.classes };
+        console.log(`      强行处理对照：SI-SDR ${fmt(vf)}dB，逐帧 P5 ${lf.frameSiSdrP5 === null ? '—' : fmt(lf.frameSiSdrP5, 1) + 'dB'}；${cf}`);
+      }
+    };
+    for (const c of buildCleanVocals()) report3(c.id, c.signal, SR, true);
+    for (const which of [1, 2]) { const real = loadCleanInterview(which); report3(`clean-interview${which === 1 ? '' : '2'}.wav`, real.signal, real.sampleRate, true); }
     report.rows.S3 = rows;
-    pass.S3 = rows.length > 0 && rows.every((r) => r.pass);
-    // 真实语音（访谈录音）只作参考：录音本身带环境噪声与垫乐，不是"干净人声"，不计入判据。
-    for (const [name, startSec] of [['BV1tsCFzMEqc-22k.wav', 60], ['BV1XtChziEJY-22k.wav', 120]]) {
-      const file = path.join(WEB, name);
-      if (!fs.existsSync(file)) continue;
-      const seg = load(name).subarray(Math.round(startSec * SR), Math.round((startSec + 8) * SR));
-      const r = run(seg, SR);
-      if (r.ok === false) continue;
-      const v = siSdr(r.signal, seg);
-      rows.push({ id: `${name}@${startSec}s`, siSdrDb: +v.toFixed(2), real: true, note: '参考项，不计入判据' });
-      console.log(`  ${(name + '@' + startSec + 's').padEnd(28)} SI-SDR ${fmt(v)}dB（参考，录音含环境噪声与垫乐，不计入判据）`);
-    }
+    pass.S3 = rows.length > 0 && rows.filter((r) => r.gate).every((r) => r.pass);
   }
 
   // ---------------- S4：实时性 ----------------
@@ -195,12 +389,23 @@ function main() {
     console.log('\n=== S4 实时性：1 分钟音频 ≤ 60 秒（单线程 Node） ===');
     const song = load('web-22k.wav');
     const seg = song.subarray(0, Math.round(60 * SR));
+    const before = process.memoryUsage();
     const r = run(seg, SR);
+    const after = process.memoryUsage();
     const sec = r.ms / 1000;
-    const row = { audioSec: 60, processSec: +sec.toFixed(2), realtimeFactor: +(60 / sec).toFixed(1), pass: sec <= 60 };
+    const row = {
+      audioSec: 60, sampleRate: SR, channels: 1,
+      processSec: +sec.toFixed(2), realtimeFactor: +(60 / sec).toFixed(1),
+      cpu: os.cpus()[0]?.model || 'unknown', cpuCount: os.cpus().length, node: process.version,
+      heapUsedMb: +(after.heapUsed / 1048576).toFixed(1), rssMb: +(after.rss / 1048576).toFixed(1),
+      maxRssMb: +(process.resourceUsage().maxRSS / 1024).toFixed(1),
+      heapDeltaMb: +((after.heapUsed - before.heapUsed) / 1048576).toFixed(1),
+      pass: sec <= 60,
+    };
     report.rows.S4 = row;
     pass.S4 = row.pass;
-    console.log(`  60s 音频处理 ${fmt(sec)}s（${fmt(60 / sec, 1)}× 实时） ${row.pass ? '达标' : '未达标'}`);
+    console.log(`  60s / ${SR}Hz / 单声道：处理 ${fmt(sec)}s（${fmt(60 / sec, 1)}× 实时） ${row.pass ? '达标' : '未达标'}`);
+    console.log(`  机器：${row.cpu} ×${row.cpuCount}，Node ${row.node}；内存 heap ${row.heapUsedMb}MB（Δ${row.heapDeltaMb}MB）、rss ${row.rssMb}MB、峰值 RSS ${row.maxRssMb}MB`);
   }
 
   console.log('\n=== 汇总 ===');

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T11:23:05.001Z",
+  "generatedAt": "2026-12-09T11:35:12.643Z",
   "contractVersion": "v2",
   "engine": "vocoder",
   "dry": [
@@ -7,120 +7,120 @@
       "noteIndex": 0,
       "takeId": "u4",
       "targetHz": 440,
-      "referenceDb": 7.62,
-      "formantPct": 18.6,
+      "referenceDb": 10.58,
+      "formantPct": 18.8,
       "yinF0": 440.1,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 4.56,
+      "envelopeDistanceDb": 3.92,
       "hnrInDb": 30.83,
-      "hnrOutDb": 28.93
+      "hnrOutDb": 29.21
     },
     {
       "noteIndex": 1,
       "takeId": "u3",
       "targetHz": 523.25,
-      "referenceDb": 3.54,
-      "formantPct": 8.5,
-      "yinF0": 523.42,
+      "referenceDb": 4.63,
+      "formantPct": 9.9,
+      "yinF0": 523.43,
       "periodF0": 525,
       "pitchErrorCents": 0.6,
       "crossCheckCents": 5.8,
-      "envelopeDistanceDb": 5.7,
+      "envelopeDistanceDb": 6.21,
       "hnrInDb": 33.23,
-      "hnrOutDb": 31.96
+      "hnrOutDb": 31.87
     },
     {
       "noteIndex": 2,
       "takeId": "u2",
       "targetHz": 587.33,
-      "referenceDb": 2.39,
+      "referenceDb": 2.63,
       "formantPct": 48.6,
       "yinF0": 587.36,
       "periodF0": 580.26,
       "pitchErrorCents": 0.1,
       "crossCheckCents": -21,
-      "envelopeDistanceDb": 6.38,
+      "envelopeDistanceDb": 6.02,
       "hnrInDb": 36.56,
-      "hnrOutDb": 27.9
+      "hnrOutDb": 29.76
     },
     {
       "noteIndex": 3,
       "takeId": "u3",
       "targetHz": 523.25,
-      "referenceDb": 3.01,
-      "formantPct": 16,
+      "referenceDb": 3.49,
+      "formantPct": 62.6,
       "yinF0": 523.41,
       "periodF0": 525,
       "pitchErrorCents": 0.5,
       "crossCheckCents": 5.8,
-      "envelopeDistanceDb": 3.73,
+      "envelopeDistanceDb": 4.2,
       "hnrInDb": 33.46,
-      "hnrOutDb": 32.19
+      "hnrOutDb": 32.22
     },
     {
       "noteIndex": 4,
       "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 3.98,
-      "formantPct": 112.6,
+      "referenceDb": 3.58,
+      "formantPct": 114.6,
       "yinF0": 440.1,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 3.01,
+      "envelopeDistanceDb": 2.46,
       "hnrInDb": 35.03,
-      "hnrOutDb": 32.64
+      "hnrOutDb": 32.82
     },
     {
       "noteIndex": 5,
       "takeId": "u1",
       "targetHz": 392,
-      "referenceDb": 1.29,
-      "formantPct": 93,
+      "referenceDb": 1.42,
+      "formantPct": 91.5,
       "yinF0": 392.06,
       "periodF0": 393.75,
       "pitchErrorCents": 0.3,
       "crossCheckCents": 7.7,
-      "envelopeDistanceDb": 3.79,
+      "envelopeDistanceDb": 3.93,
       "hnrInDb": 34.27,
-      "hnrOutDb": 29.3
+      "hnrOutDb": 29.57
     },
     {
       "noteIndex": 6,
       "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 1.85,
-      "formantPct": 40.8,
-      "yinF0": 440.1,
+      "referenceDb": 1.73,
+      "formantPct": 37,
+      "yinF0": 440.11,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 3.2,
+      "envelopeDistanceDb": 2.28,
       "hnrInDb": 34.85,
-      "hnrOutDb": 32.52
+      "hnrOutDb": 32.44
     },
     {
       "noteIndex": 7,
       "takeId": "u3",
       "targetHz": 440,
-      "referenceDb": 2.22,
-      "formantPct": 15.4,
-      "yinF0": 440.12,
+      "referenceDb": 1.84,
+      "formantPct": 14.8,
+      "yinF0": 440.13,
       "periodF0": 441,
       "pitchErrorCents": 0.5,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 3.39,
+      "envelopeDistanceDb": 4.17,
       "hnrInDb": 33.57,
-      "hnrOutDb": 31.69
+      "hnrOutDb": 29.27
     }
   ],
   "mix": {
-    "clickRatio": 0.53,
+    "clickRatio": 0.56,
     "rmsSpreadDb": 0,
     "peak": 0.9,
-    "dc": 0.00188
+    "dc": 0.00191
   },
   "controls": {
     "identity": {
@@ -135,19 +135,19 @@
     "correct": {
       "id": "correct",
       "pitchErrorCents": 0.2,
-      "envelopeDistanceDb": 1.6345800400014747,
-      "formantPct": 1.9,
-      "referenceDb": 0.81,
-      "hnrDropDb": 0.71,
+      "envelopeDistanceDb": 1.5234727193790507,
+      "formantPct": 0.8,
+      "referenceDb": 0.69,
+      "hnrDropDb": 0.93,
       "clickRatio": 1
     },
     "wrong-pitch": {
       "id": "wrong-pitch",
       "pitchErrorCents": 100,
-      "envelopeDistanceDb": 2.317635397627298,
-      "formantPct": 2.6,
-      "referenceDb": 1.23,
-      "hnrDropDb": 2.22,
+      "envelopeDistanceDb": 2.1905897466658146,
+      "formantPct": 2.8,
+      "referenceDb": 1.06,
+      "hnrDropDb": 2.44,
       "clickRatio": 1
     },
     "formant-shift": {
@@ -162,11 +162,11 @@
     "click": {
       "id": "click",
       "pitchErrorCents": 0.2,
-      "envelopeDistanceDb": 1.6502774076135762,
-      "formantPct": 1.5,
-      "referenceDb": 0.79,
-      "hnrDropDb": 0.41,
-      "clickRatio": 4.33
+      "envelopeDistanceDb": 1.538144510607349,
+      "formantPct": 0.8,
+      "referenceDb": 0.67,
+      "hnrDropDb": 0.61,
+      "clickRatio": 4.38
     }
   },
   "calibration": {
@@ -186,9 +186,7 @@
       "referenceDb": 3
     }
   },
-  "failures": [
-    "第 2 字 HNR 36.56→27.9dB（下降 -8.7，下限 25）"
-  ],
+  "failures": [],
   "warnings": [],
-  "pass": false
+  "pass": true
 }
