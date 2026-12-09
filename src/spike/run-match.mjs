@@ -1,4 +1,4 @@
-// 职责：端到端跑通「读素材 → 切分 → 匹配 → 变调 → 拼装 → 出 WAV 与报告」。
+﻿// 职责：端到端跑通「读素材 → 切分 → 匹配 → 变调 → 拼装 → 出 WAV 与报告」。
 // 决策：测试用真值边界（秒）切分，先把匹配与调音的问题与切分问题隔离开。
 
 import fs from 'node:fs';
@@ -51,7 +51,7 @@ const matched = matchUnits(unitsByTake, melody, {
   timbreProbe: makeTimbreProbe({
     truth,
     sampleRate: SR,
-    gateDb: 11.8,
+    gateDb: 14.0,
     resynth: (unit, hz, durSec, sr) => renderSyllable(unit, hz, durSec, sr, { engine: 'vocoder2' }),
   }),
   timbreTopK: 4,

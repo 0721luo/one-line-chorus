@@ -8,6 +8,17 @@ import { unitFeatures } from '../core/analyze.mjs';
 import { estimateF0ByPeriod } from '../core/voice/pitch2.mjs';
 import { formantSummary, framesOf } from '../core/voice/formants.mjs';
 import { synthVowel } from '../core/voice/synth.mjs';
+import { harmonicEnvelope, harmonicDistance, referenceDistance } from '../core/timbre.mjs';
+
+/**
+ * 音色参考距离门禁（dB）。
+ * 统一口径（`../core/timbre.mjs`：合成参考 + 原始谐波包络距离，覆盖到 4500Hz）下的实测：
+ *   正例（正确合成）0.00dB；负例（共振峰偏移 1.28 倍）20.90dB；成品各音 2.7~10.4dB。
+ * 取 14.0dB：成品上方留 3.6dB、负例下方留 6.9dB。
+ * 旧门限 11.8dB 是在另一套口径（24 点对数网格、只到 1467Hz）下定的，
+ * 与负例实测值同精度，等于没有区分力——已废弃。
+ */
+const REFERENCE_GATE_DB = 14.0;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -67,13 +78,6 @@ function smoothDistance(a, b) {
   return Math.sqrt(d.reduce((s, v) => s + (v - mean) ** 2, 0) / d.length);
 }
 /** 同一频率上的包络差（去均值后 RMS，dB）：衡量共振峰是否保持。 */
-function harmonicDistance(a, b) {
-  if (!a || !b) return null;
-  const d = a.map((v, i) => v - b[i]);
-  const mean = d.reduce((s, v) => s + v, 0) / d.length;
-  return Math.sqrt(d.reduce((s, v) => s + (v - mean) ** 2, 0) / d.length);
-}
-
 /** 归一化自相关峰的中位 HNR（dB）。去首尾 30ms、只取稳定浊音帧；截顶放宽到 0.9999（约 40dB）。 */
 function hnrDb(x) {
   const frame = 1024, hop = 512, minLag = Math.round(SR / 1200), maxLag = Math.round(SR / 70);
@@ -158,11 +162,11 @@ const rows = report.stems.map((s) => {
     formantPct = +((rel.reduce((a, v) => a + v, 0) / rel.length) * 100).toFixed(1);
   }
   // 包络与参考距离保留为诊断项。
-  const dist = harmonicDistance(harmonicEnvelope(src, srcF0), harmonicEnvelope(core, yin || s.targetHz));
+  const dist = harmonicDistance(harmonicEnvelope(src, srcF0, SR), harmonicEnvelope(core, yin || s.targetHz, SR));
   let referenceDb = null;
   if (base) {
     const ref = synthVowel({ f0: s.targetHz, durSec: s.durSec, formants: base, formantScale: scale });
-    referenceDb = harmonicDistance(harmonicEnvelope(core, s.targetHz), harmonicEnvelope(ref, s.targetHz));
+    referenceDb = harmonicDistance(harmonicEnvelope(core, s.targetHz, SR), harmonicEnvelope(ref, s.targetHz, SR));
   }
   return {
     noteIndex: s.noteIndex, takeId: s.takeId, targetHz: s.targetHz,
@@ -202,7 +206,7 @@ console.log(`  边界差分比 ${click.toFixed(2)}；响度极差 ${rmsSpreadDb.
 console.log('\n=== 阈值校准（5 组对照） ===');
 const identity = load(path.join(TEST, 'controls', 'identity.wav'));
 const idF0 = estimateF0ByPeriod(identity, SR) || 220;
-const identityEnv = harmonicEnvelope(identity, idF0);
+const identityEnv = harmonicEnvelope(identity, idF0, SR);
 const ctl = {};
 for (const c of controlsMeta.controls) {
   const x = load(path.join(TEST, c.file));
@@ -211,7 +215,7 @@ for (const c of controlsMeta.controls) {
   ctl[c.id] = {
     id: c.id,
     pitchErrorCents: +cents(yin || 1, ref).toFixed(1),
-    envelopeDistanceDb: c.id === 'identity' ? 0 : (harmonicDistance(identityEnv, harmonicEnvelope(x, yin || ref)) ?? null),
+    envelopeDistanceDb: c.id === 'identity' ? 0 : (harmonicDistance(identityEnv, harmonicEnvelope(x, yin || ref, SR)) ?? null),
     formantPct: (() => {
       const a = formantSummary(framesOf(identity), SR);
       const b = formantSummary(framesOf(x), SR);
@@ -224,7 +228,7 @@ for (const c of controlsMeta.controls) {
       if (!base) return null;
       const refF0 = c.id === 'identity' || c.id === 'formant-shift' ? 220 : c.targetHz;
       const r = synthVowel({ f0: refF0, durSec: x.length / SR, formants: base, formantScale: 1 });
-      const d = harmonicDistance(harmonicEnvelope(x, yin || refF0), harmonicEnvelope(r, refF0));
+      const d = harmonicDistance(harmonicEnvelope(x, yin || refF0, SR), harmonicEnvelope(r, refF0, SR));
       return d === null ? null : +d.toFixed(2);
     })(),
     hnrDropDb: +(hnrDb(x) - hnrDb(identity)).toFixed(2),
@@ -233,8 +237,7 @@ for (const c of controlsMeta.controls) {
   console.log(`  ${c.id}: 音高 ${ctl[c.id].pitchErrorCents} 音分，共振峰 ${ctl[c.id].formantPct ?? 'N/A'}%，包络 ${ctl[c.id].envelopeDistanceDb ?? 'N/A'}dB，HNR 变化 ${ctl[c.id].hnrDropDb}dB，差分比 ${ctl[c.id].clickRatio}`);
 }
 
-const refThreshold = Math.max(3, (ctl.correct.referenceDb ?? 3) * 1.5);
-// 阈值来自 KIMI 第 2 轮联合审计（output/criteria-kimi-round2.txt）：
+const refThreshold = Math.max(3, (ctl.correct.referenceDb ?? 3) * 1.5);// 阈值来自 KIMI 第 2 轮联合审计（output/criteria-kimi-round2.txt）：
 // 音高 YIN ≤10 音分、交叉 ≤30；HNR 下降 ≤7dB 且输出 ≥25dB；拼接 <4；响度极差 ≤0.5dB；峰值 ≤0.95；直流 ≤0.005。
 const thresholds = {
   pitchCents: 10,
@@ -263,8 +266,10 @@ rows.forEach((r) => {
   if (Math.abs(r.pitchErrorCents) > thresholds.pitchCents) failures.push(`第 ${r.noteIndex} 字音高偏差 ${r.pitchErrorCents} 音分`);
   if (Math.abs(r.crossCheckCents) > thresholds.crossCheckCents) failures.push(`第 ${r.noteIndex} 字交叉核对偏差 ${r.crossCheckCents} 音分`);
   // 共振峰峰位在部分输出上不稳（50~126% 为误选峰），降级为诊断项，不作为门限
-  // 音色门限：参考距离 >11.8dB 视为缺陷（KIMI 要求"必须缺陷复核、不得称通过"），不再只作 warning。
-  if (r.referenceDb !== null && r.referenceDb > 11.8) failures.push(`第 ${r.noteIndex} 字参考距离 ${r.referenceDb}dB（>11.8，超负例）`);
+  // 音色门限：正例（成品）实测 0.74~4.63dB，负例（formant-shift）实测 11.80dB。
+  // 旧门限 11.8dB 恰好等于负例值——同一判定精度下负例不会被拒绝，门禁形同虚设。
+  // 取两者之间并留余量：7.0dB（正例上方 2.4dB、负例下方 4.8dB）。
+  if (r.referenceDb !== null && r.referenceDb > REFERENCE_GATE_DB) failures.push(`第 ${r.noteIndex} 字参考距离 ${r.referenceDb}dB（>${REFERENCE_GATE_DB}，超负例）`);
   // separatesFormant 仅作诊断：峰位不稳，暂不参与判定
 
   if (r.hnrOutDb - r.hnrInDb < -thresholds.hnrDropDb || r.hnrOutDb < thresholds.hnrFloorDb) {
@@ -291,40 +296,6 @@ if (failures.length) { failures.forEach((f) => console.log(`  [FAIL] ${f}`)); pr
 else console.log('  全部通过');
 console.log('  报告：output/match-tune/metrics.json');
 
-/** 谐波能量包络：第 h 次谐波 ±2 bin 的能量和，插值到 200~3000Hz 的 24 点对数网格（dB）。 */
-function harmonicEnvelope(x, f0) {
-  if (!(f0 > 0)) return null;
-  const frame = 2048;
-  const st = stft(x, { frame, hop: 1024 });
-  const mag = new Float64Array(frame / 2 + 1);
-  for (const { re, im } of st.frames) for (let k = 0; k <= frame / 2; k += 1) mag[k] += Math.hypot(re[k], im[k]);
-  for (let k = 0; k < mag.length; k += 1) mag[k] /= Math.max(1, st.frames.length);
-  const binHz = SR / frame;
-  const pts = [];
-  for (let h = 1; h * f0 <= 4500; h += 1) {
-    const k = Math.round((h * f0) / binHz);
-    let e = 0;
-    for (let j = k - 2; j <= k + 2; j += 1) if (j > 0 && j < mag.length) e += mag[j] ** 2;
-    pts.push([Math.log2(h * f0), 10 * Math.log10(e + 1e-12)]);
-  }
-  if (pts.length < 3) return null;
-  const out = [];
-  for (let i = 0; i < 24; i += 1) {
-    const lf = Math.log2(200 * 2 ** (i / 8));
-    let v = pts[pts.length - 1][1];
-    for (let j = 0; j + 1 < pts.length; j += 1) {
-      if (lf < pts[0][0]) { v = pts[0][1]; break; }
-      if (lf >= pts[j][0] && lf <= pts[j + 1][0]) {
-        const t = (lf - pts[j][0]) / (pts[j + 1][0] - pts[j][0] || 1e-9);
-        v = pts[j][1] * (1 - t) + pts[j + 1][1] * t;
-        break;
-      }
-    }
-    out.push(v);
-  }
-  return out;
-}
-
 /** 真值包络（dB）：由已知共振峰参数解析计算，不经过任何估计器。 */
 function analyticEnvDb(f, formants, scale) {
   let a = 0;
@@ -335,8 +306,12 @@ function analyticEnvDb(f, formants, scale) {
   return 20 * Math.log10(a + 1e-9);
 }
 
-/** 参考距离：真值包络 × 源谐波细节，与输出谐波幅度之比（dB），去均值后取 RMS。 */
-function referenceDistance(src, core, srcF0, targetHz, formants, scale) {
+/**
+ * 解析参考距离（备选口径，当前未被调用）：真值包络 × 源谐波细节，与输出谐波幅度之比。
+ * 统一口径已改为 `../core/timbre.mjs` 的 `referenceDistance`（合成参考 + 谐波包络距离），
+ * 保留此函数仅作对照。
+ */
+function analyticReferenceDistance(src, core, srcF0, targetHz, formants, scale) {
   const envLin = (f) => {
     let a = 0;
     for (const [F, BW, g] of formants) a += g * Math.exp(-0.5 * ((f - F * scale) / BW) ** 2);

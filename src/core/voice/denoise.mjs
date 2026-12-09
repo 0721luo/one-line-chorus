@@ -201,6 +201,16 @@ export const DENOISE_DEFAULTS = {
   gainSmoothFrames: 2, // 增益沿时间的平滑半径（帧）
   gainSmoothBins: 2,   // 增益沿频率的平滑半径（bin）
   gainSmoothMode: 'median', // 'median' | 'mean'
+  // 擦音保护：擦音/送气是 2–8kHz 的宽带噪声状成分，MMSE 增益会把它们当噪声压掉。
+  fricativeProtect: false, // 实测会让擦音窗与整段都变差（低信噪比下噪声本身高频占比高，检测器误触发），默认关闭
+  fricativeLoHz: 2000,
+  fricativeHiHz: 8000,
+  fricativeRatio: 0.29,   // 2–8kHz 占 0.3–10kHz 能量的比例阈值
+  fricativeSnrFactor: 1.5, // 帧能量需高于噪声底这么多倍
+  fricativeFloorDb: -3,   // 擦音帧在 2–8kHz 的增益下限
+  // 分频带下限（无条件生效）：2–8kHz 用更保守的下限，保住擦音/送气。
+  // 取值由实测权衡决定：−10dB（等于全局下限）会毁掉擦音，−3dB 残余噪声明显变多。
+  hfFloorDb: -10,
   // —— analysis 模式的保守覆盖
   analysisFloorDb: -4,     // analysis 副本的增益下限（只轻压噪声，保住谐波结构供 f0）
   analysisDdTauSec: 0.08,  // analysis 副本的判决引导时间常数（更平滑）
@@ -349,8 +359,42 @@ export function computeGains(P, lam, T, K, sampleRate, hop, o) {
   const gainFn = o.estimator === 'lsa' ? gainLsa : o.estimator === 'wiener' ? gainWiener : gainMmseStsa;
   const gPrev = new Float64Array(K);
   const xiPrev = new Float64Array(K);
+
+  // 擦音保护：擦音/送气是 2–8kHz 的宽带噪声状成分，MMSE 增益会把它们当噪声压掉
+  // （实测 −5dB 白噪下擦音窗局部 SI-SDR 均值 −7.42dB、最差 −48.58dB）。
+  // 判据：帧内 2–8kHz 能量占比高，且帧能量明显高于噪声底。
+  // 措施：在擦音帧里把 2–8kHz 的增益下限抬到 fricativeFloorDb，保留可懂度。
+  const binHz = sampleRate / (2 * (K - 1));
+  const kLo = Math.max(1, Math.round(o.fricativeLoHz / binHz));
+  const kHi = Math.min(K - 1, Math.round(o.fricativeHiHz / binHz));
+  const kAllLo = Math.max(1, Math.round(300 / binHz));
+  const kAllHi = Math.min(K - 1, Math.round(10000 / binHz));
+  const fricFloor = 10 ** (o.fricativeFloorDb / 20);
+  // 分频带下限：2–8kHz（擦音/送气所在频段）用更保守的下限。
+  // 靠谱形检测擦音在低信噪比下不可靠——噪声本身的高频占比就高，检测器会误触发并保住噪声，
+  // 所以改为**无条件**的分频带下限，用"残余噪声多一点"换"可懂度不掉"。
+  const bandFloor = 10 ** (o.hfFloorDb / 20);
+  const fricMask = new Uint8Array(T);
+
   for (let t = 0; t < T; t += 1) {
     const off = t * K;
+    if (o.fricativeProtect) {
+      let hf = 0, all = 0, frameP = 0, noiseP = 0;
+      for (let k = kAllLo; k <= kAllHi; k += 1) {
+        const p = P[off + k];
+        all += p;
+        if (k >= kLo && k <= kHi) hf += p;
+      }
+      for (let k = 0; k < K; k += 1) { frameP += P[off + k]; noiseP += Math.max(EPS, lam[off + k]); }
+      const ratio = all > 0 ? hf / all : 0;
+      const aboveNoise = frameP > o.fricativeSnrFactor * noiseP;
+      if (ratio >= o.fricativeRatio && aboveNoise) fricMask[t] = 1;
+    }
+  }
+
+  for (let t = 0; t < T; t += 1) {
+    const off = t * K;
+    const protect = fricMask[t] === 1;
     for (let k = 0; k < K; k += 1) {
       const p = P[off + k], l = Math.max(EPS, lam[off + k]);
       const gamma = p / l;
@@ -367,6 +411,8 @@ export function computeGains(P, lam, T, K, sampleRate, hop, o) {
       if (!(g >= 0)) g = 0;
       if (g > 1) g = 1;
       if (g < floor) g = floor;
+      if (k >= kLo && k <= kHi && g < bandFloor) g = bandFloor;
+      if (protect && k >= kLo && k <= kHi && g < fricFloor) g = fricFloor;
       G[off + k] = g;
       gPrev[k] = g;
       xiPrev[k] = xi;

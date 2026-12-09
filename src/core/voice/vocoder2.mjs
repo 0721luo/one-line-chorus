@@ -44,6 +44,43 @@ function trueEnvelope(mag, order = 26, iters = 3) {
   }
   return env;
 }
+
+/**
+ * 谐波包络：已知源 f0 时，只在谐波峰（±1 bin 取最大）上取幅度，
+ * 再按频率插值成连续包络。
+ *
+ * 倒谱包络的两难：阶数低则过平滑（分辨不了 200Hz 宽的共振峰，实测第 2 字 1762Hz 处比参考低 25dB），
+ * 阶数高则开始跟随谐波纹波（实测 40/60/80 阶反而更差）。
+ * 我们只会在谐波位置采样包络，所以直接在谐波峰上取值最准确。
+ */
+function harmonicEnvelope(mag, srcF0) {
+  const binHz = sampleRateOf(mag);
+  const half = mag.length - 1;
+  const pts = [];
+  for (let h = 1; h * srcF0 < (half - 1) * binHz; h += 1) {
+    const k0 = Math.round((h * srcF0) / binHz);
+    let peak = 0;
+    for (let j = Math.max(1, k0 - 1); j <= Math.min(half, k0 + 1); j += 1) if (mag[j] > peak) peak = mag[j];
+    pts.push([k0, Math.max(peak, 1e-9)]);
+  }
+  const env = new Float64Array(mag.length);
+  if (pts.length < 2) return env.fill(1e-9);
+  let p = 0;
+  for (let k = 0; k <= half; k += 1) {
+    while (p < pts.length - 2 && k > pts[p + 1][0]) p += 1;
+    const [kA, vA] = pts[p], [kB, vB] = pts[Math.min(pts.length - 1, p + 1)];
+    if (k <= kA) { env[k] = vA; continue; }
+    if (k >= kB) { env[k] = vB; continue; }
+    const t = (k - kA) / (kB - kA || 1);
+    // 对数域插值：包络在 dB 上更接近线性
+    env[k] = Math.exp(Math.log(vA) * (1 - t) + Math.log(vB) * t);
+  }
+  return env;
+}
+
+/** 由 mag 长度反推 bin 宽度所需的采样率（模块内 FRAME 固定，采样率由调用方记录）。 */
+let _sr = 22050;
+function sampleRateOf() { return _sr; }
 /** 倒谱平滑包络（线性幅度）。 */
 function cepstralEnvelope(mag, order = 26) {
   const half = FRAME / 2;
@@ -253,8 +290,10 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const srcStart = Math.round(srcCenter - FRAME / 2);
     const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), nSrc - 1));
     const mag = frameMag(xa, srcStart);
-    const env = (envMethod === 'plain') ? cepstralEnvelope(mag, cepOrder) : trueEnvelope(mag, cepOrder, 3);
     const srcF0 = f0Guess[si];
+    const env = envMethod === 'plain' ? cepstralEnvelope(mag, cepOrder)
+      : envMethod === 'harmonic' ? harmonicEnvelope(mag, srcF0)
+        : trueEnvelope(mag, cepOrder, 3);
     const a = new Float32Array(maxH + 1);
     let noiseShape = env, p = 1;
     if (aperiodic) {
