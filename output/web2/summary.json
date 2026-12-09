@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T13:18:40.817Z",
+  "generatedAt": "2026-12-09T15:17:34.271Z",
   "sources": [
     {
       "id": "clean-interview",
@@ -60,7 +60,18 @@
         "strength": 0.09,
         "accompaniment": 0.262
       },
-      "error": "尝试 8 个窗口均失败：@6s 匹配：以下列无可行候选：2,6；@8s 匹配：以下列无可行候选：4,5,7；@7s 匹配：以下列无可行候选：2,5,6,7；@5s 匹配：以下列无可行候选：0,1,3；@9s 匹配：以下列无可行候选：2,3,5,6；@10s 匹配：以下列无可行候选：1,4,5,6；@2s 匹配：以下列无可行候选：0,3,4,6；@4s 匹配：以下列无可行候选：0,1,2,5"
+      "mode": "phrase",
+      "windowStartSec": 0,
+      "regions": 15,
+      "candidates": 14,
+      "melody": "55 62 55 55 57 52 52 52",
+      "medianF0": 205,
+      "pitchMedianCents": 0.53,
+      "pitchMaxCents": 6.01,
+      "peak": 0.798,
+      "durationSec": 6,
+      "file": "output/web2/song-street-noisy.wav",
+      "windowsTried": 8
     },
     {
       "id": "street-loud",
@@ -75,15 +86,15 @@
         "strength": 0.012,
         "accompaniment": 0.248
       },
-      "windowStartSec": 2,
-      "melody": "62 62 62 57 60 57 57 57",
-      "medianF0": 272.2,
-      "pitchMedianCents": 2.16,
-      "pitchMaxCents": 2.62,
-      "peak": 0.845,
+      "windowStartSec": 5,
+      "melody": "60 55 55 55 62 62 62 62",
+      "medianF0": 283.5,
+      "pitchMedianCents": 0.67,
+      "pitchMaxCents": 19.35,
+      "peak": 0.891,
       "durationSec": 6,
       "file": "output/web2/song-street-loud.wav",
-      "windowsTried": 5
+      "windowsTried": 2
     },
     {
       "id": "street-noisy2",

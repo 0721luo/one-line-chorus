@@ -37,13 +37,13 @@ export function matchUnits(unitsByTake, notes, opts = {}) {
       if (voiced / u.voicedMask.length < 0.4 || stretch < 0.5 || stretch > 2 || Math.abs(shift) > limit + 1e-10) continue;
       // 逐帧跨度检查：原先"任意一帧超过 12 半音就废掉整个候选"太脆——
       // 嘈杂素材上持续性的八度误判会让整个音节被剔除。改为按**比例**判定：
-      // 超过四分之一的浊音帧需要移调 12 半音以上，才认为这个音节的音高本身不稳定。
-      // 个别离群帧由合成器在取细结构时回落到单元中位（见 vocoder2）。
+      // 超过一半的浊音帧需要移调 12 半音以上，才认为这个音节的音高本身不稳定。
+      // 个别离群帧由合成器在取细结构时回落到单元中位（见 vocoder2 的 f0Guess）。
       let outlier = 0;
       for (let i = 0; i < u.f0Frames.length; i += 1) {
         if (u.voicedMask[i] === 1 && u.f0Frames[i] > 0 && Math.abs(12 * Math.log2(hz / u.f0Frames[i])) > 12 + 1e-10) outlier += 1;
       }
-      if (voiced > 0 && outlier / voiced > 0.25) continue;
+      if (voiced > 0 && outlier / voiced > 0.5) continue;
       candidates.push({ s, noteIndex: k, takeId: entries[s][0], unitIndex: u.index, unit: u, hz, duration,
         cost: 3 * Math.abs(shift) + Math.abs(Math.log2(stretch)), shiftSemitones: shift, stretchRatio: stretch, feasible: true });
     }

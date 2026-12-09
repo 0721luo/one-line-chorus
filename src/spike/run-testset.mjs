@@ -122,6 +122,92 @@ function hasSpectralSupport(x, f0) {
   return hits >= 2;
 }
 
+/**
+ * 短语模式：真实语音常是一串短句（0.7~0.8s）而不是一段连续长句，
+ * 此时"6 秒窗口里切 8 个连续音节"必然失败。改为：
+ *   1) 用降噪器的语音存在概率定位活跃段；
+ *   2) 每个活跃段内按 ~0.30s 切音节；
+ *   3) 过滤掉浊音比低或 f0 离谱的；
+ *   4) 从全片挑 8 个最稳的音节，按顺序编号后去匹配旋律。
+ * 音节不必在源里相邻——这正是"一句话合唱团"该有的鲁棒性。
+ */
+function tryPhraseMode(item, src, analysis, presence, presenceHopSec) {
+  const regions = [];
+  let start = -1;
+  for (let i = 0; i < presence.length; i += 1) {
+    if (presence[i] > 0.5) { if (start < 0) start = i; }
+    else if (start >= 0) { if ((i - start) * presenceHopSec >= 0.35) regions.push([start * presenceHopSec, i * presenceHopSec]); start = -1; }
+  }
+  if (start >= 0 && (presence.length - start) * presenceHopSec >= 0.35) regions.push([start * presenceHopSec, presence.length * presenceHopSec]);
+  if (regions.length < 3) return { fail: `活跃段只有 ${regions.length} 个` };
+
+  const cands = [];
+  for (const [a, b] of regions) {
+    const dur = b - a;
+    const n = Math.max(1, Math.floor(dur / 0.30));
+    for (let i = 0; i < n; i += 1) {
+      const s = a + (dur * i) / n, e = a + (dur * (i + 1)) / n;
+      const sa = Math.round(s * SR), sb = Math.round(e * SR);
+      if (sb - sa < 0.08 * SR || sb > src.length) continue;
+      const x = src.slice(sa, sb);
+      const u = unitFeatures({ samples: x }, SR);
+      if (u.ok === false) continue;
+      const vr = u.voicedMask.reduce((p, c) => p + c, 0) / Math.max(1, u.voicedMask.length);
+      if (vr < 0.4 || !(u.f0Median >= 80 && u.f0Median <= 400)) continue;
+      const ax = analysis.slice(sa, sb);
+      cands.push({ ...u, takeId: item.id, index: -1, startSample: sa, endSample: sb, samples: x, analysisSamples: ax, vr });
+    }
+  }
+  if (cands.length < 8) return { fail: `可用音节只有 ${cands.length} 个` };
+
+  // 取浊音比最高的 8 个，按时间排序后编号
+  const picked = cands.slice().sort((p, q) => q.vr - p.vr).slice(0, 8).sort((p, q) => p.startSample - q.startSample);
+  picked.forEach((u, i) => { u.index = i; });
+
+  const f0s = picked.map((u) => u.f0Median).sort((a, b) => a - b);
+  const medF0 = f0s[f0s.length >> 1] || 220;
+  const PENTA = Math.abs(Math.log2(medF0 / 440)) < Math.abs(Math.log2(medF0 / 220)) ? PENTA_HI : PENTA_LO;
+  const notes = picked.map((u) => {
+    let best = PENTA[0], bd = Infinity;
+    for (const m of PENTA) {
+      const dd = Math.abs(1200 * Math.log2(u.f0Median / midiToHz(m)));
+      if (dd < bd) { bd = dd; best = m; }
+    }
+    return best;
+  });
+
+  const beatSec = 60 / 90;
+  const song = { bpm: 90, totalBeats: 8 * 0.9, notes: notes.map((m, k) => ({ midi: m, startBeat: k * 0.9, durBeat: 0.66 })), sampleRate: SR };
+  const melody = { contractVersion: 'v2', bpm: 90, notes: song.notes };
+  const matched = matchUnits({ [item.id]: picked }, melody, { bpm: 90, maxShiftSemitones: 9 });
+  if (matched.ok === false) return { fail: `匹配：${matched.message}` };
+
+  const stems = [], errs = [];
+  for (const a of matched.assignments) {
+    const note = melody.notes[a.noteIndex];
+    const unit = picked[a.unitIndex];
+    const target = midiToHz(note.midi);
+    const res = renderSyllable(unit, target, note.durBeat * beatSec, SR, { engine: 'vocoder2' });
+    if (res.ok === false) return { fail: `合成第 ${a.noteIndex} 音：${res.code} ${res.message}` };
+    stems.push({ noteIndex: a.noteIndex, samples: res.signal });
+    const measured = unitFeatures({ samples: res.coreSamples }, SR).f0Median || 0;
+    if (measured > 0) errs.push(Math.abs(1200 * Math.log2(measured / target)));
+  }
+  if (errs.length < 8) return { fail: '音高测量不足 8 个' };
+
+  const rendered = renderSong(matched.assignments, stems, song, { sampleRate: SR, droneGain: 0, voiceGain: 0.8 });
+  const polished = tuneStem(rendered.mix, SR, { reverb: true });
+  const outSig = polished.ok ? polished.signal : rendered.mix;
+  errs.sort((a, b) => a - b);
+  return {
+    mode: 'phrase', windowStartSec: 0, regions: regions.length, candidates: cands.length,
+    melody: notes.join(' '), medianF0: +medF0.toFixed(1),
+    pitchMedianCents: +errs[errs.length >> 1].toFixed(2), pitchMaxCents: +errs.at(-1).toFixed(2),
+    peak: +peak(outSig).toFixed(3), durationSec: +(outSig.length / SR).toFixed(2),
+    signal: outSig, dry: rendered.mix,
+  };
+}
+
 /** 用一个 6 秒窗口跑完整条链；成功返回结果对象，失败返回 { fail: '原因' }。 */
 function tryWindow(item, src, analysis, off, winLen) {
   const fail = (why) => ({ fail: why });
@@ -215,7 +301,13 @@ for (const item of manifest.sources) {
     if (!r.fail) { ok = r; break; }
     reasons.push(`@${(c.off / SR).toFixed(0)}s ${r.fail}`);
   }
-  if (!ok) { row.error = `尝试 ${tried} 个窗口均失败：${reasons.join('；')}`; summary.push(row); continue; }
+  if (!ok) {
+    // 窗口模式全失败 → 短语模式（音节可以来自不同的短句）
+    const p = tryPhraseMode(item, src, analysis, d.presence, d.stats.presenceHopSec);
+    if (!p.fail) { ok = p; console.log(`    窗口模式失败（${reasons.length} 个窗口），改用短语模式：${p.regions} 个活跃段、${p.candidates} 个候选音节`); }
+    else reasons.push(`短语模式 ${p.fail}`);
+  }
+  if (!ok) { row.error = `窗口 ${tried} 个 + 短语模式均失败：${reasons.slice(0, 4).join('；')}`; summary.push(row); continue; }
 
   const { signal, dry, ...meta } = ok;
   fs.writeFileSync(path.join(OUT, `song-${item.id}.wav`), encodeWav([signal], SR));
