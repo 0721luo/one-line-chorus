@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T12:44:57.415Z",
+  "generatedAt": "2026-12-09T13:18:40.817Z",
   "sources": [
     {
       "id": "clean-interview",
@@ -16,10 +16,10 @@
       },
       "windowStartSec": 1,
       "melody": "60 55 52 52 57 57 52 55",
-      "medianF0": 205.7,
-      "pitchMedianCents": 0.71,
-      "pitchMaxCents": 1.89,
-      "peak": 0.819,
+      "medianF0": 205.9,
+      "pitchMedianCents": 0.67,
+      "pitchMaxCents": 4.6,
+      "peak": 0.746,
       "durationSec": 6,
       "file": "output/web2/song-clean-interview.wav",
       "windowsTried": 1
@@ -60,7 +60,7 @@
         "strength": 0.09,
         "accompaniment": 0.262
       },
-      "error": "尝试 8 个窗口均失败：@6s 合成第 0 音：CORRECTION_FAILED 校正指令超出分析音域；@8s 合成第 5 音：CORRECTION_FAILED 两次校正后仍偏差 354.10 音分；@7s 合成第 5 音：CORRECTION_FAILED 两次校正后仍偏差 1180.31 音分；@5s 合成第 0 音：PITCH_TRACK_FAILED 渲染后无有效浊音帧；@9s 匹配：以下列无可行候选：3,5,6；@10s 匹配：以下列无可行候选：2,4,5；@2s 合成第 0 音：CORRECTION_FAILED 校正指令超出分析音域；@4s 匹配：以下列无可行候选：0,1,2"
+      "error": "尝试 8 个窗口均失败：@6s 匹配：以下列无可行候选：2,6；@8s 匹配：以下列无可行候选：4,5,7；@7s 匹配：以下列无可行候选：2,5,6,7；@5s 匹配：以下列无可行候选：0,1,3；@9s 匹配：以下列无可行候选：2,3,5,6；@10s 匹配：以下列无可行候选：1,4,5,6；@2s 匹配：以下列无可行候选：0,3,4,6；@4s 匹配：以下列无可行候选：0,1,2,5"
     },
     {
       "id": "street-loud",
@@ -75,15 +75,15 @@
         "strength": 0.012,
         "accompaniment": 0.248
       },
-      "windowStartSec": 4,
-      "melody": "60 60 57 57 57 62 62 62",
-      "medianF0": 272.7,
-      "pitchMedianCents": 1.96,
-      "pitchMaxCents": 5.39,
-      "peak": 0.941,
+      "windowStartSec": 2,
+      "melody": "62 62 62 57 60 57 57 57",
+      "medianF0": 272.2,
+      "pitchMedianCents": 2.16,
+      "pitchMaxCents": 2.62,
+      "peak": 0.845,
       "durationSec": 6,
       "file": "output/web2/song-street-loud.wav",
-      "windowsTried": 3
+      "windowsTried": 5
     },
     {
       "id": "street-noisy2",
@@ -99,11 +99,11 @@
         "accompaniment": 0.295
       },
       "windowStartSec": 12,
-      "melody": "57 57 57 62 62 62 62 60",
-      "medianF0": 285.7,
-      "pitchMedianCents": 0.49,
-      "pitchMaxCents": 2.26,
-      "peak": 0.808,
+      "melody": "57 57 57 62 62 60 62 60",
+      "medianF0": 273,
+      "pitchMedianCents": 0.41,
+      "pitchMaxCents": 1.19,
+      "peak": 0.776,
       "durationSec": 6,
       "file": "output/web2/song-street-noisy2.wav",
       "windowsTried": 1
@@ -122,11 +122,11 @@
         "accompaniment": 0.113
       },
       "windowStartSec": 0,
-      "melody": "67 67 67 69 67 64 64 69",
+      "melody": "67 67 64 69 67 64 64 69",
       "medianF0": 384.1,
       "pitchMedianCents": 0.58,
-      "pitchMaxCents": 0.71,
-      "peak": 0.832,
+      "pitchMaxCents": 0.73,
+      "peak": 0.836,
       "durationSec": 6,
       "file": "output/web2/song-song-accomp.wav",
       "windowsTried": 1

@@ -4,7 +4,9 @@
 // 依据：第 3 轮 Y1 实测——第 2 字输出谱在 392Hz 处 47.7dB、196Hz 处 −13.6dB（差 61dB），
 // 但 YIN 有 29% 的帧报 2×target、另有帧报 target/2。
 
-const DEFAULT = { maxHz: 4200, floorRatio: 4, minF0: 60, maxF0: 1300, scoreRatio: 0.85 };
+// oddRatio 标定：真实人声（强偶次谐波）实测比值 ≥0.05 都能保持 0% 八度错率；
+// 200Hz 目标 + 弱 100/300Hz 干扰峰的反例比值为 0.064。取 0.08 兼顾两者。
+const DEFAULT = { maxHz: 4200, floorRatio: 4, minF0: 60, maxF0: 1300, scoreRatio: 0.85, oddRatio: 0.08 };
 
 /** 局部噪声底：取 [k−W, k+W] 内、排除 ±G bin 后的中位幅度。 */
 function localFloor(mag, k, W = 18, G = 3) {
@@ -19,20 +21,29 @@ function localFloor(mag, k, W = 18, G = 3) {
 }
 
 /**
- * 候选 c 的奇次谐波存在度：统计奇次谐波里幅度 ≥ floorRatio × 局部噪声底 的个数。
- * 要求**至少 2 个**（低频只有 1 个可用时要求 1 个）——单个奇次谐波容易被低频噪声或
- * 相邻强谐波的泄漏冒充，两个同时存在才足以证明 c 是真基频。
- * @returns {{count:number, available:number}}
+ * 候选 c 的奇次谐波存在度。
+ * 除了"奇次谐波幅度 ≥ floorRatio × 局部噪声底"，还要求**奇次谐波相对偶次谐波不能太弱**
+ * （oddMean ≥ oddRatio × evenMean）：弱干扰峰虽然能过噪声底门限，但撑不起"c 是真基频"。
+ * @returns {{ok:boolean, count:number, available:number}}
  */
-function oddPresence(mag, binHz, c, maxHz, floorRatio) {
-  let count = 0, available = 0;
-  for (let h = 1; h * c <= maxHz; h += 2) {
+function oddPresence(mag, binHz, c, maxHz, floorRatio, oddRatio) {
+  let count = 0, available = 0, odd = 0, even = 0;
+  for (let h = 1; h * c <= maxHz; h += 1) {
     const k = Math.round((h * c) / binHz);
     if (k <= 1 || k >= mag.length - 1) continue;
-    available += 1;
-    if (mag[k] >= floorRatio * localFloor(mag, k)) count += 1;
+    const v = mag[k];
+    if (!(v > 0)) continue;
+    if (h % 2 === 1) {
+      available += 1;
+      odd += v;
+      if (v >= floorRatio * localFloor(mag, k)) count += 1;
+    } else {
+      even += v;
+    }
   }
-  return { count, available };
+  const need = available >= 2 ? 2 : 1;
+  const strong = even <= 0 ? odd > 0 : odd >= oddRatio * even;
+  return { ok: count >= need && strong, count, available };
 }
 
 /** 谐波和得分（低次谐波权重高），用于在"都没有奇次证据"时兜底。 */
@@ -61,8 +72,13 @@ function harmonicScore(mag, binHz, f, maxHz) {
  * @returns {number} 消歧后的 f（Hz）
  */
 export function resolveOctave(mag, binHz, f, opts = {}) {
-  const { maxHz, floorRatio, minF0, maxF0, scoreRatio } = { ...DEFAULT, ...opts };
+  const { maxHz, floorRatio, minF0, maxF0, scoreRatio, oddRatio } = { ...DEFAULT, ...opts };
   if (!(f > 0) || !mag || !mag.length || !(binHz > 0)) return f;
+  // 全零或近乎无能量的谱：没有任何证据，保持原估计。
+  let total = 0;
+  for (let k = 1; k < mag.length; k += 1) total += mag[k];
+  if (!(total > 0)) return f;
+
   const cands = [...new Set([f / 2, f, f * 2])]
     .filter((c) => c >= minF0 && c <= maxF0)
     .sort((a, b) => a - b);
@@ -70,22 +86,17 @@ export function resolveOctave(mag, binHz, f, opts = {}) {
 
   const scores = new Map(cands.map((c) => [c, harmonicScore(mag, binHz, c, maxHz)]));
   const baseScore = scores.get(f) ?? 0;
+  // 下降守卫：往下降八度必须"降得起"——真基频的谐波和不会明显低于原估计。
+  // 这条守卫对**所有分支**生效，包括谐波和兜底，避免兜底绕过守卫。
+  const guard = (c) => !(c < f && baseScore > 0 && scores.get(c) < scoreRatio * baseScore);
+
   for (const c of cands) {
-    const { count, available } = oddPresence(mag, binHz, c, maxHz, floorRatio);
-    const need = available >= 2 ? 2 : 1;
-    if (count < need) continue;
-    // 往下降八度必须"降得起"：真基频的谐波和不会明显低于原估计
-    // （它的谐波集合包含原估计的全部谐波，外加奇次谐波）。
-    // 低能量尾帧上噪声会让 f/2 的奇次谐波偶然过线，这条守卫把这类误降挡掉。
-    if (c < f && baseScore > 0 && scores.get(c) < scoreRatio * baseScore) continue;
-    return c;
+    if (!guard(c)) continue;
+    const { ok } = oddPresence(mag, binHz, c, maxHz, floorRatio, oddRatio);
+    if (ok) return c;
   }
-  let best = f, bestScore = -Infinity;
-  for (const c of cands) {
-    const s = scores.get(c);
-    if (s > bestScore) { bestScore = s; best = c; }
-  }
-  return best;
+  // 证据不足时保留原估计（不再用谐波和兜底去选一个未通过存在度检验的候选）。
+  return f;
 }
 
 /**

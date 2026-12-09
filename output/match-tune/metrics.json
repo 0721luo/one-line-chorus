@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T12:45:11.956Z",
+  "generatedAt": "2026-12-09T13:14:23.064Z",
   "contractVersion": "v2",
   "engine": "vocoder",
   "dry": [
@@ -21,7 +21,7 @@
       "noteIndex": 1,
       "takeId": "u3",
       "targetHz": 523.25,
-      "referenceDb": 4.62,
+      "referenceDb": 4.63,
       "formantPct": 9.9,
       "yinF0": 523.43,
       "periodF0": 525,
@@ -106,7 +106,7 @@
       "takeId": "u3",
       "targetHz": 440,
       "referenceDb": 1.84,
-      "formantPct": 14.9,
+      "formantPct": 14.8,
       "yinF0": 440.13,
       "periodF0": 441,
       "pitchErrorCents": 0.5,

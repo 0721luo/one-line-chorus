@@ -223,6 +223,17 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     f0Guess[i] = f;
   }
   {
+    // 逐帧 f0 若偏离单元中位超过三全音，几乎一定是倍频/次谐波误判（嘈杂素材上尤其常见）。
+    // 取细结构时回落到中位，避免用错误的谐波位置去采样源谱；真实滑音的偏离是渐变的，不会触发。
+    const voiced = Array.from(f0Guess).filter((v) => v > 0).sort((a, b) => a - b);
+    const med = voiced.length ? voiced[voiced.length >> 1] : 0;
+    if (med > 0) {
+      for (let i = 0; i < nSrc; i += 1) {
+        if (f0Guess[i] > 0 && Math.abs(12 * Math.log2(f0Guess[i] / med)) > 6.5) f0Guess[i] = med;
+      }
+    }
+  }
+  {
     // 没有有效 f0 的帧用最近的邻帧 f0 兜底（全无则用目标音高），只用于分析，不影响输出音高。
     let last = 0;
     for (let i = 0; i < nSrc; i += 1) { if (f0Guess[i] > 0) last = f0Guess[i]; else f0Guess[i] = last; }

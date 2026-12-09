@@ -35,22 +35,28 @@ export function matchUnits(unitsByTake, notes, opts = {}) {
       for (let i = 0; i < u.voicedMask.length; i++) if (u.voicedMask[i] === 1 && u.f0Frames[i] >= 70 && u.f0Frames[i] <= 1200) voiced++;
       const shift = 12 * Math.log2(hz / u.f0Median), stretch = duration / dur;
       if (voiced / u.voicedMask.length < 0.4 || stretch < 0.5 || stretch > 2 || Math.abs(shift) > limit + 1e-10) continue;
-      // 提前排除会在合成阶段触发 SHIFT_TOO_LARGE 的逐帧跨度，促使搜索换人。
-      if (Array.from(u.f0Frames).some((f, i) => u.voicedMask[i] && f > 0 && Math.abs(12 * Math.log2(hz / f)) > 12 + 1e-10)) continue;
+      // 逐帧跨度检查：原先"任意一帧超过 12 半音就废掉整个候选"太脆——
+      // 嘈杂素材上持续性的八度误判会让整个音节被剔除。改为按**比例**判定：
+      // 超过四分之一的浊音帧需要移调 12 半音以上，才认为这个音节的音高本身不稳定。
+      // 个别离群帧由合成器在取细结构时回落到单元中位（见 vocoder2）。
+      let outlier = 0;
+      for (let i = 0; i < u.f0Frames.length; i += 1) {
+        if (u.voicedMask[i] === 1 && u.f0Frames[i] > 0 && Math.abs(12 * Math.log2(hz / u.f0Frames[i])) > 12 + 1e-10) outlier += 1;
+      }
+      if (voiced > 0 && outlier / voiced > 0.25) continue;
       candidates.push({ s, noteIndex: k, takeId: entries[s][0], unitIndex: u.index, unit: u, hz, duration,
         cost: 3 * Math.abs(shift) + Math.abs(Math.log2(stretch)), shiftSemitones: shift, stretchRatio: stretch, feasible: true });
     }
     candidates.sort((a, b) => a.cost - b.cost || a.s - b.s);
-    // 音色可行性：只对代价最低的前 topK 个候选做探针（要真合成，代价高），
-    // 过不了音色门禁的候选直接剔除，避免"指标不合格的单元被选中"。
+    // 音色可行性：**全部候选都要过探针**。只探 topK 会让未探测的候选被标成 feasible
+    // 而直接中选（漏验）；候选数很少（≤6 人），全探的代价可以接受。
     if (opts.timbreProbe) {
-      const topK = opts.timbreTopK ?? 3;
       const probed = [];
-      for (let i = 0; i < candidates.length; i += 1) {
-        const c = candidates[i];
-        if (i >= topK) { probed.push(c); continue; }
+      for (const c of candidates) {
         const r = opts.timbreProbe(c.unit, c.hz, c.duration, k);
-        if (r.feasible) probed.push({ ...c, timbreDistanceDb: r.distance ?? null });
+        // distance 为 null 表示"没有参考、无法测量"——放行但显式标记为未验证，
+        // 与"测量通过"区分开。
+        if (r.feasible) probed.push({ ...c, timbreDistanceDb: r.distance ?? null, timbreVerified: r.distance !== null && r.distance !== undefined });
       }
       columns.push(probed);
     } else {

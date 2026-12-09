@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T12:12:37.085Z",
+  "generatedAt": "2026-12-09T13:14:20.197Z",
   "contractVersion": "v2",
   "sampleRate": 22050,
   "song": {
@@ -253,37 +253,41 @@
       "shiftSemitones": 1.9971556333411045,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.093262667976387
+      "timbreDistanceDb": 5.093262667976387,
+      "timbreVerified": true
     },
     {
       "noteIndex": 1,
       "takeId": "u3",
       "unitIndex": 1,
-      "cost": 6.1315155037429205,
-      "shiftSemitones": -2.0019948738863538,
+      "cost": 6.131736766412348,
+      "shiftSemitones": -2.0020686281094964,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 10.041968760696784
+      "timbreDistanceDb": 10.042339251209885,
+      "timbreVerified": true
     },
     {
       "noteIndex": 2,
       "takeId": "u2",
       "unitIndex": 2,
-      "cost": 6.1068356140956785,
-      "shiftSemitones": 1.99376824400394,
+      "cost": 6.10678716559064,
+      "shiftSemitones": 1.9937520945022604,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 10.399505781590806
+      "timbreDistanceDb": 10.399505935485706,
+      "timbreVerified": true
     },
     {
       "noteIndex": 3,
       "takeId": "u3",
       "unitIndex": 3,
-      "cost": 6.132130719563649,
-      "shiftSemitones": -2.0021999458265967,
+      "cost": 6.132233254825271,
+      "shiftSemitones": -2.0022341242471375,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 9.140097023822378
+      "timbreDistanceDb": 9.14004159670552,
+      "timbreVerified": true
     },
     {
       "noteIndex": 4,
@@ -293,7 +297,8 @@
       "shiftSemitones": 1.997169109113126,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.27595003032866
+      "timbreDistanceDb": 5.27595003032866,
+      "timbreVerified": true
     },
     {
       "noteIndex": 5,
@@ -303,7 +308,8 @@
       "shiftSemitones": 4.998334325623663,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 6.454726165567101
+      "timbreDistanceDb": 6.454726165567101,
+      "timbreVerified": true
     },
     {
       "noteIndex": 6,
@@ -313,24 +319,26 @@
       "shiftSemitones": 1.996910376122953,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.005115870297474
+      "timbreDistanceDb": 5.005115870297474,
+      "timbreVerified": true
     },
     {
       "noteIndex": 7,
       "takeId": "u3",
       "unitIndex": 7,
-      "cost": 6.125781152588931,
-      "shiftSemitones": -2.0000834235016907,
+      "cost": 6.1258902662506545,
+      "shiftSemitones": -2.000119794722265,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 8.33629210622479
+      "timbreDistanceDb": 8.336286051498611,
+      "timbreVerified": true
     }
   ],
-  "totalCost": 58.63376151759582,
+  "totalCost": 58.63414598068356,
   "stats": {
-    "nodes": 271,
-    "pruned": 156,
-    "elapsedMs": 15203.133300000001,
+    "nodes": 266,
+    "pruned": 153,
+    "elapsedMs": 16687.645900000003,
     "usableTakeIds": [
       "u2",
       "u3",
@@ -385,7 +393,7 @@
       "noteIndex": 3,
       "takeId": "u3",
       "unitIndex": 3,
-      "srcF0": 587.4,
+      "srcF0": 587.41,
       "targetHz": 523.25,
       "startSec": 1.8,
       "durSec": 0.55,

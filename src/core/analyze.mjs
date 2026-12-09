@@ -102,18 +102,23 @@ export function unitFeatures(unit, sampleRate) {
   // 八度消歧：YIN 在高次谐波强时会锁到 2×f0、弱基频时锁到 f0/2；
   // 用"奇次谐波是否存在"在 {f/2, f, 2f} 里重选，使逐帧 f0 与谱证据一致。
   resolveOctaveTrack(f0Frames, x, sampleRate, { frame: 1024, hop: 256 });
-  // 残余离群帧回落到中位：偏离中位超过三全音（6.5 半音）的浊音帧几乎一定是
-  // 倍频/次谐波误判而非真实字内音高走向。回落而不是清零——保持浊音覆盖，
-  // 也避免匹配阶段"一帧离群就废掉整个候选"的脆弱规则。
+  // 残余离群帧修正：只修**孤立**的疑似八度误判，保留真实的持续音高走向（滑音、转音）。
+  // 判据用**邻域中位**而不是全字中位——滑音的邻域中位会跟着走，不会被判为离群；
+  // 只有当某一帧与前后 ±3 帧的中位相差超过三全音时，才认为它是孤立的倍频/次谐波误判。
   {
-    const voicedF0 = [];
-    for (let i = 0; i < f0Frames.length; i += 1) if (voicedMask[i] === 1 && f0Frames[i] > 0) voicedF0.push(f0Frames[i]);
-    const med = median(voicedF0);
-    if (med > 0) {
-      for (let i = 0; i < f0Frames.length; i += 1) {
-        if (voicedMask[i] !== 1 || !(f0Frames[i] > 0)) continue;
-        if (Math.abs(12 * Math.log2(f0Frames[i] / med)) > 6.5) f0Frames[i] = med;
+    const voicedIdx = [];
+    for (let i = 0; i < f0Frames.length; i += 1) if (voicedMask[i] === 1 && f0Frames[i] > 0) voicedIdx.push(i);
+    const fixed = [];
+    for (const i of voicedIdx) {
+      const neigh = [];
+      for (const j of voicedIdx) {
+        if (j === i || Math.abs(j - i) > 3) continue;
+        neigh.push(f0Frames[j]);
       }
+      if (neigh.length < 2) continue;
+      const local = median(neigh);
+      if (!(local > 0)) continue;
+      if (Math.abs(12 * Math.log2(f0Frames[i] / local)) > 6.5) { f0Frames[i] = local; fixed.push(i); }
     }
   }
   const ltas = new Float32Array(513), factor = 2 ** (1 / 6);

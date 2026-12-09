@@ -1,9 +1,10 @@
-﻿// 职责：下载并整理测试音源（B 站为主），转成 22050Hz 单声道，产出可复现的标准测试集。
+// 职责：下载并整理测试音源（B 站为主），转成 22050Hz 单声道，产出可复现的标准测试集。
 // 用法：node src/spike/fetch-testset.mjs [--skip-download]
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -60,8 +61,15 @@ for (const s of SOURCES) {
     fs.copyFileSync(full, clipPath);
   }
   const sizeKb = Math.round(fs.statSync(clipPath).size / 1024);
-  manifest.push({ id: s.id, bvid: s.bvid, kind: s.kind, label: s.label, clip: s.clip, file: path.relative(ROOT, clipPath), sizeKb });
-  console.log(`  ${s.id.padEnd(18)} ${s.kind.padEnd(6)} ${sizeKb} KB  ${s.label}`);
+  const sha256 = createHash('sha256').update(fs.readFileSync(clipPath)).digest('hex');
+  manifest.push({
+    id: s.id, bvid: s.bvid, kind: s.kind, label: s.label, clip: s.clip,
+    file: path.relative(ROOT, clipPath), sizeKb, sha256,
+    source: `https://www.bilibili.com/video/${s.bvid}`,
+    license: '哔哩哔哩用户上传内容；版权归原作者，仅用于本地算法测试，不随仓库分发原始文件',
+    sampleRate: SR, channels: 1, format: 'PCM16 WAV',
+  });
+  console.log(`  ${s.id.padEnd(18)} ${s.kind.padEnd(6)} ${sizeKb} KB  sha256 ${sha256.slice(0, 12)}…  ${s.label}`);
 }
 
 fs.writeFileSync(path.join(ROOT, 'docs', '测试数据清单.json'), JSON.stringify({ generatedAt: new Date().toISOString(), sampleRate: SR, siteProbe: SITE_PROBE, sources: manifest }, null, 2), 'utf8');

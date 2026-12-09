@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T12:40:40.558Z",
+  "generatedAt": "2026-12-09T13:07:28.093Z",
   "sampleRate": 22050,
   "siteProbe": [
     {
@@ -39,7 +39,13 @@
         124
       ],
       "file": "samples\\web2\\clean-interview.wav",
-      "sizeKb": 517
+      "sizeKb": 517,
+      "sha256": "0b3744d673de2e0dab40bad934f6c95ade8226c5c76c1e669dc56eee8aa393c7",
+      "source": "https://www.bilibili.com/video/BV1tsCFzMEqc",
+      "license": "哔哩哔哩用户上传内容；版权归原作者，仅用于本地算法测试，不随仓库分发原始文件",
+      "sampleRate": 22050,
+      "channels": 1,
+      "format": "PCM16 WAV"
     },
     {
       "id": "clean-interview2",
@@ -51,7 +57,13 @@
         1062
       ],
       "file": "samples\\web2\\clean-interview2.wav",
-      "sizeKb": 517
+      "sizeKb": 517,
+      "sha256": "179f8048737948086e40c19610bce1bd30e71ef47c50602181570addbdaa2122",
+      "source": "https://www.bilibili.com/video/BV1XtChziEJY",
+      "license": "哔哩哔哩用户上传内容；版权归原作者，仅用于本地算法测试，不随仓库分发原始文件",
+      "sampleRate": 22050,
+      "channels": 1,
+      "format": "PCM16 WAV"
     },
     {
       "id": "street-noisy",
@@ -63,7 +75,13 @@
         30
       ],
       "file": "samples\\web2\\street-noisy.wav",
-      "sizeKb": 1292
+      "sizeKb": 1292,
+      "sha256": "50bc454c7bb21848e8bb6158809b3755ccb8a8f91cec507dff90a6ead13c61b4",
+      "source": "https://www.bilibili.com/video/BV13FCvzGEHW",
+      "license": "哔哩哔哩用户上传内容；版权归原作者，仅用于本地算法测试，不随仓库分发原始文件",
+      "sampleRate": 22050,
+      "channels": 1,
+      "format": "PCM16 WAV"
     },
     {
       "id": "street-loud",
@@ -75,7 +93,13 @@
         12
       ],
       "file": "samples\\web2\\street-loud.wav",
-      "sizeKb": 517
+      "sizeKb": 517,
+      "sha256": "0ddbbd239df92b8323171e8b03a8b2ad63d7356c74d8e212a86c21a80e817870",
+      "source": "https://www.bilibili.com/video/BV1Q8CbztEiR",
+      "license": "哔哩哔哩用户上传内容；版权归原作者，仅用于本地算法测试，不随仓库分发原始文件",
+      "sampleRate": 22050,
+      "channels": 1,
+      "format": "PCM16 WAV"
     },
     {
       "id": "street-noisy2",
@@ -87,7 +111,13 @@
         230
       ],
       "file": "samples\\web2\\street-noisy2.wav",
-      "sizeKb": 1292
+      "sizeKb": 1292,
+      "sha256": "5394f09284c87761840d20db3274763f5ac5ce2f2a9da09c873aea6be0899daf",
+      "source": "https://www.bilibili.com/video/BV1Q8CbztEiR",
+      "license": "哔哩哔哩用户上传内容；版权归原作者，仅用于本地算法测试，不随仓库分发原始文件",
+      "sampleRate": 22050,
+      "channels": 1,
+      "format": "PCM16 WAV"
     },
     {
       "id": "song-accomp",
@@ -99,7 +129,13 @@
         54
       ],
       "file": "samples\\web2\\song-accomp.wav",
-      "sizeKb": 258
+      "sizeKb": 258,
+      "sha256": "9b8431d151d8a742f314499195181eae5f526a825b1cc1edb43035298102d57e",
+      "source": "https://www.bilibili.com/video/BV1RGkDzsEt7",
+      "license": "哔哩哔哩用户上传内容；版权归原作者，仅用于本地算法测试，不随仓库分发原始文件",
+      "sampleRate": 22050,
+      "channels": 1,
+      "format": "PCM16 WAV"
     }
   ]
 }

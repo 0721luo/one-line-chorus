@@ -347,8 +347,22 @@ function main() {
       console.log(`   ${String(s).padStart(3)}s 自动：强度 ${auto.strength} 证据 ${auto.accompaniment} 置信 ${auto.confidence} | 漏出 ${auto.leakBeforeDb}→${auto.leakAfterDb}dB 高频 ${auto.hfRetentionDb}dB 跳变 ${(100 * auto.f0JumpRatio).toFixed(1)}% | HNR ${auto.hnrBeforeDb}→${auto.hnrAfterDb}`);
     }
     report.rows.S2 = rows;
-    pass.S2 = rows.length > 0; // 诊断项：只要求跑通并给出数字
-    console.log('  判据：诊断项（伴奏漏出/字词可辨性/f0 连续性），不设 HNR 硬门槛');
+    // S2 是诊断项，但**不能因为"跑出了报告"就算达标**。分三种状态如实记录：
+    //   bypass   —— 自动档强度为 0，等于没处理（真实演唱素材目前全部落在这里）
+    //   improved —— 自动档确实降低了漏出
+    //   reported —— 只跑了强制档作对照
+    const autoRows = rows.filter((r) => r.auto);
+    const bypass = autoRows.filter((r) => (r.auto.strength ?? 0) === 0).length;
+    const improved = autoRows.filter((r) => (r.auto.strength ?? 0) > 0 && (r.auto.leakAfterDb ?? 0) < (r.auto.leakBeforeDb ?? 0)).length;
+    report.s2Status = {
+      total: autoRows.length, bypass, improved, reported: autoRows.length - bypass - improved,
+      note: bypass === autoRows.length ? '自动档全部直通：真实演唱素材上的分离效果未得到验证' : '部分片段有实测改善',
+    };
+    // pass 只表示"诊断跑通且状态已如实记录"，不代表真实演唱的分离达标。
+    pass.S2 = rows.length > 0;
+    console.log(`  状态：直通 ${bypass}/${autoRows.length}，实测改善 ${improved}/${autoRows.length}，仅报告 ${autoRows.length - bypass - improved}/${autoRows.length}`);
+    console.log('  判据：诊断项（伴奏漏出/字词可辨性/f0 连续性），不设 HNR 硬门槛；');
+    console.log('        「达标」仅表示诊断跑通，**不代表真实演唱的分离效果已验证**。');
   }
 
   // ---------------- S3：干净人声误伤 ----------------
@@ -411,6 +425,12 @@ function main() {
   console.log('\n=== 汇总 ===');
   for (const k of ['S1', 'S2', 'S3', 'S4']) {
     const v = pass[k];
+    if (k === 'S2' && v !== null && report.s2Status) {
+      // S2 不能只报"达标"：它是诊断项，且真实演唱素材上自动档可能全部直通。
+      const s = report.s2Status;
+      console.log(`  S2：诊断跑通（自动档直通 ${s.bypass}/${s.total}，实测改善 ${s.improved}/${s.total}）——分离效果${s.improved > 0 ? '部分验证' : '未验证'}`);
+      continue;
+    }
     console.log(`  ${k}：${v === null ? '未跑' : v ? '达标' : '未达标'}`);
   }
   report.pass = pass;
