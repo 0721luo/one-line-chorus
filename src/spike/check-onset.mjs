@@ -320,26 +320,58 @@ const rendered = renderSong(matched.assignments, stems, song, { sampleRate: SR, 
 const metrics = { generatedAt: new Date().toISOString(), onset: [], valley: [], burst: [], pitch: [] };
 const failures = [];
 
+/**
+ * 源侧的辅音释放段终点（样本）。**只由源决定**，与渲染器无关——
+ * 早先用渲染器的 `copied` 标志决定分母，漏拷的辅音会直接退出统计（分母被污染）。
+ * 判据：单元开头的连续清音帧，且能量高于该字峰值 −45dB、长度 ≥30ms。
+ */
+function sourceConsonantEnd(unit) {
+  const x = unit.samples;
+  const u = unitFeatures({ samples: x }, SR);
+  if (u.ok === false) return 0;
+  const hop = u.hopSize ?? 256;
+  let peak = 0;
+  for (let off = 0; off + 220 <= x.length; off += 110) peak = Math.max(peak, pow(x.subarray(off, off + 220)));
+  const peakDb = 10 * Math.log10(peak + 1e-20);
+  let end = 0;
+  for (let t = 0; t < u.voicedMask.length; t += 1) {
+    if (u.voicedMask[t] === 1) break;
+    const a = t * hop, b = Math.min(x.length, a + hop);
+    if (b <= a) break;
+    if (10 * Math.log10(pow(x.subarray(a, b)) + 1e-20) < peakDb + MIN_SEG_DB) break;
+    end = b;
+  }
+  return end / SR >= MIN_SEG_SEC ? end : 0;
+}
+
 // ---------------- Y3：辅音释放段 / 稳定元音段分开对齐 ----------------
 console.log('=== Y3 起音高频比（2–6kHz / 0.3–10kHz）：辅音释放段与稳定元音段分开对齐 ===');
 const dC = [], dV = [], dL = [];
+let shouldCopy = 0, didCopy = 0;
+const missedCopies = [];
 for (const r of renders) {
   const y = r.coreSamples, u = r.unit.samples, L = y.length;
   const tm = r.timeMap;
-  // 辅音段只在首段被原样拷贝（真正的清音起音）时才算；否则该字没有可测的辅音释放段。
+  // 分母由**源**决定（冻结口径）；渲染器的 copied 标志只用来统计"该拷的有没有拷"。
+  const srcCEnd = sourceConsonantEnd(r.unit);
   let cEnd = 0;
   if (tm && tm.length && tm[0].copied) cEnd = tm[0].outEnd;
+  if (srcCEnd > 0) {
+    shouldCopy += 1;
+    if (cEnd > 0) didCopy += 1;
+    else missedCopies.push(r.noteIndex);
+  }
   let vEnd = L;
   if (tm && tm.length && tm[tm.length - 1].copied) vEnd = tm[tm.length - 1].outStart;
   const peakDb = 10 * Math.log10(Math.max(...Array.from({ length: Math.floor(L / 110) }, (_, i) => pow(y.subarray(i * 110, i * 110 + 220)))) + 1e-20);
   const segDb = (a, b) => (b - a >= 1024 ? 10 * Math.log10(pow(y.subarray(a, b)) + 1e-20) : NaN);
   const measurable = (a, b) => (b - a) / SR >= MIN_SEG_SEC && segDb(a, b) >= peakDb + MIN_SEG_DB;
-  const row = { note: r.noteIndex, cEndMs: +(cEnd / SR * 1000).toFixed(0), vEndMs: +(vEnd / SR * 1000).toFixed(0) };
+  const row = { note: r.noteIndex, cEndMs: +(cEnd / SR * 1000).toFixed(0), vEndMs: +(vEnd / SR * 1000).toFixed(0), srcHasConsonant: srcCEnd > 0, copied: cEnd > 0 };
   if (measurable(0, cEnd)) {
     const o = hfRatioCentered(y, 0, cEnd), s = weightedHfRatio(u, tm, 0, cEnd);
     row.cDelta = +(o - s).toFixed(2); row.cOut = +o.toFixed(2); row.cSrc = +s.toFixed(2);
     dC.push(Math.abs(o - s));
-  } else row.cDelta = cEnd === 0 ? '无清音起音' : '不可测';
+  } else row.cDelta = srcCEnd > 0 && cEnd === 0 ? '源有辅音但未拷贝' : cEnd === 0 ? '无清音起音' : '不可测';
   if (measurable(cEnd, vEnd)) {
     const o = hfRatioCentered(y, cEnd, vEnd), s = weightedHfRatio(u, tm, cEnd, vEnd);
     row.vDelta = +(o - s).toFixed(2); row.vOut = +o.toFixed(2); row.vSrc = +s.toFixed(2);
@@ -366,6 +398,10 @@ metrics.consonantLevel = { n: dL.length, median: +median(dL).toFixed(2), max: +m
 console.log(`  辅音释放段（n=${dC.length}）：中位 ${metrics.onsetConsonant.median}dB，最大 ${metrics.onsetConsonant.max}dB`);
 console.log(`  稳定元音段（n=${dV.length}）：中位 ${metrics.onsetVowel.median}dB，最大 ${metrics.onsetVowel.max}dB`);
 console.log(`  辅音相对元音电平（n=${dL.length}）：中位 ${metrics.consonantLevel.median}dB，最大 ${metrics.consonantLevel.max}dB`);
+// 辅音拷贝覆盖率：分母由**源**决定（冻结口径），渲染器漏拷的字在这里被计数而不是悄悄退出分母。
+metrics.copyCoverage = { shouldCopy, didCopy, missed: missedCopies };
+console.log(`  辅音拷贝覆盖率：${didCopy}/${shouldCopy}${missedCopies.length ? `（漏拷：第 ${missedCopies.join('、')} 字）` : ''}`);
+if (missedCopies.length) failures.push(`Y3 源有辅音但未拷贝：第 ${missedCopies.join('、')} 字`);
 if (!(median(dC) <= 3)) failures.push(`Y3 辅音段中位 ${metrics.onsetConsonant.median}dB > 3`);
 if (!(maxOf(dC) <= 6)) failures.push(`Y3 辅音段单字最大 ${metrics.onsetConsonant.max}dB > 6`);
 if (!(median(dV) <= 3)) failures.push(`Y3 元音段中位 ${metrics.onsetVowel.median}dB > 3`);
