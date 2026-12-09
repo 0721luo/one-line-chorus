@@ -139,5 +139,16 @@ for (const [kind, gen] of [['white', whiteNoise], ['pink', pinkNoise]]) {
     `长度 ${d.presence.length}=帧数 ${d.stats.frames}，范围 [${mn.toFixed(2)}, ${mx.toFixed(2)}]，活动帧均值 ${(sAct / Math.max(1, nAct)).toFixed(2)} > 静音帧均值 ${(sQuiet / Math.max(1, nQuiet)).toFixed(2)}`);
 }
 
+// I10 analysis 模式冒烟：保守副本应当"更少处理"（平均增益更高），且契约一致
+{
+  const { mix } = makeMix(clean, 'white', 0, 1);
+  const full = denoise(mix, SR, { mode: 'full' });
+  const ana = denoise(mix, SR, { mode: 'analysis' });
+  const ok = ana.ok && ana.signal.length === mix.length && ana.stats.mode === 'analysis'
+    && ana.stats.meanGain >= full.stats.meanGain && ana.presence instanceof Float32Array;
+  check('I10 analysis 模式', ok,
+    `full 平均增益 ${full.stats.meanGain.toFixed(3)}，analysis 平均增益 ${ana.stats.meanGain.toFixed(3)}（应更高=更少处理），下限 ${ana.stats.gainFloorDb}dB`);
+}
+
 console.log(fail === 0 ? '\n全部自检通过' : `\n有 ${fail} 项自检未通过`);
 process.exit(fail === 0 ? 0 : 1);

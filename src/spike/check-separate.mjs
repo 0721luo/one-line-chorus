@@ -100,7 +100,7 @@ function matchLevel(est, ref) {
 }
 
 /** 逐帧特征（帧长 512≈23ms，步长 256）：能量、高频占比（>3kHz）、归一化自相关峰。 */
-function frameStats(x, sr) {
+export function frameStats(x, sr) {
   const frame = 512;
   const hop = 256;
   const out = [];

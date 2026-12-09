@@ -160,7 +160,7 @@ function coherentResidual(xr, xi, T, K, bg) {
  * norm(c) = Σ_h w_h·m(h f)/Σ_h w_h（w_h=1/√h，h 取到 topHz）；惩罚项用次谐波候选 c−off_m
  * 的不加权谐波和 S 与本候选 S 之差衡量"未被解释的能量"。
  */
-function trackF0(res, T, K, binHz, { fmin = 90, fmax = 800, stepCents = 10, topHz = 4200, highBandHz = 400, maxHarm = 32, voicedMin = 0.1 } = {}) {
+function trackF0(res, T, K, binHz, { fmin = 90, fmax = 800, stepCents = 10, topHz = 4200, highBandHz = 400, maxHarm = 32, voicedMin = 0.1, brightFloor = 0.5 } = {}) {
   const nCand = Math.floor((1200 * Math.log2(fmax / fmin)) / stepCents) + 1;
   const cands = new Float64Array(nCand);
   for (let c = 0; c < nCand; c += 1) cands[c] = fmin * 2 ** ((c * stepCents) / 1200);
@@ -202,7 +202,7 @@ function trackF0(res, T, K, binHz, { fmin = 90, fmax = 800, stepCents = 10, topH
       }
       const bright = s > 0 ? high / s : 0;
       S[c] = raw;
-      norm[c] = wsum > 0 ? (s / wsum) * (0.5 + 0.5 * bright) : 0;
+      norm[c] = wsum > 0 ? (s / wsum) * (brightFloor + (1 - brightFloor) * bright) : 0;
     }
     let best = -1;
     let bestScore = 0;
@@ -270,7 +270,8 @@ const smoothstep = (a, b, x) => {
  *   mode: 'auto'（默认）| 'conservative'（处理强度减半）| 'off'（直通）
  *   side: Float32Array 侧声道 (L−R)/2，提供时附加中置增益
  *   frame/hop/freqWin/bgStep/bgHalfWin/bgTrim/sigmaBins/vibrato/unvoicedGain/percGain/
- *   combSpread/fmin/fmax/topHz/voicedMin/accLo/accHi/percK/lowConfKeep
+ *   combSpread/fmin（默认 125Hz：低于它的候选多为贝斯/铺底，不参与；低音人声请传 80~90）/fmax/
+ *   topHz/voicedMin/accLo/accHi/percK/lowConfKeep/brightFloor/highBandHz
  * @returns {{ok:boolean, signal?:Float32Array, analysis?:Float32Array, confidence?:number,
  *   confidenceFrames?:Float32Array, vocalRms?:number, f0?:Float32Array, f0HopSec?:number,
  *   stats?:object, code?:string, message?:string}}
@@ -288,7 +289,7 @@ export function separate(mix, sampleRate, opts = {}) {
   const bgTrim = opts.bgTrim ?? 0.3;
   const sigmaBins = opts.sigmaBins ?? 1.5;
   const vibrato = opts.vibrato ?? 0.008;
-  const unvoicedGain = opts.unvoicedGain ?? 0.8;      // 紧邻有声帧的清音帧保留增益（辅音）
+  const unvoicedGain = opts.unvoicedGain ?? 0.5;      // 紧邻有声帧的清音帧保留增益（辅音）
   const unvoicedFarGain = opts.unvoicedFarGain ?? 0.15; // 远离有声帧的清音帧保留增益（纯伴奏/停顿）
   const nearFrames = opts.nearFrames ?? 6;           // "紧邻"的帧数（≈140ms）
   const percGain = opts.percGain ?? 1;
@@ -297,7 +298,7 @@ export function separate(mix, sampleRate, opts = {}) {
   const voicedMin = opts.voicedMin ?? 0.1;
   const accLo = opts.accLo ?? 0.24;
   const accHi = opts.accHi ?? 0.36;
-  const percK = opts.percK ?? 0.6;         // 冲击底噪占比折算成伴奏证据的系数
+  const percK = opts.percK ?? 1.2;         // 冲击底噪占比折算成伴奏证据的系数
   const lowConfKeep = opts.lowConfKeep ?? 0.25;
 
   const pad = frame;
@@ -327,7 +328,7 @@ export function separate(mix, sampleRate, opts = {}) {
   const res1 = coherentResidual(xr, xi, T, K, bg1);
 
   // 2) f0 跟踪（第一遍残差）
-  let track = trackF0(res1.mag, T, K, binHz, { fmin: opts.fmin, fmax: opts.fmax, topHz, voicedMin });
+  let track = trackF0(res1.mag, T, K, binHz, { fmin: opts.fmin ?? 125, fmax: opts.fmax, topHz, voicedMin, brightFloor: opts.brightFloor, highBandHz: opts.highBandHz });
 
   // 3) 第二遍：排除人声谐波后重估背景，避免把人声自己扣掉
   const exclude = new Uint8Array(T * K);
@@ -350,8 +351,7 @@ export function separate(mix, sampleRate, opts = {}) {
 
   // 3b) 在"排除了人声谐波"的第二遍残差上重跑一次 f0：第一遍的 f0 会被同音伴奏带偏，
   //     排除之后残差更干净（伴奏被扣掉、人声谐波保留），八度错减少。
-  const track2 = trackF0(res2.mag, T, K, binHz, { fmin: opts.fmin, fmax: opts.fmax, topHz, voicedMin });
-  track = track2;
+  track = trackF0(res2.mag, T, K, binHz, { fmin: opts.fmin ?? 125, fmax: opts.fmax, topHz, voicedMin, brightFloor: opts.brightFloor, highBandHz: opts.highBandHz });
 
   // 4) 冲击底噪（鼓点与爆破音都会落在这里，只当"底噪"用）
   const perc = freqMedian(res2.mag, T, K, freqWin);
@@ -416,8 +416,6 @@ export function separate(mix, sampleRate, opts = {}) {
     // 置信度：谐波覆盖度越高越确信"这帧是人声且掩码对"
     confFrame[t] = track.f0[t] > 0 ? Math.min(1, cov / 0.6) : 0.2;
     if (track.f0[t] > 0) { eAll += e; accSum += e * accFrame[t]; secondSum += e * track.secondRatio[t]; }
-    percSum += 0;
-    for (let k = 0; k <= half; k += 1) percSum += perc[off + k] * perc[off + k];
     eTotal += e;
   }
   let bgSum = 0;
@@ -428,6 +426,7 @@ export function separate(mix, sampleRate, opts = {}) {
   const backgroundRatio = eTotal > EPS ? bgSum / eTotal : 0;
   // 伴奏证据取"有声帧带外能量占比"与"冲击底噪占比"两者较大者：
   // 稳态谐波伴奏抬高前者，鼓点抬高后者；干净人声两项都低（合成元音 0.08、真实语音 0.20）。
+  // percK=1.2：真实干净语音的冲击占比约 0.13（→0.155），鼓点重段约 0.28（→0.34）。
   const accompaniment = Math.max(coverageEvidence, percK * percussiveRatio);
   let strength = smoothstep(accLo, accHi, accompaniment);
   if (mode === 'conservative') strength *= 0.5;
@@ -539,7 +538,7 @@ export function separate(mix, sampleRate, opts = {}) {
       bins: K,
       voicedRatio: track.voiced.reduce((s, v) => s + v, 0) / T,
       keptRatio: kept / Math.max(EPS, total),
-      vocalEnergyRatio: vocalEnergy / Math.max(EPS, total),
+      outputToResidualEnergy: vocalEnergy / Math.max(EPS, total),
     },
   };
 }

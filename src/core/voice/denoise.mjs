@@ -150,6 +150,19 @@ export function framePresence(P, lam0, T, K, o) {
   }
   return out;
 }
+
+/**
+ * 把 denoise() 返回的 presence（按 STFT 帧）映射到原信号的采样点。
+ * STFT 是在两侧各补 frame 个零的信号上做的，所以第 t 帧的中心落在原信号的第 t*hop − frame/2 个采样。
+ * 供下游"低置信度时减弱处理"：y = presence·denoised + (1−presence)·original（逐采样线性插值）。
+ */
+export function presenceAtSample(presence, stats, sampleIndex) {
+  const pos = (sampleIndex + stats.frame / 2) / stats.hop;
+  const t0 = Math.floor(pos);
+  const fr = pos - t0;
+  const get = (t) => (t < 0 ? presence[0] ?? 0 : t >= presence.length ? presence[presence.length - 1] ?? 0 : presence[t]);
+  return get(t0) * (1 - fr) + get(t0 + 1) * fr;
+}
 /** Ephraim-Malah 对数谱幅度（LSA，1985）增益：G = ξ/(1+ξ)·exp(0.5·E1(ν))。 */
 export function gainLsa(xi, gamma) {
   const nu = (gamma * xi) / (1 + xi);
@@ -169,7 +182,7 @@ export const DENOISE_DEFAULTS = {
   noiseQuantile: 0.1,  // 噪声帧 = 能量最低的 10% 分位附近
   noiseFrameFactor: 1.5, // 帧能量 ≤ 1.5×该分位 视为噪声帧
   noiseQuantileMs: 0.05, // 最小统计交叉校验：每频点平滑功率的时间 5% 分位
-  biasQ: 2.5,          // 上述分位的偏差补偿（纯噪声标定：白噪 2.11、粉噪 2.92；取 2.5 让有停顿时仍以无偏的帧均值为主）
+  biasQ: 2.0,          // 上述分位的偏差补偿（纯噪声标定：白噪 2.11、粉噪 2.92；取 2.0 略偏保守=少压一点）
   alphaS: 0.7,         // SPP 判决用的功率谱时间平滑
   freqSmooth: 1,       // SPP 判决用的频率平滑半径（bin）
   sppDelta: 4,         // 语音存在判决阈值 δ（倍）
@@ -178,7 +191,7 @@ export const DENOISE_DEFAULTS = {
   lamClampDb: 12,      // 噪声自适应范围（相对 λ0 的 ±dB）
   // —— 直通判定（干净输入不误伤）
   bypassLoDb: -35,     // 全局 噪声/语音 ≤ −35dB → 完全直通
-  bypassHiDb: -20,     // 全局 噪声/语音 ≥ −20dB → 全量处理
+  bypassHiDb: -12,     // 全局 噪声/语音 ≥ −12dB → 全量处理
   presenceLoDb: 3,     // 帧功率超噪声底 3dB → 语音存在概率 0
   presenceHiDb: 12,    // 帧功率超噪声底 12dB → 语音存在概率 1
   // —— 增益
