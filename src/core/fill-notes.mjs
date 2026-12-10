@@ -1,4 +1,4 @@
-// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
+﻿// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
 // 与 replace-vocal.mjs 的区别：这里不假设旋律模板、不估计速度，音符位置直接来自原曲人声，
 // 所以节奏天然与原曲一致。
 //
@@ -290,6 +290,7 @@ export function fillNotes(cfg) {
   const rows = [], errs = [];
   const skipReasons = [];
   const renderedSpans = new Set();
+  const placements = [];
   let totalAttempts = 0, renderMs = 0;
   const spanFails = new Map();
   let retried = 0, skipped = 0;
@@ -360,10 +361,13 @@ export function fillNotes(cfg) {
     const vowelOnset = tm && tm.length ? tm.find((g) => !g.copied)?.outStart ?? pre : pre;
     const at = Math.round(n.startSec * sampleRate) - vowelOnset;
     const sig = done.res.signal;
-    for (let i = 0; i < sig.length; i += 1) {
-      const d2 = at + i;
-      if (d2 >= 0 && d2 < vocal.length) vocal[d2] += sig[i];
-    }
+    // 先不写入，收集起来统一做响度归一化（见循环后的处理）
+    const coreA = Math.max(0, Math.round(pre));
+    const coreB = Math.min(sig.length, sig.length - Math.round(0.02 * sampleRate));
+    let e0 = 0, n0 = 0;
+    for (let i = coreA; i < coreB; i += 1) { e0 += sig[i] * sig[i]; n0 += 1; }
+    const _placeRms = n0 ? Math.sqrt(e0 / n0) : 0;
+    placements.push({ at, sig, rms: _placeRms });
 
     // 直接用合成器已测到的误差，避免再跑一次 unitFeatures（约 8ms/次，是渲染阶段的主要冗余）
     const e = Number.isFinite(done.res.pitchErrorCents) ? done.res.pitchErrorCents : NaN;
@@ -379,11 +383,49 @@ export function fillNotes(cfg) {
       trimmed: !!done.use.trimmed,
       vowelOnsetMs: +(vowelOnset / sampleRate * 1000).toFixed(1),
       errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
+      coreRms: +_placeRms.toFixed(5),
       text: done.unit.text ?? null,
     });
   }
 
   tPhase.render += Date.now() - _t; _t = Date.now();
+
+  // 逐音节响度归一化：不同源片段、不同移调量、不同伸缩比会让各音节的电平差得很远
+  // （实测动态范围 50.5dB，最轻的几个几乎听不见）。把每个音节拉到同一个目标电平，
+  // 但修正幅度限制在 ±10dB 以内——完整归一化会把说话人本来的轻重语气一起抹掉。
+  let levelStats = null;
+  if (placements.length) {
+    const rs = placements.map((p) => p.rms).filter((v) => v > 1e-6).sort((a, b) => a - b);
+    if (rs.length) {
+      const target = rs[rs.length >> 1];
+      const maxDb = opts.syllableLevelMaxDb ?? 10;
+      const lo = 10 ** (-maxDb / 20), hi = 10 ** (maxDb / 20);
+      const gains = [];
+      for (const p of placements) {
+        const g = p.rms > 1e-6 ? Math.min(hi, Math.max(lo, target / p.rms)) : 1;
+        gains.push(20 * Math.log10(g));
+        for (let i = 0; i < p.sig.length; i += 1) {
+          const d2 = p.at + i;
+          if (d2 >= 0 && d2 < vocal.length) vocal[d2] += p.sig[i] * g;
+        }
+      }
+      gains.sort((a, b) => a - b);
+      levelStats = {
+        targetRms: +target.toFixed(5),
+        gainMinDb: +gains[0].toFixed(1), gainMedianDb: +gains[gains.length >> 1].toFixed(1), gainMaxDb: +gains.at(-1).toFixed(1),
+        maxDbLimit: maxDb,
+      };
+    }
+  }
+  if (!levelStats) {
+    for (const p of placements) {
+      for (let i = 0; i < p.sig.length; i += 1) {
+        const d2 = p.at + i;
+        if (d2 >= 0 && d2 < vocal.length) vocal[d2] += p.sig[i];
+      }
+    }
+  }
+
   // 人声后处理只作用于人声总线。
   // 电平要**跟着伴奏走**，不能固定 -18dBFS：不同原曲的伴奏电平差很多
   // （实测第一首伴奏 RMS 0.0165、第二首 0.0759），固定值会让一首人声盖过伴奏、
@@ -469,6 +511,7 @@ export function fillNotes(cfg) {
     report: {
       timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
       contour,
+      syllableLevels: levelStats,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,
       skipReasons: skipReasons.slice(0, 20),
