@@ -71,8 +71,9 @@ export function fillNotes(cfg) {
   const { units, stats } = collectSyllables(voice, sampleRate, {
     ...opts,
     noteDurRange: [Math.min(...notes.map((n) => n.durSec * fill)), Math.max(...notes.map((n) => n.durSec * fill))],
-    // 音符多时要多扫一些候选，否则候选池会比音符数还少
-    maxCandidates: opts.maxCandidates ?? Math.max(600, notes.length * 4),
+    // 音符多时要多扫一些候选：候选太少会导致同一段源音频被反复复用
+    // （实测 107 个位置只用到 56 个不同片段）。扫描是主要耗时，1500 个约 100 秒。
+    maxCandidates: opts.maxCandidates ?? Math.max(1500, notes.length * 6),
   });
   if (units.length < notes.length) {
     return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于音符数 ${notes.length}` };
@@ -85,18 +86,44 @@ export function fillNotes(cfg) {
     : chooseVocalOctave(midis, units, opts);
   const targets = notes.map((n) => ({ hz: midiToHz(n.midi + 12 * oct.octaveShift), durSec: n.durSec * fill }));
 
-  let ranked = planUnits(targets, units, opts);
+  // 两轮规划：先用**单字**音节（一个字 = 一个音，吐字才清楚），
+  // 个别位置实在没有可行的单字时，才退到多字组合。多轮共用同一张"已用字数"表。
+  const usedTexts = new Map();
+  const singles = units.filter((u) => !u.chars || u.chars === 1);
+  let ranked = planUnits(targets, singles.length ? singles : units, { ...opts, usedTexts });
   let missing = ranked.filter((l) => !l.length).length;
+  if (missing > 0) {
+    const all = planUnits(targets, units, { ...opts, usedTexts });
+    const before = missing;
+    ranked = ranked.map((l, i) => (l.length ? l : all[i]));
+    missing = ranked.filter((l) => !l.length).length;
+    stats.multiCharFallback = before - missing;
+  }
   if (missing > 0) {
     const base = opts.maxShiftSemitones ?? 9;
     for (const limit of [base + 3, base + 6]) {
-      const r = planUnits(targets, units, { ...opts, maxShiftSemitones: limit });
+      const r = planUnits(targets, units, { ...opts, maxShiftSemitones: limit, usedTexts });
       const m = r.filter((l) => !l.length).length;
-      if (m < missing) { ranked = r; missing = m; stats.relaxedShiftLimit = limit; }
+      if (m < missing) { ranked = ranked.map((l, i) => (l.length ? l : r[i])); missing = r.filter((l) => !l.length).length; stats.relaxedShiftLimit = limit; }
       if (missing === 0) break;
     }
   }
-  if (missing) return { ok: false, code: 'NO_FEASIBLE_UNIT', message: `${missing} 个音符找不到可行音节（候选 ${stats.candidates} 个）` };
+  // 跨轮去重：多轮规划各自从完整池里挑，同一段源音频可能被两个位置都选上。
+  // 这里按位置顺序限制**同一段源音频最多用 maxReusePerSpan 次**——
+  // 完全不复用会丢掉一半位置（实测 112 → 60），放开又会变成同一段波形反复变调（实测 102/112 复用）。
+  const maxReuse = opts.maxReusePerSpan ?? 2;
+  const spanUse = new Map();
+  ranked = ranked.map((list) => {
+    const key = (u) => `${u.startSample}-${u.endSample}`;
+    const kept = list.filter((u) => (spanUse.get(key(u)) ?? 0) < maxReuse);
+    if (kept.length) spanUse.set(key(kept[0]), (spanUse.get(key(kept[0])) ?? 0) + 1);
+    return kept;
+  });
+  // 个别位置找不到可行音节时**跳过**而不是整首失败——宁可少几个字，也不能不出成品。
+  // 放宽移调上限（目标频率不变，只是音色保真下降）能救回一部分。
+  const unfillable = ranked.map((l, i) => (l.length ? -1 : i)).filter((i) => i >= 0);
+  if (unfillable.length) stats.unfillable = unfillable.length;
+  ranked = ranked.map((l) => (l.length ? l : []));
 
   const vocal = new Float32Array(accompaniment.length);
   const usedSamples = [];
@@ -107,6 +134,7 @@ export function fillNotes(cfg) {
   for (let k = 0; k < notes.length; k += 1) {
     const n = notes[k];
     const { hz, durSec } = targets[k];
+    if (!ranked[k].length) { skipped += 1; continue; }
     let done = null, tried = 0, lastErr = null;
     for (const unit of ranked[k]) {
       tried += 1;
@@ -141,6 +169,8 @@ export function fillNotes(cfg) {
       note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1),
       srcF0: +done.use.f0Median.toFixed(1), shift: +(12 * Math.log2(hz / done.use.f0Median)).toFixed(1),
       srcDurSec: +srcDur.toFixed(3), stretch: +(durSec / srcDur).toFixed(2),
+      srcStartSample: done.unit.startSample,
+      srcEndSample: done.unit.endSample,
       trimmed: !!done.use.trimmed,
       vowelOnsetMs: +(vowelOnset / sampleRate * 1000).toFixed(1),
       errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
@@ -152,7 +182,10 @@ export function fillNotes(cfg) {
   const vRms = Math.sqrt(vocal.reduce((s, v) => s + v * v, 0) / vocal.length) || 1e-9;
   const vGain = (10 ** ((opts.vocalTargetDb ?? -18) / 20)) / vRms;
   for (let i = 0; i < vocal.length; i += 1) vocal[i] *= vGain;
-  const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true });
+  // 低切拐点按最低旋律音取 0.75 倍：默认的 200Hz 会把 E3~C4 的基频削掉一半
+  const minTargetHz = Math.min(...targets.map((t) => t.hz));
+  const highpassHz = Math.max(20, Math.min(600, minTargetHz * 0.75));
+  const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true, highpassHz });
   const vOut = polished.ok ? polished.signal : vocal;
   const vocalBus = new Float32Array(accompaniment.length);
   for (let i = 0; i < Math.min(vOut.length, accompaniment.length); i += 1) vocalBus[i] = vOut[i];
@@ -169,6 +202,13 @@ export function fillNotes(cfg) {
   for (let i = 0; i < accompaniment.length; i += 1) maxDiff = Math.max(maxDiff, Math.abs((mix[i] - vocalBus[i]) - accompaniment[i]));
 
   errs.sort((a, b) => a - b);
+  // 复制音节统计：按**源音频区间**算——同一段源音频被多个位置复用（候选不够时的取舍）。
+  // 注意不能用"起点"单独作键：1 字跨度与 2 字跨度起点相同但不是同一段音频。
+  // 必须在报告里标出来，否则"音高误差很小"会被误读成"每个音节各自变调"而不是"同一段波形反复变调"。
+  const srcKey = (r) => `${r.srcStartSample}-${r.srcEndSample}`;
+  const srcCount = new Map();
+  for (const r of rows) srcCount.set(srcKey(r), (srcCount.get(srcKey(r)) ?? 0) + 1);
+  const duplicated = rows.filter((r) => srcCount.get(srcKey(r)) > 1).length;
   const sustained = rows.filter((r) => r.stretch > 1.2).length;
   const overCompressed = rows.filter((r) => r.stretch < 0.8).length;
   const gap = Math.round(0.05 * sampleRate);
@@ -180,6 +220,8 @@ export function fillNotes(cfg) {
     ok: true, mix, vocalBus, accompaniment, baseline,
     report: {
       notes: notes.length, filled: rows.length, skipped, retried,
+      duplicatedSyllables: duplicated,
+      highpassHz: +highpassHz.toFixed(1),
       voice: stats,
       vocalOctave: { shift: oct.octaveShift, coverage: oct.coverage },
       stretch: { inRange: rows.length - sustained - overCompressed, sustained, overCompressed, total: rows.length },

@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWav, encodeWav } from '../core/voice/dsp.js';
 import { separateSong, separatorAvailable } from '../core/separator.mjs';
-import { transcribe } from './transcribe.mjs';
+import { transcribe, charsFromAlignment } from './transcribe.mjs';
 import { alignerAvailable, runAligner } from '../core/aligner.mjs';
 import { fillNotes } from '../core/fill-notes.mjs';
 
@@ -69,12 +69,28 @@ if (!args.noalign && alignerAvailable()) {
   console.log('\n[S3 分词] 已关闭强制对齐，使用启发式切分');
 }
 
+// ---- S2b 逐字扒谱：把音符归到原曲歌词的字上 ----
+let charNotes = [];
+if (!args.nochar && alignerAvailable()) {
+  const s2b = Date.now();
+  const vocalAlign = runAligner(sep.vocalPath, { force: args.forcealign === true });
+  if (vocalAlign) {
+    charNotes = charsFromAlignment(vocalAlign, tr.notes);
+    console.log(`\n[S2b 逐字扒谱] 原曲歌词「${vocalAlign.text.slice(0, 40)}${vocalAlign.text.length > 40 ? '…' : ''}」`);
+    console.log(`  ${vocalAlign.units.length} 个字里有 ${charNotes.length} 个带可用音符；平均每字 ${(charNotes.reduce((s, c) => s + c.durSec, 0) / Math.max(1, charNotes.length)).toFixed(2)}s，${((Date.now() - s2b) / 1000).toFixed(1)}s`);
+  }
+}
+// 填入用的时间线：有逐字结果就按字（一字一音节），否则按音符
+const timeline = charNotes.length ? charNotes.map((c) => ({ startSec: c.startSec, durSec: c.durSec, midi: c.midi, text: c.text })) : tr.notes;
+const timelineKind = charNotes.length ? '逐字' : '逐音符';
+console.log(`\n  填入时间线：${timelineKind}，${timeline.length} 个位置`);
+
 // ---- S4 + S5 填入与合成 ----
 const s4 = Date.now();
 const res = fillNotes({
   accompaniment: accWav.channels[0],
   sampleRate: SR,
-  notes: tr.notes,
+  notes: timeline,
   voice: decodeWav(new Uint8Array(fs.readFileSync(path.join(ROOT, voicePath)))).channels[0],
   opts: {
     ...(aligned ? { aligned } : {}),
@@ -85,8 +101,9 @@ const res = fillNotes({
 });
 if (res.ok === false) { console.error(`\nS4 失败：${res.code} ${res.message}`); process.exit(1); }
 const r = res.report;
-console.log(`\n[S4 填入] ${r.filled}/${r.notes} 个音符填入，${r.skipped} 个跳过，${r.retried} 个用到备选，${((Date.now() - s4) / 1000).toFixed(1)}s`);
-console.log(`  候选音节 ${r.voice.candidates} 个；人声八度移 ${r.vocalOctave.shift}`);
+console.log(`\n[S4 填入] ${r.filled}/${r.notes} 个位置填入，${r.skipped} 个跳过，${r.retried} 个用到备选，${((Date.now() - s4) / 1000).toFixed(1)}s`);
+console.log(`  候选音节 ${r.voice.candidates} 个；人声八度移 ${r.vocalOctave.shift}；低切 ${r.highpassHz}Hz`);
+console.log(`  复制音节 ${r.duplicatedSyllables}/${r.filled}（同一源音节被多个位置复用）`);
 console.log(`  变速：${r.stretch.inRange} 个在 0.8~1.2 内，${r.stretch.sustained} 个走延音（不变速），${r.stretch.overCompressed} 个压缩到 0.8 以下`);
 if (r.pitch) console.log(`  音高误差：中位 ${r.pitch.medianCents} 音分，最大 ${r.pitch.maxCents} 音分（${r.pitch.measured}/${r.filled} 可测）`);
 console.log(`\n[S5 合成] 伴奏逐样本差 ${r.accompanimentMaxSampleDiff.toExponential(2)}；峰值 ${r.peak}（人声安全增益 ${r.peakGain}）`);
@@ -99,6 +116,7 @@ fs.writeFileSync(path.join(OUT, `${tag}.json`), JSON.stringify({
   generatedAt: new Date().toISOString(), song: songPath, voice: voicePath,
   stems: { vocal: sep.vocalPath, accomp: sep.accompPath, cached: sep.cached },
   transcription: { notes: tr.notes, stats: tr.stats },
+  timelineKind, charNotes,
   baselinePath: path.join(OUT, `${tag}-baseline.wav`), ...r,
 }, null, 2), 'utf8');
 console.log(`\n总耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);

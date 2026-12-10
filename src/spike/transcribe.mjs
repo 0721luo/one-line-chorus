@@ -187,6 +187,44 @@ export function postProcess(notes, o = {}) {
     .map((n) => ({ ...n, midi: +n.midi.toFixed(2), midiRounded: Math.round(n.midi), cents: +((n.midi - Math.round(n.midi)) * 100).toFixed(0) }));
 }
 
+/**
+ * 逐字扒谱：把音符归到强制对齐得到的字上。
+ * 一个字 = 一个音节 = 一个填入位置；字内的多个音符说明这一个字唱了多个音高（拖腔），
+ * 取时长加权的中位音高作为这个字的目标音高。
+ *
+ * @param {{units:{text:string,start:number,end:number}[]}} aligned 原曲人声的字级时间戳
+ * @param {object[]} notes transcribe() 得到的音符
+ * @returns {object[]} 每个字一条：{text, startSec, durSec, midi, f0, noteCount, notes}
+ */
+export function charsFromAlignment(aligned, notes, opts = {}) {
+  if (!aligned || !Array.isArray(aligned.units) || !aligned.units.length) return [];
+  const out = [];
+  for (const u of aligned.units) {
+    const a = u.start, b = u.end;
+    if (!(b > a)) continue;
+    // 落在字的时间范围内的音符（重叠超过一半才算）
+    const inside = notes.filter((n) => {
+      const ov = Math.min(b, n.startSec + n.durSec) - Math.max(a, n.startSec);
+      return ov > 0 && ov >= 0.5 * Math.min(n.durSec, b - a);
+    });
+    if (!inside.length) continue; // 这个字没有可用的浊音音符（清音/气声），不填
+    let wsum = 0, msum = 0, f0sum = 0;
+    for (const n of inside) { wsum += n.durSec; msum += n.midi * n.durSec; f0sum += n.f0 * n.durSec; }
+    const midi = msum / wsum;
+    out.push({
+      text: u.text,
+      startSec: +a.toFixed(3),
+      durSec: +(b - a).toFixed(3),
+      midi: +midi.toFixed(2),
+      midiRounded: Math.round(midi),
+      f0: +(f0sum / wsum).toFixed(2),
+      noteCount: inside.length,
+      notes: inside.map((n) => ({ startSec: n.startSec, durSec: n.durSec, midiRounded: n.midiRounded })),
+    });
+  }
+  return out;
+}
+
 // ---- CLI ----
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const src = process.argv[2];

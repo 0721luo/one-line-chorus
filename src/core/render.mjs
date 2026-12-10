@@ -100,7 +100,7 @@ function addVoices(bus, rows, sampleRate, voiceGain) {
 }
 
 /** 加入慢起慢收三正弦铺底，并在每个整拍起点加入 55Hz 衰减脉冲。 */
-function addAccompaniment(bus, song, sampleRate, droneGain) {
+function addAccompaniment(bus, song, sampleRate, droneGain, pulseGain) {
   const beatSec = 60 / song.bpm, durationSec = bus.length / sampleRate;
   for (let i = 0; i < bus.length; i++) {
     const t = i / sampleRate;
@@ -108,28 +108,35 @@ function addAccompaniment(bus, song, sampleRate, droneGain) {
     bus[i] += droneGain * envelope * (0.60 * Math.sin(TAU * 110 * t) +
       0.30 * Math.sin(TAU * 164.81 * t) + 0.12 * Math.sin(TAU * 220 * t));
   }
+  // 拍脉冲必须能单独关掉：早先它是无条件写入的，导致 droneGain:0 的"干声"对照里
+  // 仍然带着每拍一次的 55Hz 冲击（实测 20–100Hz 能量占比 0.07% → 6.34%），
+  // 验收指标等于在含鼓点的信号上测出来的。
+  if (!(pulseGain > 0)) return;
   for (let beat = 0; beat < song.totalBeats; beat++) {
     const start = Math.round(beat * beatSec * sampleRate), count = Math.round(0.18 * sampleRate);
     for (let j = 0; j < count && start + j < bus.length; j++) {
       const t = j / sampleRate;
-      bus[start + j] += 0.15 * Math.exp(-18 * t) * Math.sin(TAU * 55 * t);
+      bus[start + j] += pulseGain * Math.exp(-18 * t) * Math.sin(TAU * 55 * t);
     }
   }
 }
 
 /**
  * 渲染整首单声道歌曲。
+ * @param {object} opts { sampleRate, droneGain=0.08, voiceGain=0.55, pulseGain }
+ *   pulseGain 缺省跟随 droneGain：droneGain>0 时为 0.15，否则为 0（真正静音）。
  * @returns {{mix: Float32Array, score: Array<{noteIndex:number,takeId:*,startSec:number,durSec:number,gain:number}>}}
  */
 export function renderSong(placement, stems, song, opts = {}) {
   const { sampleRate = 22050, droneGain = 0.08, voiceGain = 0.55 } = opts;
+  const pulseGain = opts.pulseGain ?? (droneGain > 0 ? 0.15 : 0);
   if (!Number.isInteger(sampleRate) || sampleRate <= 0 ||
-      ![droneGain, voiceGain].every(v => Number.isFinite(v) && v >= 0))
+      ![droneGain, voiceGain, pulseGain].every(v => Number.isFinite(v) && v >= 0))
     throw new RangeError('sampleRate 必须为正整数，增益必须为有限非负数');
   const length = Math.round((song?.totalBeats ?? 0) * 60 / (song?.bpm || 1) * sampleRate);
   const bus = new Float32Array(length), rows = makeRows(placement, stems, song, sampleRate, length);
   addVoices(bus, rows, sampleRate, voiceGain);
-  addAccompaniment(bus, song, sampleRate, droneGain);
+  addAccompaniment(bus, song, sampleRate, droneGain, pulseGain);
   const mix = softLimit(bus), p = peak(mix);
   if (p > 0) for (let i = 0; i < mix.length; i++) mix[i] *= 0.9 / p;
   const score = rows.map(r => ({ noteIndex: r.noteIndex, takeId: r.takeId,

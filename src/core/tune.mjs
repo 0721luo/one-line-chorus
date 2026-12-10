@@ -92,16 +92,23 @@ function eq(x, sr, frequency, gainDb = null, q = 0.707) {
 }
 
 /**
- * tuneStem(samples,sampleRate,{reverb=true,tailSec=1.2})：处理已拼装单声道成品。
+ * tuneStem(samples,sampleRate,{reverb=true,tailSec=1.2,highpassHz=200})：处理已拼装单声道成品。
  * 音准复核在 renderSyllable 内逐音节完成；此函数不猜测混合信号的目标音高。
  * 返回 {ok,signal,sampleRate,tailSec}，尾音显式增加长度，调用方负责混音定位。
+ *
+ * highpassHz：低切拐点。默认仍是 200（既有基线不动），但旋律基频落在 200Hz 附近时
+ * 会被削掉一半（实测 E3 164.81Hz 衰减 −6.02dB），调用方应按最低旋律音取 0.7~0.8 倍。
+ * 混响尾音按实际内容截断：从尾部回溯到最后一个超过 −50dBFS 的样本，再留 50ms 余量，
+ * 避免定长尾音在成品末尾留下约 1.1s 的死寂（实测把整体 RMS 拉低约 1.5dB）。
  */
 export function tuneStem(samples, sampleRate, opts = {}) {
   if (!(samples instanceof Float32Array) || !samples.length || !samples.every(Number.isFinite) || !Number.isFinite(sampleRate) || sampleRate < 2400)
     return fail('CORRECTION_FAILED', '成品波形或采样率无效');
   const tailSec = opts.reverb === false ? 0 : (opts.tailSec ?? 1.2);
   if (!Number.isFinite(tailSec) || tailSec < 0 || tailSec > 5) return fail('CORRECTION_FAILED', '混响尾音必须为 0~5 秒');
-  let dry = eq(samples, sampleRate, 200);
+  const highpassHz = opts.highpassHz ?? 200;
+  if (!Number.isFinite(highpassHz) || highpassHz < 20 || highpassHz > 600) return fail('CORRECTION_FAILED', '低切拐点必须在 20~600 Hz');
+  let dry = eq(samples, sampleRate, highpassHz);
   dry = eq(dry, sampleRate, Math.sqrt(3000 * 6000), -2, Math.SQRT2);
   const signal = new Float32Array(dry.length + Math.round(tailSec * sampleRate)); // 秒 → 尾音整数样本。
   if (opts.reverb === false) signal.set(dry);
@@ -130,5 +137,20 @@ export function tuneStem(samples, sampleRate, opts = {}) {
   let peak = 0;
   for (let i = 0; i < signal.length; i++) { signal[i] -= mean; peak = Math.max(peak, Math.abs(signal[i])); }
   if (peak > 0.95) for (let i = 0; i < signal.length; i++) signal[i] *= 0.95 / peak;
-  return { ok: true, contractVersion: CONTRACT_VERSION, signal, sampleRate, tailSec };
+
+  // 尾音按实际内容截断：回到最后一个超过 −50dBFS 的样本，再留 50ms 余量
+  let actualTail = tailSec;
+  if (opts.reverb !== false && opts.trimTail !== false) {
+    const threshold = 10 ** (-50 / 20);
+    let last = signal.length - 1;
+    while (last > 0 && Math.abs(signal[last]) < threshold) last -= 1;
+    const margin = Math.round(0.05 * sampleRate);
+    const keep = Math.min(signal.length, Math.max(dry.length, last + margin));
+    if (keep < signal.length) {
+      const trimmed = signal.slice(0, keep);
+      actualTail = (keep - dry.length) / sampleRate;
+      return { ok: true, contractVersion: CONTRACT_VERSION, signal: trimmed, sampleRate, tailSec: actualTail, highpassHz };
+    }
+  }
+  return { ok: true, contractVersion: CONTRACT_VERSION, signal, sampleRate, tailSec: actualTail, highpassHz };
 }

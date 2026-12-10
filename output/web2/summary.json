@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T15:17:34.271Z",
+  "generatedAt": "2026-12-10T12:54:30.068Z",
   "sources": [
     {
       "id": "clean-interview",
@@ -19,8 +19,8 @@
       "medianF0": 205.9,
       "pitchMedianCents": 0.67,
       "pitchMaxCents": 4.6,
-      "peak": 0.746,
-      "durationSec": 6,
+      "peak": 0.818,
+      "durationSec": 5.08,
       "file": "output/web2/song-clean-interview.wav",
       "windowsTried": 1
     },
@@ -43,7 +43,7 @@
       "pitchMedianCents": 0.72,
       "pitchMaxCents": 0.9,
       "peak": 0.771,
-      "durationSec": 6,
+      "durationSec": 5.08,
       "file": "output/web2/song-clean-interview2.wav",
       "windowsTried": 1
     },
@@ -66,10 +66,10 @@
       "candidates": 14,
       "melody": "55 62 55 55 57 52 52 52",
       "medianF0": 205,
-      "pitchMedianCents": 0.53,
-      "pitchMaxCents": 6.01,
-      "peak": 0.798,
-      "durationSec": 6,
+      "pitchMedianCents": 0.74,
+      "pitchMaxCents": 6.78,
+      "peak": 0.863,
+      "durationSec": 5.09,
       "file": "output/web2/song-street-noisy.wav",
       "windowsTried": 8
     },
@@ -92,7 +92,7 @@
       "pitchMedianCents": 0.67,
       "pitchMaxCents": 19.35,
       "peak": 0.891,
-      "durationSec": 6,
+      "durationSec": 4.99,
       "file": "output/web2/song-street-loud.wav",
       "windowsTried": 2
     },
@@ -114,8 +114,8 @@
       "medianF0": 273,
       "pitchMedianCents": 0.41,
       "pitchMaxCents": 1.19,
-      "peak": 0.776,
-      "durationSec": 6,
+      "peak": 0.777,
+      "durationSec": 5.15,
       "file": "output/web2/song-street-noisy2.wav",
       "windowsTried": 1
     },
@@ -138,7 +138,7 @@
       "pitchMedianCents": 0.58,
       "pitchMaxCents": 0.73,
       "peak": 0.836,
-      "durationSec": 6,
+      "durationSec": 5.12,
       "file": "output/web2/song-song-accomp.wav",
       "windowsTried": 1
     }

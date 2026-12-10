@@ -259,8 +259,9 @@ export function chooseVocalOctave(targetsMidi, units, opts = {}) {
       }
       if (nearest < Infinity) { cover += 1; cost += nearest; }
     }
-    // 覆盖率优先，其次移调代价小，再次离人声中位近
-    const val = cover * 1000 - cost - Math.abs(medMidi - (targetsMidi.reduce((p, v) => p + v, 0) / targetsMidi.length + 12 * oct)) * 0.1;
+    // 覆盖率优先，但移调代价也要算数：实测移 0 个八度覆盖 114/114、平均移调 1.52 半音，
+    // 移 -1 个八度覆盖 113/114、平均移调只有 0.03 半音——后者音色保真度高得多。
+    const val = cover * 100 - cost - Math.abs(medMidi - (targetsMidi.reduce((p, v) => p + v, 0) / targetsMidi.length + 12 * oct)) * 0.1;
     if (!best || val > best.val) best = { octaveShift: oct, coverage: cover, val };
   }
   return { octaveShift: best.octaveShift, coverage: best.coverage };
@@ -464,17 +465,31 @@ export function planUnits(targets, units, opts = {}) {
     const st = stretchOf(u, dur);
     return st >= sMin && st <= sMax;
   };
+  // 同一个字最多用几次：否则"的""了"这类又短又稳的字会被反复选中，
+  // 成品听感上就是同一个音节念几十遍（实测 115 个位置里约 80 个是"的"）。
+  const textBudget = opts.textBudget ?? 2;
+  const reuseCost = opts.reuseCost ?? 0.5;
+  // 多轮规划（单字优先 → 多字兜底 → 放宽移调）必须共用同一张"已用字数"表，
+  // 否则每轮各自计数，字数上限就形同虚设（实测复制音节高达 86/107）。
+  const used = opts.usedTexts ?? new Map();
   return targets.map(({ hz, durSec }, ti) => {
     const scored = [];
     for (let i = 0; i < pool.length; i += 1) {
       if (!feasible(pool[i], hz, durSec)) continue;
+      const t = pool[i].text;
+      const times = t ? (used.get(t) ?? 0) : 0;
+      if (t && times >= textBudget) continue;
       const st = stretchOf(pool[i], durSec);
       const out = st < preferLo || st > preferHi;
-      const penalty = out ? stretchCost * Math.abs(Math.log2(st)) : 0;
+      const penalty = (out ? stretchCost * Math.abs(Math.log2(st)) : 0) + reuseCost * times;
       scored.push({ i, val: score(pool[i]) - shiftCost * Math.abs(12 * Math.log2(hz / pool[i].f0Median)) - penalty });
     }
     scored.sort((a, b) => b.val - a.val);
     const list = scored.slice(0, keep).map((s) => pool[s.i]);
+    if (scored.length) {
+      const top = pool[scored[0].i];
+      if (top.text) used.set(top.text, (used.get(top.text) ?? 0) + 1);
+    }
     // 首选音节从池里移除，避免不同音复用同一段音频——但**候选比音符多不了多少时不能这样做**，
     // 否则排在后面的音符会无候选可用（实测：208 个音符抢 249 个候选，98 个音找不到）。
     if (scored.length && pool.length > targets.length * 2) pool.splice(scored[0].i, 1);
