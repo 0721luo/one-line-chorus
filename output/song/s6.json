@@ -1,0 +1,7060 @@
+{
+  "generatedAt": "2026-12-10T17:09:23.673Z",
+  "song": "samples/tigers/BV1BUCwz8Ee6-22k.wav",
+  "voice": {
+    "candidates": 946,
+    "sources": 4,
+    "perSource": [
+      {
+        "source": 0,
+        "candidates": 291,
+        "stats": {
+          "denoiseNsrDb": -27.27921322311612,
+          "separateStrength": 0.9034276058112537,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 12,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 385,
+          "spans": 800,
+          "candidates": 291,
+          "scanMs": 60,
+          "scanCached": true
+        }
+      },
+      {
+        "source": 1,
+        "candidates": 81,
+        "stats": {
+          "denoiseNsrDb": -45.361103777263175,
+          "separateStrength": 0,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 15,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 363,
+          "spans": 800,
+          "candidates": 81,
+          "scanMs": 19,
+          "scanCached": true
+        }
+      },
+      {
+        "source": 2,
+        "candidates": 294,
+        "stats": {
+          "denoiseNsrDb": -21.198688605926087,
+          "separateStrength": 1,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 14,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 387,
+          "spans": 800,
+          "candidates": 294,
+          "scanMs": 58,
+          "scanCached": true
+        }
+      },
+      {
+        "source": 3,
+        "candidates": 280,
+        "stats": {
+          "denoiseNsrDb": -28.24440767326216,
+          "separateStrength": 1,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 11,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 464,
+          "spans": 800,
+          "candidates": 280,
+          "scanMs": 53,
+          "scanCached": true
+        }
+      }
+    ],
+    "voice": {
+      "denoiseNsrDb": -27.27921322311612,
+      "separateStrength": 0.9034276058112537,
+      "presenceHopSec": 0.005804988662131519,
+      "prepMs": 12,
+      "prepCached": true,
+      "source": "forced-alignment",
+      "alignedChars": 385,
+      "spans": 800,
+      "candidates": 291,
+      "scanMs": 60,
+      "scanCached": true
+    },
+    "octaveFolded": 52,
+    "multiCharFallback": 3,
+    "feasiblePerNote": {
+      "min": 2,
+      "median": 128,
+      "max": 128,
+      "zero": 0,
+      "below3": 1
+    },
+    "plannedDistinctSpans": 138
+  },
+  "stems": {
+    "vocal": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\vocal.wav",
+    "accomp": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\accomp.wav",
+    "cached": true
+  },
+  "transcription": {
+    "notes": [
+      {
+        "startSec": 1.66,
+        "durSec": 0.09,
+        "f0": 115.28,
+        "midi": 45.81,
+        "midiRounded": 46,
+        "cents": -19,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 2.83,
+        "durSec": 0.06,
+        "f0": 248.7,
+        "midi": 59.12,
+        "midiRounded": 59,
+        "cents": 12,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 3.49,
+        "durSec": 0.06,
+        "f0": 576.96,
+        "midi": 73.69,
+        "midiRounded": 74,
+        "cents": -31,
+        "voicedRatio": 1,
+        "stabilityCents": 3.5
+      },
+      {
+        "startSec": 3.66,
+        "durSec": 0.23,
+        "f0": 416.7691304347826,
+        "midi": 68.06,
+        "midiRounded": 68,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 1.3,
+        "merged": 2
+      },
+      {
+        "startSec": 4.37,
+        "durSec": 0.11,
+        "f0": 257.82,
+        "midi": 59.75,
+        "midiRounded": 60,
+        "cents": -25,
+        "voicedRatio": 1,
+        "stabilityCents": 1.3
+      },
+      {
+        "startSec": 4.48,
+        "durSec": 0.06,
+        "f0": 274.84,
+        "midi": 60.85,
+        "midiRounded": 61,
+        "cents": -15,
+        "voicedRatio": 1,
+        "stabilityCents": 2.3
+      },
+      {
+        "startSec": 4.68,
+        "durSec": 0.28,
+        "f0": 431.53,
+        "midi": 68.66,
+        "midiRounded": 69,
+        "cents": -34,
+        "voicedRatio": 1,
+        "stabilityCents": 0.6
+      },
+      {
+        "startSec": 5.64,
+        "durSec": 0.08,
+        "f0": 326.27,
+        "midi": 63.82,
+        "midiRounded": 64,
+        "cents": -18,
+        "voicedRatio": 1,
+        "stabilityCents": 1.2
+      },
+      {
+        "startSec": 5.72,
+        "durSec": 0.18,
+        "f0": 309.1533333333333,
+        "midi": 62.89,
+        "midiRounded": 63,
+        "cents": -11,
+        "voicedRatio": 1,
+        "stabilityCents": 2.1,
+        "merged": 2
+      },
+      {
+        "startSec": 5.97,
+        "durSec": 0.07,
+        "f0": 364.94,
+        "midi": 65.76,
+        "midiRounded": 66,
+        "cents": -24,
+        "voicedRatio": 1,
+        "stabilityCents": 1.9
+      },
+      {
+        "startSec": 6.15,
+        "durSec": 0.08,
+        "f0": 438.91,
+        "midi": 68.96,
+        "midiRounded": 69,
+        "cents": -4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 6.64,
+        "durSec": 0.07,
+        "f0": 409.82,
+        "midi": 67.77,
+        "midiRounded": 68,
+        "cents": -23,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 6.71,
+        "durSec": 0.07,
+        "f0": 371.4,
+        "midi": 66.07,
+        "midiRounded": 66,
+        "cents": 7,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 6.94,
+        "durSec": 0.07,
+        "f0": 652.5,
+        "midi": 75.82,
+        "midiRounded": 76,
+        "cents": -18,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 7.65,
+        "durSec": 0.09,
+        "f0": 394.14,
+        "midi": 67.09,
+        "midiRounded": 67,
+        "cents": 9,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 7.74,
+        "durSec": 0.21,
+        "f0": 356.1485714285715,
+        "midi": 65.34,
+        "midiRounded": 65,
+        "cents": 34,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4,
+        "merged": 2
+      },
+      {
+        "startSec": 7.95,
+        "durSec": 0.21,
+        "f0": 456.68,
+        "midi": 69.64,
+        "midiRounded": 70,
+        "cents": -36,
+        "voicedRatio": 1,
+        "stabilityCents": 1.3
+      },
+      {
+        "startSec": 8.2,
+        "durSec": 0.1,
+        "f0": 385.94,
+        "midi": 66.73,
+        "midiRounded": 67,
+        "cents": -27,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 8.31,
+        "durSec": 0.22,
+        "f0": 448.1181818181819,
+        "midi": 69.31,
+        "midiRounded": 69,
+        "cents": 31,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7,
+        "merged": 2
+      },
+      {
+        "startSec": 8.61,
+        "durSec": 0.12,
+        "f0": 294.67,
+        "midi": 62.06,
+        "midiRounded": 62,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 8.92,
+        "durSec": 0.06,
+        "f0": 298.65,
+        "midi": 62.29,
+        "midiRounded": 62,
+        "cents": 29,
+        "voicedRatio": 1,
+        "stabilityCents": 0.6,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 9.47,
+        "durSec": 0.07,
+        "f0": 276.05,
+        "midi": 60.93,
+        "midiRounded": 61,
+        "cents": -7,
+        "voicedRatio": 1,
+        "stabilityCents": 3.5
+      },
+      {
+        "startSec": 12.28,
+        "durSec": 0.16,
+        "f0": 331.49,
+        "midi": 64.1,
+        "midiRounded": 64,
+        "cents": 10,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 12.55,
+        "durSec": 0.12,
+        "f0": 262.99,
+        "midi": 60.09,
+        "midiRounded": 60,
+        "cents": 9,
+        "voicedRatio": 1,
+        "stabilityCents": 1.2
+      },
+      {
+        "startSec": 12.88,
+        "durSec": 0.12,
+        "f0": 488.83,
+        "midi": 70.82,
+        "midiRounded": 71,
+        "cents": -18,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 13.1,
+        "durSec": 0.09,
+        "f0": 291.53,
+        "midi": 61.87,
+        "midiRounded": 62,
+        "cents": -13,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 13.73,
+        "durSec": 0.07,
+        "f0": 313.46,
+        "midi": 63.13,
+        "midiRounded": 63,
+        "cents": 13,
+        "voicedRatio": 1,
+        "stabilityCents": 2.3
+      },
+      {
+        "startSec": 15.66,
+        "durSec": 0.08,
+        "f0": 262.03,
+        "midi": 60.03,
+        "midiRounded": 60,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 3
+      },
+      {
+        "startSec": 16.03,
+        "durSec": 0.12,
+        "f0": 262.66,
+        "midi": 60.07,
+        "midiRounded": 60,
+        "cents": 7,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 17.66,
+        "durSec": 0.07,
+        "f0": 260.97,
+        "midi": 59.96,
+        "midiRounded": 60,
+        "cents": -4,
+        "voicedRatio": 1,
+        "stabilityCents": 2.3
+      },
+      {
+        "startSec": 17.97,
+        "durSec": 0.11,
+        "f0": 162.12,
+        "midi": 51.72,
+        "midiRounded": 52,
+        "cents": -28,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 18.08,
+        "durSec": 0.1,
+        "f0": 174.27,
+        "midi": 52.97,
+        "midiRounded": 53,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 18.21,
+        "durSec": 0.22,
+        "f0": 219.44,
+        "midi": 56.96,
+        "midiRounded": 57,
+        "cents": -4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 18.43,
+        "durSec": 0.07,
+        "f0": 413.54,
+        "midi": 67.93,
+        "midiRounded": 68,
+        "cents": -7,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 21.55,
+        "durSec": 0.12,
+        "f0": 392.99,
+        "midi": 67.04,
+        "midiRounded": 67,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 1.6,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 23.49,
+        "durSec": 0.24,
+        "f0": 349.94,
+        "midi": 65.04,
+        "midiRounded": 65,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 23.81,
+        "durSec": 0.18,
+        "f0": 207.86,
+        "midi": 56.02,
+        "midiRounded": 56,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 24.04,
+        "durSec": 0.3,
+        "f0": 392.5,
+        "midi": 67.02,
+        "midiRounded": 67,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 24.51,
+        "durSec": 0.15,
+        "f0": 440.27,
+        "midi": 69.01,
+        "midiRounded": 69,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 24.66,
+        "durSec": 0.07,
+        "f0": 657.92,
+        "midi": 75.96,
+        "midiRounded": 76,
+        "cents": -4,
+        "voicedRatio": 1,
+        "stabilityCents": 2
+      },
+      {
+        "startSec": 24.73,
+        "durSec": 0.25,
+        "f0": 441.84,
+        "midi": 69.07,
+        "midiRounded": 69,
+        "cents": 7,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 25.02,
+        "durSec": 0.12,
+        "f0": 349.13,
+        "midi": 65,
+        "midiRounded": 65,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 25.14,
+        "durSec": 0.06,
+        "f0": 695.24,
+        "midi": 76.92,
+        "midiRounded": 77,
+        "cents": -8,
+        "voicedRatio": 1,
+        "stabilityCents": 4
+      },
+      {
+        "startSec": 25.41,
+        "durSec": 0.06,
+        "f0": 446,
+        "midi": 69.23,
+        "midiRounded": 69,
+        "cents": 23,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 25.51,
+        "durSec": 0.33,
+        "f0": 349.88,
+        "midi": 65.03,
+        "midiRounded": 65,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 26.02,
+        "durSec": 0.34,
+        "f0": 392.87,
+        "midi": 67.04,
+        "midiRounded": 67,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 26.5,
+        "durSec": 0.11,
+        "f0": 439.76,
+        "midi": 68.99,
+        "midiRounded": 69,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 26.76,
+        "durSec": 0.2,
+        "f0": 440.78,
+        "midi": 69.03,
+        "midiRounded": 69,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 2.6
+      },
+      {
+        "startSec": 27.03,
+        "durSec": 0.17,
+        "f0": 349.32,
+        "midi": 65,
+        "midiRounded": 65,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 27.56,
+        "durSec": 0.13,
+        "f0": 441.49,
+        "midi": 69.06,
+        "midiRounded": 69,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 27.69,
+        "durSec": 0.1,
+        "f0": 651.4,
+        "midi": 75.79,
+        "midiRounded": 76,
+        "cents": -21,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 27.79,
+        "durSec": 0.18,
+        "f0": 441.12,
+        "midi": 69.04,
+        "midiRounded": 69,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 28.01,
+        "durSec": 0.47,
+        "f0": 467.01404255319153,
+        "midi": 70.03,
+        "midiRounded": 70,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0,
+        "merged": 2
+      },
+      {
+        "startSec": 28.56,
+        "durSec": 0.65,
+        "f0": 523.1,
+        "midi": 72,
+        "midiRounded": 72,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 29.59,
+        "durSec": 0.21,
+        "f0": 656.34,
+        "midi": 75.92,
+        "midiRounded": 76,
+        "cents": -8,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 29.8,
+        "durSec": 0.17,
+        "f0": 439.79,
+        "midi": 68.99,
+        "midiRounded": 69,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 30.03,
+        "durSec": 0.47,
+        "f0": 466.05,
+        "midi": 70,
+        "midiRounded": 70,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 30.56,
+        "durSec": 0.57,
+        "f0": 522.99,
+        "midi": 71.99,
+        "midiRounded": 72,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 31.58,
+        "durSec": 0.12,
+        "f0": 523.22,
+        "midi": 72,
+        "midiRounded": 72,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 31.8,
+        "durSec": 0.12,
+        "f0": 585.45,
+        "midi": 73.94,
+        "midiRounded": 74,
+        "cents": -6,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 31.97,
+        "durSec": 0.19,
+        "f0": 524.01,
+        "midi": 72.03,
+        "midiRounded": 72,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 32.19,
+        "durSec": 0.09,
+        "f0": 488.34,
+        "midi": 70.8,
+        "midiRounded": 71,
+        "cents": -20,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 32.33,
+        "durSec": 0.1,
+        "f0": 698.49,
+        "midi": 77,
+        "midiRounded": 77,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 1.5
+      },
+      {
+        "startSec": 32.53,
+        "durSec": 0.35,
+        "f0": 439.54,
+        "midi": 68.98,
+        "midiRounded": 69,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 33.01,
+        "durSec": 0.18,
+        "f0": 350.15,
+        "midi": 65.05,
+        "midiRounded": 65,
+        "cents": 5,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 33.55,
+        "durSec": 0.09,
+        "f0": 521.55,
+        "midi": 71.94,
+        "midiRounded": 72,
+        "cents": -6,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 33.79,
+        "durSec": 0.12,
+        "f0": 586.18,
+        "midi": 73.97,
+        "midiRounded": 74,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 34,
+        "durSec": 0.18,
+        "f0": 522.24,
+        "midi": 71.97,
+        "midiRounded": 72,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 34.2,
+        "durSec": 0.2,
+        "f0": 467.02,
+        "midi": 70.03,
+        "midiRounded": 70,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 34.43,
+        "durSec": 0.37,
+        "f0": 439.98,
+        "midi": 69,
+        "midiRounded": 69,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 34.99,
+        "durSec": 0.19,
+        "f0": 349.37,
+        "midi": 65.01,
+        "midiRounded": 65,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 35.5,
+        "durSec": 0.18,
+        "f0": 392.08,
+        "midi": 67,
+        "midiRounded": 67,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 35.76,
+        "durSec": 0.11,
+        "f0": 395.26,
+        "midi": 67.14,
+        "midiRounded": 67,
+        "cents": 14,
+        "voicedRatio": 1,
+        "stabilityCents": 2.3
+      },
+      {
+        "startSec": 36.08,
+        "durSec": 0.15,
+        "f0": 261.53,
+        "midi": 59.99,
+        "midiRounded": 60,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 36.67,
+        "durSec": 0.34,
+        "f0": 349.36,
+        "midi": 65.01,
+        "midiRounded": 65,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 37.45,
+        "durSec": 0.37,
+        "f0": 392.9298642533937,
+        "midi": 67.04,
+        "midiRounded": 67,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 3
+      },
+      {
+        "startSec": 38.05,
+        "durSec": 0.15,
+        "f0": 261.28,
+        "midi": 59.98,
+        "midiRounded": 60,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 1.3
+      },
+      {
+        "startSec": 38.52,
+        "durSec": 0.58,
+        "f0": 348.7864814814814,
+        "midi": 64.98,
+        "midiRounded": 65,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 1.9,
+        "merged": 2
+      },
+      {
+        "startSec": 39.44,
+        "durSec": 0.4,
+        "f0": 349.19,
+        "midi": 65,
+        "midiRounded": 65,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 40,
+        "durSec": 0.28,
+        "f0": 392.29,
+        "midi": 67.01,
+        "midiRounded": 67,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 40.49,
+        "durSec": 0.44,
+        "f0": 439.8292682926829,
+        "midi": 68.99,
+        "midiRounded": 69,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0,
+        "merged": 2
+      },
+      {
+        "startSec": 41,
+        "durSec": 0.1,
+        "f0": 349.21,
+        "midi": 65,
+        "midiRounded": 65,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 2.4
+      },
+      {
+        "startSec": 41.49,
+        "durSec": 0.22,
+        "f0": 349.25,
+        "midi": 65,
+        "midiRounded": 65,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 42.01,
+        "durSec": 0.2,
+        "f0": 392.86,
+        "midi": 67.04,
+        "midiRounded": 67,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 42.45,
+        "durSec": 0.23,
+        "f0": 439.36,
+        "midi": 68.97,
+        "midiRounded": 69,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 43,
+        "durSec": 0.14,
+        "f0": 349.14,
+        "midi": 65,
+        "midiRounded": 65,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.9
+      },
+      {
+        "startSec": 43.35,
+        "durSec": 0.08,
+        "f0": 449.4,
+        "midi": 69.37,
+        "midiRounded": 69,
+        "cents": 37,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 43.52,
+        "durSec": 0.41,
+        "f0": 440.61951219512196,
+        "midi": 69.02,
+        "midiRounded": 69,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 2
+      },
+      {
+        "startSec": 43.97,
+        "durSec": 0.47,
+        "f0": 467.77404255319146,
+        "midi": 70.06,
+        "midiRounded": 70,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 0,
+        "merged": 2
+      },
+      {
+        "startSec": 44.52,
+        "durSec": 0.57,
+        "f0": 522.46,
+        "midi": 71.97,
+        "midiRounded": 72,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 1.2
+      },
+      {
+        "startSec": 45.52,
+        "durSec": 0.42,
+        "f0": 441.52051282051275,
+        "midi": 69.06,
+        "midiRounded": 69,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 0,
+        "merged": 2
+      },
+      {
+        "startSec": 45.99,
+        "durSec": 0.47,
+        "f0": 466.51,
+        "midi": 70.01,
+        "midiRounded": 70,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 46.53,
+        "durSec": 0.52,
+        "f0": 522.98,
+        "midi": 71.99,
+        "midiRounded": 72,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 1
+      },
+      {
+        "startSec": 47.52,
+        "durSec": 0.13,
+        "f0": 521.61,
+        "midi": 71.95,
+        "midiRounded": 72,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 1.9
+      },
+      {
+        "startSec": 47.75,
+        "durSec": 0.13,
+        "f0": 585.51,
+        "midi": 73.95,
+        "midiRounded": 74,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 47.93,
+        "durSec": 0.2,
+        "f0": 523.31,
+        "midi": 72,
+        "midiRounded": 72,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 48.13,
+        "durSec": 0.09,
+        "f0": 488.52,
+        "midi": 70.81,
+        "midiRounded": 71,
+        "cents": -19,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 48.22,
+        "durSec": 0.07,
+        "f0": 466.6,
+        "midi": 70.02,
+        "midiRounded": 70,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 48.29,
+        "durSec": 0.06,
+        "f0": 700.91,
+        "midi": 77.06,
+        "midiRounded": 77,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 2.3
+      },
+      {
+        "startSec": 48.49,
+        "durSec": 0.38,
+        "f0": 441.66,
+        "midi": 69.07,
+        "midiRounded": 69,
+        "cents": 7,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 48.97,
+        "durSec": 0.16,
+        "f0": 352.18,
+        "midi": 65.15,
+        "midiRounded": 65,
+        "cents": 15,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 49.49,
+        "durSec": 0.12,
+        "f0": 522.07,
+        "midi": 71.96,
+        "midiRounded": 72,
+        "cents": -4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 49.74,
+        "durSec": 0.15,
+        "f0": 585.4,
+        "midi": 73.94,
+        "midiRounded": 74,
+        "cents": -6,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 49.93,
+        "durSec": 0.21,
+        "f0": 521.68,
+        "midi": 71.95,
+        "midiRounded": 72,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 3.5
+      },
+      {
+        "startSec": 50.16,
+        "durSec": 0.2,
+        "f0": 466.76,
+        "midi": 70.02,
+        "midiRounded": 70,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 50.36,
+        "durSec": 0.38,
+        "f0": 441.64894736842103,
+        "midi": 69.06,
+        "midiRounded": 69,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2,
+        "merged": 2
+      },
+      {
+        "startSec": 50.96,
+        "durSec": 0.16,
+        "f0": 349.36,
+        "midi": 65.01,
+        "midiRounded": 65,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.9
+      },
+      {
+        "startSec": 51.47,
+        "durSec": 0.16,
+        "f0": 391.6,
+        "midi": 66.98,
+        "midiRounded": 67,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 51.74,
+        "durSec": 0.07,
+        "f0": 398.67,
+        "midi": 67.29,
+        "midiRounded": 67,
+        "cents": 29,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 52.02,
+        "durSec": 0.14,
+        "f0": 261.62,
+        "midi": 60,
+        "midiRounded": 60,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 52.16,
+        "durSec": 0.06,
+        "f0": 340.94,
+        "midi": 64.58,
+        "midiRounded": 65,
+        "cents": -42,
+        "voicedRatio": 1,
+        "stabilityCents": 4.8,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 52.35,
+        "durSec": 0.11,
+        "f0": 403.78,
+        "midi": 67.51,
+        "midiRounded": 68,
+        "cents": -49,
+        "voicedRatio": 1,
+        "stabilityCents": 2.4
+      },
+      {
+        "startSec": 52.49,
+        "durSec": 0.07,
+        "f0": 346.96,
+        "midi": 64.89,
+        "midiRounded": 65,
+        "cents": -11,
+        "voicedRatio": 1,
+        "stabilityCents": 4.4,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 52.66,
+        "durSec": 0.33,
+        "f0": 348.9783870967742,
+        "midi": 64.99,
+        "midiRounded": 65,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 3.8,
+        "merged": 2
+      },
+      {
+        "startSec": 53.4,
+        "durSec": 0.3,
+        "f0": 392.52,
+        "midi": 67.02,
+        "midiRounded": 67,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 53.74,
+        "durSec": 0.15,
+        "f0": 395.69,
+        "midi": 67.16,
+        "midiRounded": 67,
+        "cents": 16,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 54.46,
+        "durSec": 0.53,
+        "f0": 347.44176470588235,
+        "midi": 64.91,
+        "midiRounded": 65,
+        "cents": -9,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2,
+        "merged": 3
+      },
+      {
+        "startSec": 55.39,
+        "durSec": 0.35,
+        "f0": 349.38,
+        "midi": 65.01,
+        "midiRounded": 65,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 55.96,
+        "durSec": 0.32,
+        "f0": 392.42,
+        "midi": 67.02,
+        "midiRounded": 67,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 56.45,
+        "durSec": 0.26,
+        "f0": 440.32,
+        "midi": 69.01,
+        "midiRounded": 69,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 56.79,
+        "durSec": 0.06,
+        "f0": 439.68,
+        "midi": 68.99,
+        "midiRounded": 69,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 9.3
+      },
+      {
+        "startSec": 57.46,
+        "durSec": 0.23,
+        "f0": 349.74,
+        "midi": 65.03,
+        "midiRounded": 65,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 57.97,
+        "durSec": 0.24,
+        "f0": 393.07,
+        "midi": 67.05,
+        "midiRounded": 67,
+        "cents": 5,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 58.39,
+        "durSec": 0.28,
+        "f0": 439.15,
+        "midi": 68.97,
+        "midiRounded": 69,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 58.69,
+        "durSec": 0.06,
+        "f0": 73.08,
+        "midi": 37.92,
+        "midiRounded": 38,
+        "cents": -8,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 58.98,
+        "durSec": 0.12,
+        "f0": 174.26,
+        "midi": 52.96,
+        "midiRounded": 53,
+        "cents": -4,
+        "voicedRatio": 1,
+        "stabilityCents": 4.1,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 59.48,
+        "durSec": 0.41,
+        "f0": 440.92,
+        "midi": 69.04,
+        "midiRounded": 69,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 59.89,
+        "durSec": 0.47,
+        "f0": 467.25595744680845,
+        "midi": 70.04,
+        "midiRounded": 70,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 2
+      },
+      {
+        "startSec": 60.53,
+        "durSec": 0.54,
+        "f0": 522.62,
+        "midi": 71.98,
+        "midiRounded": 72,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 1.1
+      },
+      {
+        "startSec": 61.48,
+        "durSec": 0.64,
+        "f0": 441.55,
+        "midi": 69.06,
+        "midiRounded": 69,
+        "cents": 6,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 62.12,
+        "durSec": 0.3,
+        "f0": 468.288,
+        "midi": 70.08,
+        "midiRounded": 70,
+        "cents": 8,
+        "voicedRatio": 1,
+        "stabilityCents": 0,
+        "merged": 2
+      },
+      {
+        "startSec": 62.48,
+        "durSec": 0.57,
+        "f0": 522.8681818181818,
+        "midi": 71.99,
+        "midiRounded": 72,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 2
+      },
+      {
+        "startSec": 63.48,
+        "durSec": 0.14,
+        "f0": 522.61,
+        "midi": 71.98,
+        "midiRounded": 72,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 63.71,
+        "durSec": 0.13,
+        "f0": 585.41,
+        "midi": 73.94,
+        "midiRounded": 74,
+        "cents": -6,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 63.89,
+        "durSec": 0.2,
+        "f0": 523.35,
+        "midi": 72,
+        "midiRounded": 72,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 64.09,
+        "durSec": 0.09,
+        "f0": 488.74,
+        "midi": 70.82,
+        "midiRounded": 71,
+        "cents": -18,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 64.18,
+        "durSec": 0.09,
+        "f0": 466.85,
+        "midi": 70.03,
+        "midiRounded": 70,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 64.45,
+        "durSec": 0.42,
+        "f0": 443.37,
+        "midi": 69.13,
+        "midiRounded": 69,
+        "cents": 13,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 64.96,
+        "durSec": 0.14,
+        "f0": 352.46,
+        "midi": 65.16,
+        "midiRounded": 65,
+        "cents": 16,
+        "voicedRatio": 1,
+        "stabilityCents": 1.7
+      },
+      {
+        "startSec": 65.45,
+        "durSec": 0.16,
+        "f0": 520.84,
+        "midi": 71.92,
+        "midiRounded": 72,
+        "cents": -8,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 65.69,
+        "durSec": 0.15,
+        "f0": 584.4,
+        "midi": 73.91,
+        "midiRounded": 74,
+        "cents": -9,
+        "voicedRatio": 1,
+        "stabilityCents": 4.1
+      },
+      {
+        "startSec": 65.89,
+        "durSec": 0.21,
+        "f0": 521.73,
+        "midi": 71.95,
+        "midiRounded": 72,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 2.9
+      },
+      {
+        "startSec": 66.12,
+        "durSec": 0.22,
+        "f0": 466.7,
+        "midi": 70.02,
+        "midiRounded": 70,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 66.34,
+        "durSec": 0.54,
+        "f0": 441.04686274509805,
+        "midi": 69.04,
+        "midiRounded": 69,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 3
+      },
+      {
+        "startSec": 66.9,
+        "durSec": 0.2,
+        "f0": 348.82,
+        "midi": 64.98,
+        "midiRounded": 65,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.8
+      },
+      {
+        "startSec": 67.43,
+        "durSec": 0.19,
+        "f0": 391.85,
+        "midi": 66.99,
+        "midiRounded": 67,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 67.71,
+        "durSec": 0.12,
+        "f0": 397.84,
+        "midi": 67.26,
+        "midiRounded": 67,
+        "cents": 26,
+        "voicedRatio": 1,
+        "stabilityCents": 2.1
+      },
+      {
+        "startSec": 68,
+        "durSec": 0.13,
+        "f0": 261.65,
+        "midi": 60,
+        "midiRounded": 60,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 1.9
+      },
+      {
+        "startSec": 68.63,
+        "durSec": 0.34,
+        "f0": 348.82,
+        "midi": 64.98,
+        "midiRounded": 65,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 1.7
+      },
+      {
+        "startSec": 69.37,
+        "durSec": 0.29,
+        "f0": 392.38,
+        "midi": 67.02,
+        "midiRounded": 67,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 69.71,
+        "durSec": 0.11,
+        "f0": 397.08,
+        "midi": 67.22,
+        "midiRounded": 67,
+        "cents": 22,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 69.97,
+        "durSec": 0.16,
+        "f0": 261.94,
+        "midi": 60.02,
+        "midiRounded": 60,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 3.9
+      },
+      {
+        "startSec": 70.27,
+        "durSec": 0.06,
+        "f0": 346.75,
+        "midi": 64.88,
+        "midiRounded": 65,
+        "cents": -12,
+        "voicedRatio": 1,
+        "stabilityCents": 3.9
+      },
+      {
+        "startSec": 70.42,
+        "durSec": 0.55,
+        "f0": 348.06069397993315,
+        "midi": 64.94,
+        "midiRounded": 65,
+        "cents": -6,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2,
+        "merged": 3
+      },
+      {
+        "startSec": 71.35,
+        "durSec": 0.33,
+        "f0": 350.05,
+        "midi": 65.04,
+        "midiRounded": 65,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 71.92,
+        "durSec": 0.28,
+        "f0": 392.32,
+        "midi": 67.01,
+        "midiRounded": 67,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 72.37,
+        "durSec": 0.3,
+        "f0": 439.67,
+        "midi": 68.99,
+        "midiRounded": 69,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 72.76,
+        "durSec": 0.11,
+        "f0": 440.2,
+        "midi": 69.01,
+        "midiRounded": 69,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 6.3
+      },
+      {
+        "startSec": 73.42,
+        "durSec": 0.3,
+        "f0": 349.79,
+        "midi": 65.03,
+        "midiRounded": 65,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 73.93,
+        "durSec": 0.19,
+        "f0": 392.41,
+        "midi": 67.02,
+        "midiRounded": 67,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 74.35,
+        "durSec": 0.29,
+        "f0": 439.37,
+        "midi": 68.98,
+        "midiRounded": 69,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 74.78,
+        "durSec": 0.09,
+        "f0": 443.06,
+        "midi": 69.12,
+        "midiRounded": 69,
+        "cents": 12,
+        "voicedRatio": 1,
+        "stabilityCents": 0.9
+      },
+      {
+        "startSec": 75.44,
+        "durSec": 0.41,
+        "f0": 441.18,
+        "midi": 69.05,
+        "midiRounded": 69,
+        "cents": 5,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 75.85,
+        "durSec": 0.54,
+        "f0": 466.81370370370365,
+        "midi": 70.02,
+        "midiRounded": 70,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 2
+      },
+      {
+        "startSec": 76.44,
+        "durSec": 0.63,
+        "f0": 521.9931147540983,
+        "midi": 71.95,
+        "midiRounded": 72,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 5.5,
+        "merged": 2
+      },
+      {
+        "startSec": 77.44,
+        "durSec": 0.11,
+        "f0": 440.83,
+        "midi": 69.03,
+        "midiRounded": 69,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 77.61,
+        "durSec": 0.06,
+        "f0": 656.49,
+        "midi": 75.93,
+        "midiRounded": 76,
+        "cents": -7,
+        "voicedRatio": 1,
+        "stabilityCents": 2.4
+      },
+      {
+        "startSec": 77.67,
+        "durSec": 0.22,
+        "f0": 441.19,
+        "midi": 69.05,
+        "midiRounded": 69,
+        "cents": 5,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 77.89,
+        "durSec": 0.48,
+        "f0": 466.29,
+        "midi": 70,
+        "midiRounded": 70,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 78.43,
+        "durSec": 0.63,
+        "f0": 522.97,
+        "midi": 71.99,
+        "midiRounded": 72,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 79.44,
+        "durSec": 0.13,
+        "f0": 523.24,
+        "midi": 72,
+        "midiRounded": 72,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 79.67,
+        "durSec": 0.13,
+        "f0": 585.53,
+        "midi": 73.95,
+        "midiRounded": 74,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 79.85,
+        "durSec": 0.19,
+        "f0": 523.68,
+        "midi": 72.01,
+        "midiRounded": 72,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 80.04,
+        "durSec": 0.08,
+        "f0": 491.35,
+        "midi": 70.91,
+        "midiRounded": 71,
+        "cents": -9,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 80.12,
+        "durSec": 0.09,
+        "f0": 466.97,
+        "midi": 70.03,
+        "midiRounded": 70,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 80.41,
+        "durSec": 0.37,
+        "f0": 440.67,
+        "midi": 69.03,
+        "midiRounded": 69,
+        "cents": 3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 80.87,
+        "durSec": 0.19,
+        "f0": 351.9,
+        "midi": 65.13,
+        "midiRounded": 65,
+        "cents": 13,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 81.4,
+        "durSec": 0.12,
+        "f0": 520.55,
+        "midi": 71.91,
+        "midiRounded": 72,
+        "cents": -9,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 81.65,
+        "durSec": 0.18,
+        "f0": 586.37,
+        "midi": 73.97,
+        "midiRounded": 74,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 81.85,
+        "durSec": 0.21,
+        "f0": 521.65,
+        "midi": 71.95,
+        "midiRounded": 72,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 2.2
+      },
+      {
+        "startSec": 82.06,
+        "durSec": 0.23,
+        "f0": 466.59,
+        "midi": 70.02,
+        "midiRounded": 70,
+        "cents": 2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 82.29,
+        "durSec": 0.46,
+        "f0": 440.24930232558137,
+        "midi": 69.01,
+        "midiRounded": 69,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 2
+      },
+      {
+        "startSec": 82.91,
+        "durSec": 0.19,
+        "f0": 348.93,
+        "midi": 64.99,
+        "midiRounded": 65,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 83.37,
+        "durSec": 0.28,
+        "f0": 391.78142857142853,
+        "midi": 66.99,
+        "midiRounded": 67,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0,
+        "merged": 2
+      },
+      {
+        "startSec": 83.7,
+        "durSec": 0.07,
+        "f0": 399.2,
+        "midi": 67.32,
+        "midiRounded": 67,
+        "cents": 32,
+        "voicedRatio": 1,
+        "stabilityCents": 6
+      },
+      {
+        "startSec": 83.97,
+        "durSec": 0.17,
+        "f0": 261.6,
+        "midi": 60,
+        "midiRounded": 60,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      },
+      {
+        "startSec": 84.4,
+        "durSec": 0.06,
+        "f0": 347.82,
+        "midi": 64.93,
+        "midiRounded": 65,
+        "cents": -7,
+        "voicedRatio": 1,
+        "stabilityCents": 2.1
+      },
+      {
+        "startSec": 84.59,
+        "durSec": 0.35,
+        "f0": 349.07,
+        "midi": 64.99,
+        "midiRounded": 65,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 3.1,
+        "merged": 2
+      },
+      {
+        "startSec": 85.32,
+        "durSec": 0.31,
+        "f0": 391.29,
+        "midi": 66.97,
+        "midiRounded": 67,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 86.36,
+        "durSec": 0.22,
+        "f0": 343.5326315789473,
+        "midi": 64.71,
+        "midiRounded": 65,
+        "cents": -29,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3,
+        "merged": 2
+      },
+      {
+        "startSec": 86.68,
+        "durSec": 0.23,
+        "f0": 348.46,
+        "midi": 64.96,
+        "midiRounded": 65,
+        "cents": -4,
+        "voicedRatio": 1,
+        "stabilityCents": 1.1
+      },
+      {
+        "startSec": 87.07,
+        "durSec": 0.07,
+        "f0": 137.82,
+        "midi": 48.9,
+        "midiRounded": 49,
+        "cents": -10,
+        "voicedRatio": 1,
+        "stabilityCents": 0
+      }
+    ],
+    "stats": {
+      "frames": 8890,
+      "hopSec": 0.01,
+      "voicedFrames": 5331,
+      "rawNotes": 221,
+      "notes": 192,
+      "avgNoteSec": 0.218
+    }
+  },
+  "timelineKind": "逐字",
+  "charNotes": [
+    {
+      "text": "eHH",
+      "startSec": 0.23,
+      "durSec": 3.35,
+      "midi": 73.69,
+      "midiRounded": 74,
+      "f0": 576.96,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 3.49,
+          "durSec": 0.06,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "lll",
+      "startSec": 3.58,
+      "durSec": 0.6,
+      "midi": 68.06,
+      "midiRounded": 68,
+      "f0": 416.77,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 3.66,
+          "durSec": 0.23,
+          "midiRounded": 68
+        }
+      ]
+    },
+    {
+      "text": "o",
+      "startSec": 4.18,
+      "durSec": 0.24,
+      "midi": 59.75,
+      "midiRounded": 60,
+      "f0": 257.82,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 4.37,
+          "durSec": 0.11,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "七",
+      "startSec": 4.44,
+      "durSec": 0.14,
+      "midi": 60.85,
+      "midiRounded": 61,
+      "f0": 274.84,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 4.48,
+          "durSec": 0.06,
+          "midiRounded": 61
+        }
+      ]
+    },
+    {
+      "text": "子",
+      "startSec": 4.58,
+      "durSec": 0.24,
+      "midi": 68.66,
+      "midiRounded": 69,
+      "f0": 431.53,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 4.68,
+          "durSec": 0.28,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "公",
+      "startSec": 5.56,
+      "durSec": 0.22,
+      "midi": 63.82,
+      "midiRounded": 64,
+      "f0": 326.27,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 5.64,
+          "durSec": 0.08,
+          "midiRounded": 64
+        }
+      ]
+    },
+    {
+      "text": "主",
+      "startSec": 5.78,
+      "durSec": 0.24,
+      "midi": 63.69,
+      "midiRounded": 64,
+      "f0": 324.77,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 5.72,
+          "durSec": 0.18,
+          "midiRounded": 63
+        },
+        {
+          "startSec": 5.97,
+          "durSec": 0.07,
+          "midiRounded": 66
+        }
+      ]
+    },
+    {
+      "text": "儿歌歌",
+      "startSec": 6.12,
+      "durSec": 0.44,
+      "midi": 68.96,
+      "midiRounded": 69,
+      "f0": 438.91,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 6.15,
+          "durSec": 0.08,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "我",
+      "startSec": 6.58,
+      "durSec": 0.24,
+      "midi": 66.92,
+      "midiRounded": 67,
+      "f0": 390.61,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 6.64,
+          "durSec": 0.07,
+          "midiRounded": 68
+        },
+        {
+          "startSec": 6.71,
+          "durSec": 0.07,
+          "midiRounded": 66
+        }
+      ]
+    },
+    {
+      "text": "们一一",
+      "startSec": 6.82,
+      "durSec": 0.44,
+      "midi": 75.82,
+      "midiRounded": 76,
+      "f0": 652.5,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 6.94,
+          "durSec": 0.07,
+          "midiRounded": 76
+        }
+      ]
+    },
+    {
+      "text": "起",
+      "startSec": 7.56,
+      "durSec": 0.24,
+      "midi": 67.09,
+      "midiRounded": 67,
+      "f0": 394.14,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 7.65,
+          "durSec": 0.09,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "做",
+      "startSec": 7.88,
+      "durSec": 0.24,
+      "midi": 67.49,
+      "midiRounded": 67,
+      "f0": 406.41,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 7.74,
+          "durSec": 0.21,
+          "midiRounded": 65
+        },
+        {
+          "startSec": 7.95,
+          "durSec": 0.21,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "公",
+      "startSec": 8.12,
+      "durSec": 0.14,
+      "midi": 66.73,
+      "midiRounded": 67,
+      "f0": 385.94,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 8.2,
+          "durSec": 0.1,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "主",
+      "startSec": 8.26,
+      "durSec": 0.24,
+      "midi": 69.31,
+      "midiRounded": 69,
+      "f0": 448.12,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 8.31,
+          "durSec": 0.22,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "做",
+      "startSec": 8.5,
+      "durSec": 0.24,
+      "midi": 62.06,
+      "midiRounded": 62,
+      "f0": 294.67,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 8.61,
+          "durSec": 0.12,
+          "midiRounded": 62
+        }
+      ]
+    },
+    {
+      "text": "不一一",
+      "startSec": 8.76,
+      "durSec": 0.545,
+      "midi": 62.29,
+      "midiRounded": 62,
+      "f0": 298.65,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 8.92,
+          "durSec": 0.06,
+          "midiRounded": 62
+        }
+      ]
+    },
+    {
+      "text": "样",
+      "startSec": 12.31,
+      "durSec": 0.24,
+      "midi": 64.1,
+      "midiRounded": 64,
+      "f0": 331.49,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 12.28,
+          "durSec": 0.16,
+          "midiRounded": 64
+        }
+      ]
+    },
+    {
+      "text": "的",
+      "startSec": 12.65,
+      "durSec": 0.24,
+      "midi": 60.09,
+      "midiRounded": 60,
+      "f0": 262.99,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 12.55,
+          "durSec": 0.12,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "小",
+      "startSec": 12.97,
+      "durSec": 0.24,
+      "midi": 66.98,
+      "midiRounded": 67,
+      "f0": 404.27,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 12.88,
+          "durSec": 0.12,
+          "midiRounded": 71
+        },
+        {
+          "startSec": 13.1,
+          "durSec": 0.09,
+          "midiRounded": 62
+        }
+      ]
+    },
+    {
+      "text": "公",
+      "startSec": 13.27,
+      "durSec": 0.475,
+      "midi": 63.13,
+      "midiRounded": 63,
+      "f0": 313.46,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 13.73,
+          "durSec": 0.07,
+          "midiRounded": 63
+        }
+      ]
+    },
+    {
+      "text": "两只只",
+      "startSec": 17.94,
+      "durSec": 1.105,
+      "midi": 52.32,
+      "midiRounded": 52,
+      "f0": 167.91,
+      "noteCount": 2,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 17.97,
+          "durSec": 0.11,
+          "midiRounded": 52
+        },
+        {
+          "startSec": 18.08,
+          "durSec": 0.1,
+          "midiRounded": 53
+        }
+      ]
+    },
+    {
+      "text": "虎",
+      "startSec": 23.46,
+      "durSec": 0.24,
+      "midi": 65.04,
+      "midiRounded": 65,
+      "f0": 349.94,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 23.49,
+          "durSec": 0.24,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "嗯",
+      "startSec": 23.84,
+      "durSec": 0.24,
+      "midi": 62.89,
+      "midiRounded": 63,
+      "f0": 323.26,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 23.81,
+          "durSec": 0.18,
+          "midiRounded": 56
+        },
+        {
+          "startSec": 24.04,
+          "durSec": 0.3,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "这",
+      "startSec": 24.44,
+      "durSec": 0.24,
+      "midi": 71.22,
+      "midiRounded": 71,
+      "f0": 509.52,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 24.51,
+          "durSec": 0.15,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 24.66,
+          "durSec": 0.07,
+          "midiRounded": 76
+        }
+      ]
+    },
+    {
+      "text": "个",
+      "startSec": 24.86,
+      "durSec": 0.24,
+      "midi": 67.75,
+      "midiRounded": 68,
+      "f0": 411.77,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 24.73,
+          "durSec": 0.25,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 25.02,
+          "durSec": 0.12,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "两",
+      "startSec": 25.46,
+      "durSec": 0.24,
+      "midi": 65.68,
+      "midiRounded": 66,
+      "f0": 364.67,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 25.41,
+          "durSec": 0.06,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 25.51,
+          "durSec": 0.33,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "只",
+      "startSec": 25.86,
+      "durSec": 0.24,
+      "midi": 67.04,
+      "midiRounded": 67,
+      "f0": 392.87,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 26.02,
+          "durSec": 0.34,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "老",
+      "startSec": 26.42,
+      "durSec": 0.24,
+      "midi": 68.99,
+      "midiRounded": 69,
+      "f0": 439.76,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 26.5,
+          "durSec": 0.11,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "虎",
+      "startSec": 26.82,
+      "durSec": 0.24,
+      "midi": 67.18,
+      "midiRounded": 67,
+      "f0": 398.76,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 26.76,
+          "durSec": 0.2,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 27.03,
+          "durSec": 0.17,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "两",
+      "startSec": 27.48,
+      "durSec": 0.24,
+      "midi": 71.99,
+      "midiRounded": 72,
+      "f0": 532.76,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 27.56,
+          "durSec": 0.13,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 27.69,
+          "durSec": 0.1,
+          "midiRounded": 76
+        }
+      ]
+    },
+    {
+      "text": "只",
+      "startSec": 27.9,
+      "durSec": 0.24,
+      "midi": 69.76,
+      "midiRounded": 70,
+      "f0": 459.84,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 27.79,
+          "durSec": 0.18,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 28.01,
+          "durSec": 0.47,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "老",
+      "startSec": 28.36,
+      "durSec": 0.24,
+      "midi": 72,
+      "midiRounded": 72,
+      "f0": 523.1,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 28.56,
+          "durSec": 0.65,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "虎",
+      "startSec": 29.46,
+      "durSec": 0.24,
+      "midi": 75.92,
+      "midiRounded": 76,
+      "f0": 656.34,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 29.59,
+          "durSec": 0.21,
+          "midiRounded": 76
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 29.86,
+      "durSec": 0.24,
+      "midi": 68.99,
+      "midiRounded": 69,
+      "f0": 439.79,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 29.8,
+          "durSec": 0.17,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 30.4,
+      "durSec": 0.24,
+      "midi": 71.09,
+      "midiRounded": 71,
+      "f0": 497.26,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 30.03,
+          "durSec": 0.47,
+          "midiRounded": 70
+        },
+        {
+          "startSec": 30.56,
+          "durSec": 0.57,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "快",
+      "startSec": 31.48,
+      "durSec": 0.16,
+      "midi": 72,
+      "midiRounded": 72,
+      "f0": 523.22,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 31.58,
+          "durSec": 0.12,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 31.64,
+      "durSec": 0.24,
+      "midi": 73.94,
+      "midiRounded": 74,
+      "f0": 585.45,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 31.8,
+          "durSec": 0.12,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 31.92,
+      "durSec": 0.2,
+      "midi": 72.03,
+      "midiRounded": 72,
+      "f0": 524.01,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 31.97,
+          "durSec": 0.19,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "快",
+      "startSec": 32.12,
+      "durSec": 0.24,
+      "midi": 74.06,
+      "midiRounded": 74,
+      "f0": 598.95,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 32.19,
+          "durSec": 0.09,
+          "midiRounded": 71
+        },
+        {
+          "startSec": 32.33,
+          "durSec": 0.1,
+          "midiRounded": 77
+        }
+      ]
+    },
+    {
+      "text": "其",
+      "startSec": 32.44,
+      "durSec": 0.24,
+      "midi": 68.98,
+      "midiRounded": 69,
+      "f0": 439.54,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 32.53,
+          "durSec": 0.35,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "实",
+      "startSec": 32.84,
+      "durSec": 0.355,
+      "midi": 65.05,
+      "midiRounded": 65,
+      "f0": 350.15,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 33.01,
+          "durSec": 0.18,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 34.03,
+      "durSec": 0.16,
+      "midi": 71.97,
+      "midiRounded": 72,
+      "f0": 522.24,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 34,
+          "durSec": 0.18,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "有",
+      "startSec": 34.19,
+      "durSec": 0.24,
+      "midi": 70.03,
+      "midiRounded": 70,
+      "f0": 467.02,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 34.2,
+          "durSec": 0.2,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "耳",
+      "startSec": 34.53,
+      "durSec": 0.24,
+      "midi": 69,
+      "midiRounded": 69,
+      "f0": 439.98,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 34.43,
+          "durSec": 0.37,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "朵",
+      "startSec": 34.85,
+      "durSec": 0.24,
+      "midi": 65.01,
+      "midiRounded": 65,
+      "f0": 349.37,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 34.99,
+          "durSec": 0.19,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 35.45,
+      "durSec": 0.24,
+      "midi": 67,
+      "midiRounded": 67,
+      "f0": 392.08,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 35.5,
+          "durSec": 0.18,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "有尾尾",
+      "startSec": 35.93,
+      "durSec": 0.64,
+      "midi": 59.99,
+      "midiRounded": 60,
+      "f0": 261.53,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 36.08,
+          "durSec": 0.15,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "巴",
+      "startSec": 37.35,
+      "durSec": 0.24,
+      "midi": 67.04,
+      "midiRounded": 67,
+      "f0": 392.93,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 37.45,
+          "durSec": 0.37,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "真",
+      "startSec": 37.87,
+      "durSec": 0.24,
+      "midi": 59.98,
+      "midiRounded": 60,
+      "f0": 261.28,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 38.05,
+          "durSec": 0.15,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "奇",
+      "startSec": 38.31,
+      "durSec": 0.24,
+      "midi": 64.98,
+      "midiRounded": 65,
+      "f0": 348.79,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 38.52,
+          "durSec": 0.58,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "怪",
+      "startSec": 39.39,
+      "durSec": 0.24,
+      "midi": 65,
+      "midiRounded": 65,
+      "f0": 349.19,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 39.44,
+          "durSec": 0.4,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "真",
+      "startSec": 39.79,
+      "durSec": 0.24,
+      "midi": 67.01,
+      "midiRounded": 67,
+      "f0": 392.29,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 40,
+          "durSec": 0.28,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "奇",
+      "startSec": 40.39,
+      "durSec": 0.24,
+      "midi": 68.99,
+      "midiRounded": 69,
+      "f0": 439.83,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 40.49,
+          "durSec": 0.44,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "怪",
+      "startSec": 40.81,
+      "durSec": 0.24,
+      "midi": 65,
+      "midiRounded": 65,
+      "f0": 349.21,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 41,
+          "durSec": 0.1,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "两只只",
+      "startSec": 41.41,
+      "durSec": 0.6,
+      "midi": 65,
+      "midiRounded": 65,
+      "f0": 349.25,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 41.49,
+          "durSec": 0.22,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "老虎虎",
+      "startSec": 42.37,
+      "durSec": 0.58,
+      "midi": 68.97,
+      "midiRounded": 69,
+      "f0": 439.36,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 42.45,
+          "durSec": 0.23,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "两只只",
+      "startSec": 43.45,
+      "durSec": 0.58,
+      "midi": 69.02,
+      "midiRounded": 69,
+      "f0": 440.62,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 43.52,
+          "durSec": 0.41,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "老",
+      "startSec": 44.27,
+      "durSec": 0.205,
+      "midi": 70.06,
+      "midiRounded": 70,
+      "f0": 467.77,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 43.97,
+          "durSec": 0.47,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "虎",
+      "startSec": 45.51,
+      "durSec": 0.24,
+      "midi": 69.06,
+      "midiRounded": 69,
+      "f0": 441.52,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 45.52,
+          "durSec": 0.42,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 45.87,
+      "durSec": 0.24,
+      "midi": 70.01,
+      "midiRounded": 70,
+      "f0": 466.51,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 45.99,
+          "durSec": 0.47,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 46.35,
+      "durSec": 0.24,
+      "midi": 71.99,
+      "midiRounded": 72,
+      "f0": 522.98,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 46.53,
+          "durSec": 0.52,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "快",
+      "startSec": 47.43,
+      "durSec": 0.24,
+      "midi": 71.95,
+      "midiRounded": 72,
+      "f0": 521.61,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 47.52,
+          "durSec": 0.13,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 47.67,
+      "durSec": 0.24,
+      "midi": 73.95,
+      "midiRounded": 74,
+      "f0": 585.51,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 47.75,
+          "durSec": 0.13,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 47.93,
+      "durSec": 0.22,
+      "midi": 72,
+      "midiRounded": 72,
+      "f0": 523.31,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 47.93,
+          "durSec": 0.2,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "乖",
+      "startSec": 48.15,
+      "durSec": 0.24,
+      "midi": 72.26,
+      "midiRounded": 72,
+      "f0": 539.47,
+      "noteCount": 3,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 48.13,
+          "durSec": 0.09,
+          "midiRounded": 71
+        },
+        {
+          "startSec": 48.22,
+          "durSec": 0.07,
+          "midiRounded": 70
+        },
+        {
+          "startSec": 48.29,
+          "durSec": 0.06,
+          "midiRounded": 77
+        }
+      ]
+    },
+    {
+      "text": "其",
+      "startSec": 48.47,
+      "durSec": 0.24,
+      "midi": 69.07,
+      "midiRounded": 69,
+      "f0": 441.66,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 48.49,
+          "durSec": 0.38,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "实",
+      "startSec": 48.81,
+      "durSec": 0.24,
+      "midi": 65.15,
+      "midiRounded": 65,
+      "f0": 352.18,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 48.97,
+          "durSec": 0.16,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 49.39,
+      "durSec": 0.24,
+      "midi": 71.96,
+      "midiRounded": 72,
+      "f0": 522.07,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 49.49,
+          "durSec": 0.12,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "有",
+      "startSec": 49.63,
+      "durSec": 0.24,
+      "midi": 73.94,
+      "midiRounded": 74,
+      "f0": 585.4,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 49.74,
+          "durSec": 0.15,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "耳",
+      "startSec": 49.95,
+      "durSec": 0.22,
+      "midi": 71.95,
+      "midiRounded": 72,
+      "f0": 521.68,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 49.93,
+          "durSec": 0.21,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "朵",
+      "startSec": 50.17,
+      "durSec": 0.24,
+      "midi": 70.02,
+      "midiRounded": 70,
+      "f0": 466.76,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 50.16,
+          "durSec": 0.2,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "其",
+      "startSec": 50.45,
+      "durSec": 0.24,
+      "midi": 69.06,
+      "midiRounded": 69,
+      "f0": 441.65,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 50.36,
+          "durSec": 0.38,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "实",
+      "startSec": 50.83,
+      "durSec": 0.24,
+      "midi": 65.01,
+      "midiRounded": 65,
+      "f0": 349.36,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 50.96,
+          "durSec": 0.16,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 51.37,
+      "durSec": 0.24,
+      "midi": 66.98,
+      "midiRounded": 67,
+      "f0": 391.6,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 51.47,
+          "durSec": 0.16,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "有",
+      "startSec": 51.85,
+      "durSec": 0.24,
+      "midi": 60,
+      "midiRounded": 60,
+      "f0": 261.62,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 52.02,
+          "durSec": 0.14,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "尾",
+      "startSec": 52.25,
+      "durSec": 0.24,
+      "midi": 67.51,
+      "midiRounded": 68,
+      "f0": 403.78,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 52.35,
+          "durSec": 0.11,
+          "midiRounded": 68
+        }
+      ]
+    },
+    {
+      "text": "巴",
+      "startSec": 53.27,
+      "durSec": 0.24,
+      "midi": 67.02,
+      "midiRounded": 67,
+      "f0": 392.52,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 53.4,
+          "durSec": 0.3,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "真",
+      "startSec": 53.81,
+      "durSec": 0.24,
+      "midi": 67.16,
+      "midiRounded": 67,
+      "f0": 395.69,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 53.74,
+          "durSec": 0.15,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "奇",
+      "startSec": 54.23,
+      "durSec": 0.24,
+      "midi": 64.91,
+      "midiRounded": 65,
+      "f0": 347.44,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 54.46,
+          "durSec": 0.53,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "怪",
+      "startSec": 55.39,
+      "durSec": 0.24,
+      "midi": 65.01,
+      "midiRounded": 65,
+      "f0": 349.38,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 55.39,
+          "durSec": 0.35,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "真",
+      "startSec": 55.73,
+      "durSec": 0.24,
+      "midi": 67.02,
+      "midiRounded": 67,
+      "f0": 392.42,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 55.96,
+          "durSec": 0.32,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "奇",
+      "startSec": 56.31,
+      "durSec": 0.24,
+      "midi": 69.01,
+      "midiRounded": 69,
+      "f0": 440.32,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 56.45,
+          "durSec": 0.26,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "怪",
+      "startSec": 56.75,
+      "durSec": 0.24,
+      "midi": 68.99,
+      "midiRounded": 69,
+      "f0": 439.68,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 56.79,
+          "durSec": 0.06,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "两",
+      "startSec": 57.33,
+      "durSec": 0.24,
+      "midi": 65.03,
+      "midiRounded": 65,
+      "f0": 349.74,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 57.46,
+          "durSec": 0.23,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "只",
+      "startSec": 57.75,
+      "durSec": 0.24,
+      "midi": 67.05,
+      "midiRounded": 67,
+      "f0": 393.07,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 57.97,
+          "durSec": 0.24,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "老",
+      "startSec": 58.29,
+      "durSec": 0.24,
+      "midi": 68.97,
+      "midiRounded": 69,
+      "f0": 439.15,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 58.39,
+          "durSec": 0.28,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "虎",
+      "startSec": 58.71,
+      "durSec": 0.24,
+      "midi": 37.92,
+      "midiRounded": 38,
+      "f0": 73.08,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 58.69,
+          "durSec": 0.06,
+          "midiRounded": 38
+        }
+      ]
+    },
+    {
+      "text": "两",
+      "startSec": 59.39,
+      "durSec": 0.24,
+      "midi": 69.04,
+      "midiRounded": 69,
+      "f0": 440.92,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 59.48,
+          "durSec": 0.41,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "只老老",
+      "startSec": 59.79,
+      "durSec": 1.91,
+      "midi": 70.04,
+      "midiRounded": 70,
+      "f0": 467.26,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 59.89,
+          "durSec": 0.47,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 61.86,
+      "durSec": 0.24,
+      "midi": 69.06,
+      "midiRounded": 69,
+      "f0": 441.55,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 61.48,
+          "durSec": 0.64,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 62.34,
+      "durSec": 0.24,
+      "midi": 71.33,
+      "midiRounded": 71,
+      "f0": 504.05,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 62.12,
+          "durSec": 0.3,
+          "midiRounded": 70
+        },
+        {
+          "startSec": 62.48,
+          "durSec": 0.57,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "快",
+      "startSec": 63.4,
+      "durSec": 0.24,
+      "midi": 71.98,
+      "midiRounded": 72,
+      "f0": 522.61,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 63.48,
+          "durSec": 0.14,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 63.66,
+      "durSec": 0.24,
+      "midi": 73.94,
+      "midiRounded": 74,
+      "f0": 585.41,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 63.71,
+          "durSec": 0.13,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 63.92,
+      "durSec": 0.22,
+      "midi": 71.63,
+      "midiRounded": 72,
+      "f0": 512.61,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 63.89,
+          "durSec": 0.2,
+          "midiRounded": 72
+        },
+        {
+          "startSec": 64.09,
+          "durSec": 0.09,
+          "midiRounded": 71
+        }
+      ]
+    },
+    {
+      "text": "快",
+      "startSec": 64.14,
+      "durSec": 0.24,
+      "midi": 70.03,
+      "midiRounded": 70,
+      "f0": 466.85,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 64.18,
+          "durSec": 0.09,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "你",
+      "startSec": 64.4,
+      "durSec": 0.24,
+      "midi": 69.13,
+      "midiRounded": 69,
+      "f0": 443.37,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 64.45,
+          "durSec": 0.42,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "只",
+      "startSec": 64.8,
+      "durSec": 0.24,
+      "midi": 65.16,
+      "midiRounded": 65,
+      "f0": 352.46,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 64.96,
+          "durSec": 0.14,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 65.36,
+      "durSec": 0.24,
+      "midi": 71.92,
+      "midiRounded": 72,
+      "f0": 520.84,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 65.45,
+          "durSec": 0.16,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "有",
+      "startSec": 65.62,
+      "durSec": 0.24,
+      "midi": 73.91,
+      "midiRounded": 74,
+      "f0": 584.4,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 65.69,
+          "durSec": 0.15,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "耳",
+      "startSec": 65.88,
+      "durSec": 0.22,
+      "midi": 71.95,
+      "midiRounded": 72,
+      "f0": 521.73,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 65.89,
+          "durSec": 0.21,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "朵",
+      "startSec": 66.1,
+      "durSec": 0.24,
+      "midi": 70.02,
+      "midiRounded": 70,
+      "f0": 466.7,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 66.12,
+          "durSec": 0.22,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "你",
+      "startSec": 66.44,
+      "durSec": 0.24,
+      "midi": 69.04,
+      "midiRounded": 69,
+      "f0": 441.05,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 66.34,
+          "durSec": 0.54,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "只",
+      "startSec": 66.76,
+      "durSec": 0.24,
+      "midi": 64.98,
+      "midiRounded": 65,
+      "f0": 348.82,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 66.9,
+          "durSec": 0.2,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 67.32,
+      "durSec": 0.24,
+      "midi": 66.99,
+      "midiRounded": 67,
+      "f0": 391.85,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 67.43,
+          "durSec": 0.19,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "有尾尾",
+      "startSec": 67.82,
+      "durSec": 0.66,
+      "midi": 63.48,
+      "midiRounded": 63,
+      "f0": 327.02,
+      "noteCount": 2,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 67.71,
+          "durSec": 0.12,
+          "midiRounded": 67
+        },
+        {
+          "startSec": 68,
+          "durSec": 0.13,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "巴",
+      "startSec": 69.22,
+      "durSec": 0.24,
+      "midi": 67.02,
+      "midiRounded": 67,
+      "f0": 392.38,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 69.37,
+          "durSec": 0.29,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "真",
+      "startSec": 69.78,
+      "durSec": 0.24,
+      "midi": 62.95,
+      "midiRounded": 63,
+      "f0": 317,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 69.71,
+          "durSec": 0.11,
+          "midiRounded": 67
+        },
+        {
+          "startSec": 69.97,
+          "durSec": 0.16,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "奇",
+      "startSec": 70.22,
+      "durSec": 0.24,
+      "midi": 64.93,
+      "midiRounded": 65,
+      "f0": 347.93,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 70.27,
+          "durSec": 0.06,
+          "midiRounded": 65
+        },
+        {
+          "startSec": 70.42,
+          "durSec": 0.55,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "怪",
+      "startSec": 71.32,
+      "durSec": 0.24,
+      "midi": 65.04,
+      "midiRounded": 65,
+      "f0": 350.05,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 71.35,
+          "durSec": 0.33,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "真",
+      "startSec": 71.72,
+      "durSec": 0.24,
+      "midi": 67.01,
+      "midiRounded": 67,
+      "f0": 392.32,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 71.92,
+          "durSec": 0.28,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "奇",
+      "startSec": 72.32,
+      "durSec": 0.24,
+      "midi": 68.99,
+      "midiRounded": 69,
+      "f0": 439.67,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 72.37,
+          "durSec": 0.3,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "怪",
+      "startSec": 72.68,
+      "durSec": 0.24,
+      "midi": 69.01,
+      "midiRounded": 69,
+      "f0": 440.2,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 72.76,
+          "durSec": 0.11,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "两",
+      "startSec": 73.32,
+      "durSec": 0.24,
+      "midi": 65.03,
+      "midiRounded": 65,
+      "f0": 349.79,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 73.42,
+          "durSec": 0.3,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "只",
+      "startSec": 73.74,
+      "durSec": 0.24,
+      "midi": 67.02,
+      "midiRounded": 67,
+      "f0": 392.41,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 73.93,
+          "durSec": 0.19,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "老",
+      "startSec": 74.28,
+      "durSec": 0.24,
+      "midi": 68.98,
+      "midiRounded": 69,
+      "f0": 439.37,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 74.35,
+          "durSec": 0.29,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "虎",
+      "startSec": 74.64,
+      "durSec": 0.24,
+      "midi": 69.12,
+      "midiRounded": 69,
+      "f0": 443.06,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 74.78,
+          "durSec": 0.09,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "两只只",
+      "startSec": 75.34,
+      "durSec": 0.62,
+      "midi": 69.05,
+      "midiRounded": 69,
+      "f0": 441.18,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 75.44,
+          "durSec": 0.41,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "老",
+      "startSec": 76.2,
+      "durSec": 0.235,
+      "midi": 70.02,
+      "midiRounded": 70,
+      "f0": 466.81,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 75.85,
+          "durSec": 0.54,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "虎",
+      "startSec": 77.4,
+      "durSec": 0.24,
+      "midi": 71.47,
+      "midiRounded": 71,
+      "f0": 516.95,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 77.44,
+          "durSec": 0.11,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 77.61,
+          "durSec": 0.06,
+          "midiRounded": 76
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 77.82,
+      "durSec": 0.24,
+      "midi": 69.7,
+      "midiRounded": 70,
+      "f0": 458.4,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 77.67,
+          "durSec": 0.22,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 77.89,
+          "durSec": 0.48,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 78.3,
+      "durSec": 0.24,
+      "midi": 71.99,
+      "midiRounded": 72,
+      "f0": 522.97,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 78.43,
+          "durSec": 0.63,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "快",
+      "startSec": 79.36,
+      "durSec": 0.24,
+      "midi": 72,
+      "midiRounded": 72,
+      "f0": 523.24,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 79.44,
+          "durSec": 0.13,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "跑",
+      "startSec": 79.62,
+      "durSec": 0.2,
+      "midi": 73.95,
+      "midiRounded": 74,
+      "f0": 585.53,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 79.67,
+          "durSec": 0.13,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "得",
+      "startSec": 79.82,
+      "durSec": 0.24,
+      "midi": 72.01,
+      "midiRounded": 72,
+      "f0": 523.68,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 79.85,
+          "durSec": 0.19,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "快",
+      "startSec": 80.08,
+      "durSec": 0.24,
+      "midi": 70.44,
+      "midiRounded": 70,
+      "f0": 478.44,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 80.04,
+          "durSec": 0.08,
+          "midiRounded": 71
+        },
+        {
+          "startSec": 80.12,
+          "durSec": 0.09,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "你",
+      "startSec": 80.34,
+      "durSec": 0.24,
+      "midi": 69.03,
+      "midiRounded": 69,
+      "f0": 440.67,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 80.41,
+          "durSec": 0.37,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "是",
+      "startSec": 80.74,
+      "durSec": 0.24,
+      "midi": 65.13,
+      "midiRounded": 65,
+      "f0": 351.9,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 80.87,
+          "durSec": 0.19,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 81.32,
+      "durSec": 0.24,
+      "midi": 71.91,
+      "midiRounded": 72,
+      "f0": 520.55,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 81.4,
+          "durSec": 0.12,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "有",
+      "startSec": 81.58,
+      "durSec": 0.24,
+      "midi": 73.97,
+      "midiRounded": 74,
+      "f0": 586.37,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 81.65,
+          "durSec": 0.18,
+          "midiRounded": 74
+        }
+      ]
+    },
+    {
+      "text": "耳",
+      "startSec": 81.82,
+      "durSec": 0.22,
+      "midi": 71.95,
+      "midiRounded": 72,
+      "f0": 521.65,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 81.85,
+          "durSec": 0.21,
+          "midiRounded": 72
+        }
+      ]
+    },
+    {
+      "text": "朵",
+      "startSec": 82.04,
+      "durSec": 0.24,
+      "midi": 70.02,
+      "midiRounded": 70,
+      "f0": 466.59,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 82.06,
+          "durSec": 0.23,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "你",
+      "startSec": 82.38,
+      "durSec": 0.24,
+      "midi": 69.01,
+      "midiRounded": 69,
+      "f0": 440.25,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 82.29,
+          "durSec": 0.46,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "是",
+      "startSec": 82.7,
+      "durSec": 0.24,
+      "midi": 64.99,
+      "midiRounded": 65,
+      "f0": 348.93,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 82.91,
+          "durSec": 0.19,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "没",
+      "startSec": 83.3,
+      "durSec": 0.24,
+      "midi": 66.99,
+      "midiRounded": 67,
+      "f0": 391.78,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 83.37,
+          "durSec": 0.28,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "有",
+      "startSec": 83.74,
+      "durSec": 0.24,
+      "midi": 62.14,
+      "midiRounded": 62,
+      "f0": 301.73,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 83.7,
+          "durSec": 0.07,
+          "midiRounded": 67
+        },
+        {
+          "startSec": 83.97,
+          "durSec": 0.17,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "尾",
+      "startSec": 84.18,
+      "durSec": 0.24,
+      "midi": 64.93,
+      "midiRounded": 65,
+      "f0": 347.82,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 84.4,
+          "durSec": 0.06,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "巴真真",
+      "startSec": 85.2,
+      "durSec": 0.76,
+      "midi": 66.97,
+      "midiRounded": 67,
+      "f0": 391.29,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 85.32,
+          "durSec": 0.31,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "奇怪怪",
+      "startSec": 86.16,
+      "durSec": 2.61,
+      "midi": 64.71,
+      "midiRounded": 65,
+      "f0": 343.53,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 86.36,
+          "durSec": 0.22,
+          "midiRounded": 65
+        }
+      ]
+    }
+  ],
+  "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\s6-baseline.wav",
+  "timings": {
+    "scanMs": 243,
+    "planMs": 31,
+    "renderMs": 26281,
+    "postMs": 2330
+  },
+  "contour": {
+    "pairs": 133,
+    "distorted": 0,
+    "worstSemitones": 0
+  },
+  "renderAttempts": 320,
+  "renderSynthMs": 24613,
+  "notes": 138,
+  "filled": 136,
+  "skipped": 2,
+  "retried": 51,
+  "skipReasons": [
+    {
+      "note": 20,
+      "startSec": 17.94,
+      "durSec": 1.05,
+      "target": 83.9,
+      "candidates": 2,
+      "reason": "CORRECTION_FAILED 校正指令超出分析音域"
+    },
+    {
+      "note": 86,
+      "startSec": 58.71,
+      "durSec": 0.228,
+      "target": 73.1,
+      "candidates": 9,
+      "reason": "CORRECTION_FAILED 校正指令超出分析音域"
+    }
+  ],
+  "duplicatedSyllables": 2,
+  "highpassHz": 54.8,
+  "vocalOctave": {
+    "shift": -1,
+    "coverage": 135,
+    "freshFill": 135,
+    "predictedReuse": 0
+  },
+  "stretch": {
+    "inRange": 104,
+    "sustained": 32,
+    "overCompressed": 0,
+    "total": 136
+  },
+  "peakGain": 1,
+  "overallScaled": false,
+  "normScale": 1,
+  "levels": {
+    "vocalRms": 0.048,
+    "accompRms": 0.0289,
+    "vocalOverAccompDb": 6
+  },
+  "peak": 0.465,
+  "accompanimentMaxSampleDiff": 1.4901161193847656e-8,
+  "pitch": {
+    "medianCents": 1.45,
+    "maxCents": 24.06,
+    "measured": 136
+  },
+  "rows": [
+    {
+      "note": 0,
+      "startSec": 0.23,
+      "durSec": 3.183,
+      "target": 288.5,
+      "srcF0": 287.4,
+      "shift": 0.1,
+      "srcDurSec": 1.14,
+      "stretch": 2.79,
+      "srcStartSample": 462609,
+      "srcEndSample": 512883,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.5,
+      "candidatesTried": 1,
+      "text": "需求前"
+    },
+    {
+      "note": 1,
+      "startSec": 3.58,
+      "durSec": 0.57,
+      "target": 208.4,
+      "srcF0": 270.5,
+      "shift": -4.5,
+      "srcDurSec": 0.24,
+      "stretch": 2.38,
+      "srcStartSample": 133623,
+      "srcEndSample": 144207,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.8,
+      "candidatesTried": 1,
+      "text": "热"
+    },
+    {
+      "note": 2,
+      "startSec": 4.18,
+      "durSec": 0.228,
+      "target": 128.9,
+      "srcF0": 155.2,
+      "shift": -3.2,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 965349,
+      "srcEndSample": 975051,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.6,
+      "candidatesTried": 19,
+      "text": "企"
+    },
+    {
+      "note": 3,
+      "startSec": 4.44,
+      "durSec": 0.133,
+      "target": 137.4,
+      "srcF0": 216.1,
+      "shift": -7.8,
+      "srcDurSec": 0.16,
+      "stretch": 0.83,
+      "srcStartSample": 1253763,
+      "srcEndSample": 1260819,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -7.9,
+      "candidatesTried": 2,
+      "text": "能"
+    },
+    {
+      "note": 4,
+      "startSec": 4.58,
+      "durSec": 0.228,
+      "target": 215.7,
+      "srcF0": 310.2,
+      "shift": -6.3,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 270333,
+      "srcEndSample": 280917,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 2.3,
+      "candidatesTried": 1,
+      "text": "两"
+    },
+    {
+      "note": 5,
+      "startSec": 5.56,
+      "durSec": 0.209,
+      "target": 163.1,
+      "srcF0": 259.8,
+      "shift": -8.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.87,
+      "srcStartSample": 471429,
+      "srcEndSample": 482013,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.2,
+      "candidatesTried": 7,
+      "text": "求"
+    },
+    {
+      "note": 6,
+      "startSec": 5.78,
+      "durSec": 0.228,
+      "target": 161.9,
+      "srcF0": 259.8,
+      "shift": -8.2,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1874250,
+      "srcEndSample": 1883070,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -1.5,
+      "candidatesTried": 1,
+      "text": "去"
+    },
+    {
+      "note": 7,
+      "startSec": 6.12,
+      "durSec": 0.418,
+      "target": 219.5,
+      "srcF0": 250.4,
+      "shift": -2.3,
+      "srcDurSec": 0.16,
+      "stretch": 2.61,
+      "srcStartSample": 1860138,
+      "srcEndSample": 1867194,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 7.3,
+      "candidatesTried": 1,
+      "text": "和"
+    },
+    {
+      "note": 8,
+      "startSec": 6.58,
+      "durSec": 0.228,
+      "target": 195.1,
+      "srcF0": 274.6,
+      "shift": -5.9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1834560,
+      "srcEndSample": 1845144,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 23.2,
+      "errCents": 2,
+      "candidatesTried": 1,
+      "text": "暖"
+    },
+    {
+      "note": 9,
+      "startSec": 6.82,
+      "durSec": 0.418,
+      "target": 326.2,
+      "srcF0": 288.1,
+      "shift": 2.2,
+      "srcDurSec": 0.18,
+      "stretch": 2.32,
+      "srcStartSample": 149499,
+      "srcEndSample": 157437,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.6,
+      "candidatesTried": 1,
+      "text": "是"
+    },
+    {
+      "note": 10,
+      "startSec": 7.56,
+      "durSec": 0.228,
+      "target": 197,
+      "srcF0": 292.2,
+      "shift": -6.8,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1268757,
+      "srcEndSample": 1279341,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": 11,
+      "candidatesTried": 1,
+      "text": "了"
+    },
+    {
+      "note": 11,
+      "startSec": 7.88,
+      "durSec": 0.228,
+      "target": 201.6,
+      "srcF0": 287.7,
+      "shift": -6.2,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 452907,
+      "srcEndSample": 462609,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": -0.1,
+      "candidatesTried": 4,
+      "text": "暖"
+    },
+    {
+      "note": 12,
+      "startSec": 8.12,
+      "durSec": 0.133,
+      "target": 193,
+      "srcF0": 258.1,
+      "shift": -5,
+      "srcDurSec": 0.16,
+      "stretch": 0.83,
+      "srcStartSample": 1883070,
+      "srcEndSample": 1890126,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": 0.5,
+      "candidatesTried": 12,
+      "text": "很"
+    },
+    {
+      "note": 13,
+      "startSec": 8.26,
+      "durSec": 0.228,
+      "target": 224,
+      "srcF0": 262.8,
+      "shift": -2.8,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1974798,
+      "srcEndSample": 1984500,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 58,
+      "errCents": 4.8,
+      "candidatesTried": 1,
+      "text": "热"
+    },
+    {
+      "note": 14,
+      "startSec": 8.5,
+      "durSec": 0.228,
+      "target": 147.3,
+      "srcF0": 232.8,
+      "shift": -7.9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 256221,
+      "srcEndSample": 266805,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -17.7,
+      "candidatesTried": 3,
+      "text": "周"
+    },
+    {
+      "note": 15,
+      "startSec": 8.76,
+      "durSec": 0.518,
+      "target": 149.3,
+      "srcF0": 248,
+      "shift": -8.8,
+      "srcDurSec": 0.24,
+      "stretch": 2.16,
+      "srcStartSample": 1316385,
+      "srcEndSample": 1326969,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 3.2,
+      "candidatesTried": 1,
+      "text": "号"
+    },
+    {
+      "note": 16,
+      "startSec": 12.31,
+      "durSec": 0.228,
+      "target": 165.8,
+      "srcF0": 227.4,
+      "shift": -5.5,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1659483,
+      "srcEndSample": 1670067,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 69.7,
+      "errCents": 5.1,
+      "candidatesTried": 2,
+      "text": "功"
+    },
+    {
+      "note": 17,
+      "startSec": 12.65,
+      "durSec": 0.228,
+      "target": 131.5,
+      "srcF0": 204,
+      "shift": -7.6,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1009890,
+      "srcEndSample": 1020474,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 5.4,
+      "candidatesTried": 19,
+      "text": "初"
+    },
+    {
+      "note": 18,
+      "startSec": 12.97,
+      "durSec": 0.228,
+      "target": 195.8,
+      "srcF0": 281.4,
+      "shift": -6.3,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1756944,
+      "srcEndSample": 1766646,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -1.3,
+      "candidatesTried": 1,
+      "text": "据"
+    },
+    {
+      "note": 19,
+      "startSec": 13.27,
+      "durSec": 0.451,
+      "target": 156.7,
+      "srcF0": 253.4,
+      "shift": -8.3,
+      "srcDurSec": 0.24,
+      "stretch": 1.88,
+      "srcStartSample": 1702260,
+      "srcEndSample": 1712844,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 6.4,
+      "candidatesTried": 3,
+      "text": "在"
+    },
+    {
+      "note": 21,
+      "startSec": 23.46,
+      "durSec": 0.228,
+      "target": 175,
+      "srcF0": 288.9,
+      "shift": -8.7,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 462609,
+      "srcEndSample": 471429,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -24.1,
+      "candidatesTried": 2,
+      "text": "需"
+    },
+    {
+      "note": 22,
+      "startSec": 23.84,
+      "durSec": 0.228,
+      "target": 154.6,
+      "srcF0": 254.2,
+      "shift": -8.6,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 283563,
+      "srcEndSample": 294147,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.5,
+      "candidatesTried": 1,
+      "text": "千"
+    },
+    {
+      "note": 23,
+      "startSec": 24.44,
+      "durSec": 0.228,
+      "target": 250.1,
+      "srcF0": 272,
+      "shift": -1.5,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 502299,
+      "srcEndSample": 512883,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": -4.7,
+      "candidatesTried": 1,
+      "text": "前"
+    },
+    {
+      "note": 24,
+      "startSec": 24.86,
+      "durSec": 0.228,
+      "target": 204.7,
+      "srcF0": 269.6,
+      "shift": -4.8,
+      "srcDurSec": 0.239,
+      "stretch": 0.95,
+      "srcStartSample": 347067,
+      "srcEndSample": 357607,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -2.1,
+      "candidatesTried": 3,
+      "text": "暖"
+    },
+    {
+      "note": 25,
+      "startSec": 25.46,
+      "durSec": 0.228,
+      "target": 181.6,
+      "srcF0": 265.9,
+      "shift": -6.6,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 526113,
+      "srcEndSample": 536697,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 46.4,
+      "errCents": -5.7,
+      "candidatesTried": 1,
+      "text": "啊"
+    },
+    {
+      "note": 26,
+      "startSec": 25.86,
+      "durSec": 0.228,
+      "target": 196.5,
+      "srcF0": 306.6,
+      "shift": -7.7,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1962450,
+      "srcEndSample": 1973034,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0,
+      "candidatesTried": 1,
+      "text": "工"
+    },
+    {
+      "note": 27,
+      "startSec": 26.42,
+      "durSec": 0.228,
+      "target": 219.9,
+      "srcF0": 308.8,
+      "shift": -5.9,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1460592,
+      "srcEndSample": 1470294,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 7.7,
+      "candidatesTried": 2,
+      "text": "十"
+    },
+    {
+      "note": 28,
+      "startSec": 26.82,
+      "durSec": 0.228,
+      "target": 198,
+      "srcF0": 317.5,
+      "shift": -8.2,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 108927,
+      "srcEndSample": 117747,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -1.4,
+      "candidatesTried": 5,
+      "text": "临"
+    },
+    {
+      "note": 29,
+      "startSec": 27.48,
+      "durSec": 0.228,
+      "target": 261.5,
+      "srcF0": 273.4,
+      "shift": -0.8,
+      "srcDurSec": 0.18,
+      "stretch": 1.27,
+      "srcStartSample": 431739,
+      "srcEndSample": 439677,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 4.5,
+      "candidatesTried": 1,
+      "text": "地"
+    },
+    {
+      "note": 30,
+      "startSec": 27.9,
+      "durSec": 0.228,
+      "target": 229.9,
+      "srcF0": 292.9,
+      "shift": -4.2,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 767781,
+      "srcEndSample": 777483,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.4,
+      "candidatesTried": 2,
+      "text": "棉"
+    },
+    {
+      "note": 31,
+      "startSec": 28.36,
+      "durSec": 0.228,
+      "target": 261.6,
+      "srcF0": 282.2,
+      "shift": -1.3,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1765323,
+      "srcEndSample": 1775907,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.3,
+      "candidatesTried": 1,
+      "text": "呢"
+    },
+    {
+      "note": 32,
+      "startSec": 29.46,
+      "durSec": 0.228,
+      "target": 328.1,
+      "srcF0": 324.1,
+      "shift": 0.2,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1847349,
+      "srcEndSample": 1857051,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 52.2,
+      "errCents": 3.4,
+      "candidatesTried": 1,
+      "text": "光"
+    },
+    {
+      "note": 33,
+      "startSec": 29.86,
+      "durSec": 0.228,
+      "target": 219.9,
+      "srcF0": 262.4,
+      "shift": -3.1,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 545517,
+      "srcEndSample": 552573,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 6.5,
+      "candidatesTried": 2,
+      "text": "因"
+    },
+    {
+      "note": 34,
+      "startSec": 30.4,
+      "durSec": 0.228,
+      "target": 248.2,
+      "srcF0": 280.5,
+      "shift": -2.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1498077,
+      "srcEndSample": 1508661,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 58,
+      "errCents": -0.7,
+      "candidatesTried": 1,
+      "text": "设"
+    },
+    {
+      "note": 35,
+      "startSec": 31.48,
+      "durSec": 0.152,
+      "target": 261.6,
+      "srcF0": 245.1,
+      "shift": 1.1,
+      "srcDurSec": 0.16,
+      "stretch": 0.95,
+      "srcStartSample": 1867194,
+      "srcEndSample": 1874250,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 5,
+      "candidatesTried": 3,
+      "text": "过"
+    },
+    {
+      "note": 36,
+      "startSec": 31.64,
+      "durSec": 0.228,
+      "target": 292.6,
+      "srcF0": 325,
+      "shift": -1.8,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1308006,
+      "srcEndSample": 1316826,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 4.1,
+      "candidatesTried": 1,
+      "text": "划"
+    },
+    {
+      "note": 37,
+      "startSec": 31.92,
+      "durSec": 0.19,
+      "target": 262.1,
+      "srcF0": 277.8,
+      "shift": -1,
+      "srcDurSec": 0.16,
+      "stretch": 1.19,
+      "srcStartSample": 105399,
+      "srcEndSample": 112455,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": -6.8,
+      "candidatesTried": 1,
+      "text": "李"
+    },
+    {
+      "note": 38,
+      "startSec": 32.12,
+      "durSec": 0.228,
+      "target": 294.7,
+      "srcF0": 307,
+      "shift": -0.7,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 751464,
+      "srcEndSample": 758520,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 29,
+      "errCents": 4.4,
+      "candidatesTried": 1,
+      "text": "关"
+    },
+    {
+      "note": 39,
+      "startSec": 32.44,
+      "durSec": 0.228,
+      "target": 219.7,
+      "srcF0": 310.8,
+      "shift": -6,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 310023,
+      "srcEndSample": 319725,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 5.3,
+      "candidatesTried": 6,
+      "text": "万"
+    },
+    {
+      "note": 40,
+      "startSec": 32.84,
+      "durSec": 0.337,
+      "target": 175.1,
+      "srcF0": 249.7,
+      "shift": -6.1,
+      "srcDurSec": 0.325,
+      "stretch": 1.04,
+      "srcStartSample": 1356075,
+      "srcEndSample": 1370408,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -10.7,
+      "candidatesTried": 1,
+      "text": "火"
+    },
+    {
+      "note": 41,
+      "startSec": 34.03,
+      "durSec": 0.152,
+      "target": 261.2,
+      "srcF0": 285.6,
+      "shift": -1.5,
+      "srcDurSec": 0.14,
+      "stretch": 1.09,
+      "srcStartSample": 761607,
+      "srcEndSample": 767781,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -1.9,
+      "candidatesTried": 1,
+      "text": "裤"
+    },
+    {
+      "note": 42,
+      "startSec": 34.19,
+      "durSec": 0.228,
+      "target": 233.5,
+      "srcF0": 256.7,
+      "shift": -1.6,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1078245,
+      "srcEndSample": 1087947,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": -0.7,
+      "candidatesTried": 1,
+      "text": "常"
+    },
+    {
+      "note": 43,
+      "startSec": 34.53,
+      "durSec": 0.228,
+      "target": 220,
+      "srcF0": 269.4,
+      "shift": -3.5,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1355634,
+      "srcEndSample": 1366218,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -12,
+      "candidatesTried": 3,
+      "text": "间"
+    },
+    {
+      "note": 44,
+      "startSec": 34.85,
+      "durSec": 0.228,
+      "target": 174.7,
+      "srcF0": 280.5,
+      "shift": -8.2,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 333837,
+      "srcEndSample": 342657,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 4.4,
+      "candidatesTried": 1,
+      "text": "米"
+    },
+    {
+      "note": 45,
+      "startSec": 35.45,
+      "durSec": 0.228,
+      "target": 196,
+      "srcF0": 260.9,
+      "shift": -5,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1301391,
+      "srcEndSample": 1310211,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 2.7,
+      "candidatesTried": 2,
+      "text": "月"
+    },
+    {
+      "note": 46,
+      "startSec": 35.93,
+      "durSec": 0.608,
+      "target": 130.7,
+      "srcF0": 215.7,
+      "shift": -8.7,
+      "srcDurSec": 0.16,
+      "stretch": 3.8,
+      "srcStartSample": 1931580,
+      "srcEndSample": 1938636,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.2,
+      "candidatesTried": 18,
+      "text": "十"
+    },
+    {
+      "note": 47,
+      "startSec": 37.35,
+      "durSec": 0.228,
+      "target": 196.5,
+      "srcF0": 290.4,
+      "shift": -6.8,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1798398,
+      "srcEndSample": 1808100,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.3,
+      "candidatesTried": 1,
+      "text": "当"
+    },
+    {
+      "note": 48,
+      "startSec": 37.87,
+      "durSec": 0.228,
+      "target": 130.7,
+      "srcF0": 102.5,
+      "shift": 4.2,
+      "srcDurSec": 0.14,
+      "stretch": 1.63,
+      "srcStartSample": 1547028,
+      "srcEndSample": 1553202,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 6.2,
+      "candidatesTried": 31,
+      "text": "相"
+    },
+    {
+      "note": 49,
+      "startSec": 38.31,
+      "durSec": 0.228,
+      "target": 174.4,
+      "srcF0": 272.1,
+      "shift": -7.7,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1808100,
+      "srcEndSample": 1818684,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 7.5,
+      "candidatesTried": 1,
+      "text": "地"
+    },
+    {
+      "note": 50,
+      "startSec": 39.39,
+      "durSec": 0.228,
+      "target": 174.6,
+      "srcF0": 271.9,
+      "shift": -7.7,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 620487,
+      "srcEndSample": 631071,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -6.2,
+      "candidatesTried": 2,
+      "text": "有"
+    },
+    {
+      "note": 51,
+      "startSec": 39.79,
+      "durSec": 0.228,
+      "target": 196.1,
+      "srcF0": 284.2,
+      "shift": -6.4,
+      "srcDurSec": 0.18,
+      "stretch": 1.27,
+      "srcStartSample": 1966860,
+      "srcEndSample": 1974798,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.3,
+      "candidatesTried": 5,
+      "text": "和"
+    },
+    {
+      "note": 52,
+      "startSec": 40.39,
+      "durSec": 0.228,
+      "target": 219.9,
+      "srcF0": 226.8,
+      "shift": -0.5,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 214767,
+      "srcEndSample": 221823,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1,
+      "candidatesTried": 1,
+      "text": "获"
+    },
+    {
+      "note": 53,
+      "startSec": 40.81,
+      "durSec": 0.228,
+      "target": 174.6,
+      "srcF0": 242.1,
+      "shift": -5.7,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1680210,
+      "srcEndSample": 1689030,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 20.7,
+      "candidatesTried": 5,
+      "text": "展"
+    },
+    {
+      "note": 54,
+      "startSec": 41.41,
+      "durSec": 0.57,
+      "target": 174.6,
+      "srcF0": 282.2,
+      "shift": -8.3,
+      "srcDurSec": 0.24,
+      "stretch": 2.38,
+      "srcStartSample": 420273,
+      "srcEndSample": 430857,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.6,
+      "candidatesTried": 1,
+      "text": "当"
+    },
+    {
+      "note": 55,
+      "startSec": 42.37,
+      "durSec": 0.551,
+      "target": 219.6,
+      "srcF0": 354.2,
+      "shift": -8.3,
+      "srcDurSec": 0.239,
+      "stretch": 2.31,
+      "srcStartSample": 350595,
+      "srcEndSample": 361135,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.3,
+      "candidatesTried": 2,
+      "text": "盼"
+    },
+    {
+      "note": 56,
+      "startSec": 43.45,
+      "durSec": 0.551,
+      "target": 220.3,
+      "srcF0": 249.8,
+      "shift": -2.2,
+      "srcDurSec": 0.18,
+      "stretch": 3.06,
+      "srcStartSample": 1890126,
+      "srcEndSample": 1898064,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 69.7,
+      "errCents": 10.2,
+      "candidatesTried": 2,
+      "text": "不"
+    },
+    {
+      "note": 57,
+      "startSec": 44.27,
+      "durSec": 0.195,
+      "target": 233.9,
+      "srcF0": 242.5,
+      "shift": -0.6,
+      "srcDurSec": 0.18,
+      "stretch": 1.08,
+      "srcStartSample": 825111,
+      "srcEndSample": 833049,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.8,
+      "candidatesTried": 1,
+      "text": "调"
+    },
+    {
+      "note": 58,
+      "startSec": 45.51,
+      "durSec": 0.228,
+      "target": 220.8,
+      "srcF0": 231.1,
+      "shift": -0.8,
+      "srcDurSec": 0.14,
+      "stretch": 1.63,
+      "srcStartSample": 439677,
+      "srcEndSample": 445851,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -20.7,
+      "candidatesTried": 1,
+      "text": "的"
+    },
+    {
+      "note": 59,
+      "startSec": 45.87,
+      "durSec": 0.228,
+      "target": 233.2,
+      "srcF0": 249.3,
+      "shift": -1.2,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 594027,
+      "srcEndSample": 604611,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 20.7,
+      "candidatesTried": 1,
+      "text": "电"
+    },
+    {
+      "note": 60,
+      "startSec": 46.35,
+      "durSec": 0.228,
+      "target": 261.5,
+      "srcF0": 259.8,
+      "shift": 0.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1845144,
+      "srcEndSample": 1855728,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": 10.7,
+      "candidatesTried": 2,
+      "text": "季"
+    },
+    {
+      "note": 61,
+      "startSec": 47.43,
+      "durSec": 0.228,
+      "target": 260.9,
+      "srcF0": 322.8,
+      "shift": -3.7,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 906255,
+      "srcEndSample": 915075,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 46.4,
+      "errCents": -3.4,
+      "candidatesTried": 4,
+      "text": "而"
+    },
+    {
+      "note": 62,
+      "startSec": 47.67,
+      "durSec": 0.228,
+      "target": 292.8,
+      "srcF0": 326.3,
+      "shift": -1.9,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1173942,
+      "srcEndSample": 1182762,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.1,
+      "candidatesTried": 1,
+      "text": "啊"
+    },
+    {
+      "note": 63,
+      "startSec": 47.93,
+      "durSec": 0.209,
+      "target": 261.6,
+      "srcF0": 297.5,
+      "shift": -2.2,
+      "srcDurSec": 0.18,
+      "stretch": 1.16,
+      "srcStartSample": 1688589,
+      "srcEndSample": 1696527,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": -7.4,
+      "candidatesTried": 2,
+      "text": "保"
+    },
+    {
+      "note": 64,
+      "startSec": 48.15,
+      "durSec": 0.228,
+      "target": 265.6,
+      "srcF0": 274.6,
+      "shift": -0.6,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 641655,
+      "srcEndSample": 652239,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 29,
+      "errCents": -4.8,
+      "candidatesTried": 1,
+      "text": "乘"
+    },
+    {
+      "note": 65,
+      "startSec": 48.47,
+      "durSec": 0.228,
+      "target": 220.9,
+      "srcF0": 334.3,
+      "shift": -7.2,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 784098,
+      "srcEndSample": 794682,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": 0.5,
+      "candidatesTried": 2,
+      "text": "的"
+    },
+    {
+      "note": 66,
+      "startSec": 48.81,
+      "durSec": 0.228,
+      "target": 176.1,
+      "srcF0": 277.6,
+      "shift": -7.9,
+      "srcDurSec": 0.18,
+      "stretch": 1.27,
+      "srcStartSample": 1165563,
+      "srcEndSample": 1173501,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 11.4,
+      "candidatesTried": 3,
+      "text": "月"
+    },
+    {
+      "note": 67,
+      "startSec": 49.39,
+      "durSec": 0.228,
+      "target": 261,
+      "srcF0": 263.4,
+      "shift": -0.2,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1651104,
+      "srcEndSample": 1661688,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": 17.4,
+      "candidatesTried": 2,
+      "text": "了"
+    },
+    {
+      "note": 68,
+      "startSec": 49.63,
+      "durSec": 0.228,
+      "target": 292.6,
+      "srcF0": 296.1,
+      "shift": -0.2,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1087947,
+      "srcEndSample": 1096767,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 29,
+      "errCents": 2.8,
+      "candidatesTried": 1,
+      "text": "非"
+    },
+    {
+      "note": 69,
+      "startSec": 49.95,
+      "durSec": 0.209,
+      "target": 260.9,
+      "srcF0": 311.2,
+      "shift": -3.1,
+      "srcDurSec": 0.18,
+      "stretch": 1.16,
+      "srcStartSample": 1130724,
+      "srcEndSample": 1138662,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 16.2,
+      "candidatesTried": 1,
+      "text": "啊"
+    },
+    {
+      "note": 70,
+      "startSec": 50.17,
+      "durSec": 0.228,
+      "target": 233.4,
+      "srcF0": 319.8,
+      "shift": -5.5,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1173501,
+      "srcEndSample": 1184085,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 18.3,
+      "candidatesTried": 2,
+      "text": "底"
+    },
+    {
+      "note": 71,
+      "startSec": 50.45,
+      "durSec": 0.228,
+      "target": 220.8,
+      "srcF0": 338.1,
+      "shift": -7.4,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 160083,
+      "srcEndSample": 169785,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.7,
+      "candidatesTried": 2,
+      "text": "产"
+    },
+    {
+      "note": 72,
+      "startSec": 50.83,
+      "durSec": 0.228,
+      "target": 174.7,
+      "srcF0": 238.4,
+      "shift": -5.4,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1508220,
+      "srcEndSample": 1518804,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -12.1,
+      "candidatesTried": 6,
+      "text": "月"
+    },
+    {
+      "note": 73,
+      "startSec": 51.37,
+      "durSec": 0.228,
+      "target": 195.8,
+      "srcF0": 301.1,
+      "shift": -7.5,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1754739,
+      "srcEndSample": 1765323,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.3,
+      "candidatesTried": 5,
+      "text": "暖"
+    },
+    {
+      "note": 74,
+      "startSec": 51.85,
+      "durSec": 0.228,
+      "target": 130.8,
+      "srcF0": 155.2,
+      "shift": -3,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 965349,
+      "srcEndSample": 975051,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0,
+      "candidatesTried": 59,
+      "text": "企"
+    },
+    {
+      "note": 75,
+      "startSec": 52.25,
+      "durSec": 0.228,
+      "target": 201.9,
+      "srcF0": 246.7,
+      "shift": -3.5,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 72765,
+      "srcEndSample": 83349,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 6.6,
+      "candidatesTried": 5,
+      "text": "瓦"
+    },
+    {
+      "note": 76,
+      "startSec": 53.27,
+      "durSec": 0.228,
+      "target": 196.2,
+      "srcF0": 302,
+      "shift": -7.5,
+      "srcDurSec": 0.14,
+      "stretch": 1.63,
+      "srcStartSample": 179487,
+      "srcEndSample": 185661,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.8,
+      "candidatesTried": 5,
+      "text": "年"
+    },
+    {
+      "note": 77,
+      "startSec": 53.81,
+      "durSec": 0.228,
+      "target": 197.8,
+      "srcF0": 274.1,
+      "shift": -5.6,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1412964,
+      "srcEndSample": 1421784,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 92.9,
+      "errCents": 0.6,
+      "candidatesTried": 5,
+      "text": "年"
+    },
+    {
+      "note": 78,
+      "startSec": 54.23,
+      "durSec": 0.228,
+      "target": 173.7,
+      "srcF0": 242.3,
+      "shift": -5.8,
+      "srcDurSec": 0.12,
+      "stretch": 1.9,
+      "srcStartSample": 195363,
+      "srcEndSample": 200655,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 8.6,
+      "candidatesTried": 5,
+      "text": "的"
+    },
+    {
+      "note": 79,
+      "startSec": 55.39,
+      "durSec": 0.228,
+      "target": 174.7,
+      "srcF0": 244.8,
+      "shift": -5.8,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1323882,
+      "srcEndSample": 1332702,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": 17.6,
+      "candidatesTried": 5,
+      "text": "成"
+    },
+    {
+      "note": 80,
+      "startSec": 55.73,
+      "durSec": 0.228,
+      "target": 196.2,
+      "srcF0": 249,
+      "shift": -4.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 117747,
+      "srcEndSample": 128331,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 4.4,
+      "candidatesTried": 6,
+      "text": "界"
+    },
+    {
+      "note": 81,
+      "startSec": 56.31,
+      "durSec": 0.228,
+      "target": 220.1,
+      "srcF0": 361,
+      "shift": -8.6,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 55125,
+      "srcEndSample": 64827,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.1,
+      "candidatesTried": 2,
+      "text": "买"
+    },
+    {
+      "note": 82,
+      "startSec": 56.75,
+      "durSec": 0.228,
+      "target": 219.9,
+      "srcF0": 330.9,
+      "shift": -7.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 205065,
+      "srcEndSample": 215649,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.5,
+      "candidatesTried": 3,
+      "text": "体"
+    },
+    {
+      "note": 83,
+      "startSec": 57.33,
+      "durSec": 0.228,
+      "target": 174.9,
+      "srcF0": 220.4,
+      "shift": -4,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 378819,
+      "srcEndSample": 389403,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 58,
+      "errCents": -12.1,
+      "candidatesTried": 6,
+      "text": "大"
+    },
+    {
+      "note": 84,
+      "startSec": 57.75,
+      "durSec": 0.228,
+      "target": 196.6,
+      "srcF0": 329.8,
+      "shift": -9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 465255,
+      "srcEndSample": 475839,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 40.6,
+      "errCents": 8.9,
+      "candidatesTried": 7,
+      "text": "间"
+    },
+    {
+      "note": 85,
+      "startSec": 58.29,
+      "durSec": 0.228,
+      "target": 219.6,
+      "srcF0": 269,
+      "shift": -3.5,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1590246,
+      "srcEndSample": 1599066,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 46.4,
+      "errCents": -3.8,
+      "candidatesTried": 3,
+      "text": "作"
+    },
+    {
+      "note": 87,
+      "startSec": 59.39,
+      "durSec": 0.228,
+      "target": 441,
+      "srcF0": 431.8,
+      "shift": 0.4,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 877590,
+      "srcEndSample": 888174,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.5,
+      "candidatesTried": 1,
+      "text": "年"
+    },
+    {
+      "note": 88,
+      "startSec": 59.79,
+      "durSec": 1.814,
+      "target": 467.2,
+      "srcF0": 399.5,
+      "shift": 2.7,
+      "srcDurSec": 1.48,
+      "stretch": 1.23,
+      "srcStartSample": 877590,
+      "srcEndSample": 942858,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.5,
+      "candidatesTried": 1,
+      "text": "年随着"
+    },
+    {
+      "note": 89,
+      "startSec": 61.86,
+      "durSec": 0.228,
+      "target": 441.5,
+      "srcF0": 378.7,
+      "shift": 2.7,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1902033,
+      "srcEndSample": 1912617,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -3.5,
+      "candidatesTried": 1,
+      "text": "况"
+    },
+    {
+      "note": 90,
+      "startSec": 62.34,
+      "durSec": 0.228,
+      "target": 503.4,
+      "srcF0": 399.6,
+      "shift": 4,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 579915,
+      "srcEndSample": 588735,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.7,
+      "candidatesTried": 1,
+      "text": "时"
+    },
+    {
+      "note": 91,
+      "startSec": 63.4,
+      "durSec": 0.228,
+      "target": 522.6,
+      "srcF0": 361.9,
+      "shift": 6.4,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 326781,
+      "srcEndSample": 337365,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.1,
+      "candidatesTried": 1,
+      "text": "的"
+    },
+    {
+      "note": 92,
+      "startSec": 63.66,
+      "durSec": 0.228,
+      "target": 585.3,
+      "srcF0": 417.1,
+      "shift": 5.9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1537767,
+      "srcEndSample": 1548351,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.8,
+      "candidatesTried": 1,
+      "text": "厂"
+    },
+    {
+      "note": 93,
+      "startSec": 63.92,
+      "durSec": 0.209,
+      "target": 512.2,
+      "srcF0": 397.9,
+      "shift": 4.4,
+      "srcDurSec": 0.18,
+      "stretch": 1.16,
+      "srcStartSample": 221823,
+      "srcEndSample": 229761,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1,
+      "candidatesTried": 1,
+      "text": "取"
+    },
+    {
+      "note": 94,
+      "startSec": 64.14,
+      "durSec": 0.228,
+      "target": 467,
+      "srcF0": 442.2,
+      "shift": 0.9,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1574811,
+      "srcEndSample": 1584513,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -1.8,
+      "candidatesTried": 1,
+      "text": "会"
+    },
+    {
+      "note": 95,
+      "startSec": 64.4,
+      "durSec": 0.228,
+      "target": 443.3,
+      "srcF0": 431.5,
+      "shift": 0.5,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 774396,
+      "srcEndSample": 784098,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 23.2,
+      "errCents": 0.6,
+      "candidatesTried": 1,
+      "text": "休"
+    },
+    {
+      "note": 96,
+      "startSec": 64.8,
+      "durSec": 0.228,
+      "target": 352.5,
+      "srcF0": 360.3,
+      "shift": -0.4,
+      "srcDurSec": 0.18,
+      "stretch": 1.27,
+      "srcStartSample": 342657,
+      "srcEndSample": 350595,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.3,
+      "candidatesTried": 1,
+      "text": "节"
+    },
+    {
+      "note": 97,
+      "startSec": 65.36,
+      "durSec": 0.228,
+      "target": 520.8,
+      "srcF0": 417.4,
+      "shift": 3.8,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1403703,
+      "srcEndSample": 1414287,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1,
+      "candidatesTried": 1,
+      "text": "辞"
+    },
+    {
+      "note": 98,
+      "startSec": 65.62,
+      "durSec": 0.228,
+      "target": 584.3,
+      "srcF0": 424.5,
+      "shift": 5.5,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 115101,
+      "srcEndSample": 124803,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 2.3,
+      "candidatesTried": 1,
+      "text": "腹"
+    },
+    {
+      "note": 99,
+      "startSec": 65.88,
+      "durSec": 0.209,
+      "target": 521.7,
+      "srcF0": 414.4,
+      "shift": 4,
+      "srcDurSec": 0.18,
+      "stretch": 1.16,
+      "srcStartSample": 107163,
+      "srcEndSample": 115101,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0,
+      "candidatesTried": 1,
+      "text": "满"
+    },
+    {
+      "note": 100,
+      "startSec": 66.1,
+      "durSec": 0.228,
+      "target": 466.7,
+      "srcF0": 446.4,
+      "shift": 0.8,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 3969,
+      "srcEndSample": 13671,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -1.7,
+      "candidatesTried": 1,
+      "text": "我"
+    },
+    {
+      "note": 101,
+      "startSec": 66.44,
+      "durSec": 0.228,
+      "target": 441,
+      "srcF0": 430.1,
+      "shift": 0.4,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 509355,
+      "srcEndSample": 519939,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.2,
+      "candidatesTried": 1,
+      "text": "子"
+    },
+    {
+      "note": 102,
+      "startSec": 66.76,
+      "durSec": 0.228,
+      "target": 348.8,
+      "srcF0": 353.1,
+      "shift": -0.2,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1401057,
+      "srcEndSample": 1411641,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 40.6,
+      "errCents": -0.6,
+      "candidatesTried": 1,
+      "text": "化"
+    },
+    {
+      "note": 103,
+      "startSec": 67.32,
+      "durSec": 0.228,
+      "target": 391.8,
+      "srcF0": 391.6,
+      "shift": 0,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1715490,
+      "srcEndSample": 1726074,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 58,
+      "errCents": 9.5,
+      "candidatesTried": 1,
+      "text": "呢"
+    },
+    {
+      "note": 104,
+      "startSec": 67.82,
+      "durSec": 0.627,
+      "target": 319.9,
+      "srcF0": 351.7,
+      "shift": -1.6,
+      "srcDurSec": 0.24,
+      "stretch": 2.61,
+      "srcStartSample": 1029294,
+      "srcEndSample": 1039878,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 40.6,
+      "errCents": 0.4,
+      "candidatesTried": 1,
+      "text": "没"
+    },
+    {
+      "note": 105,
+      "startSec": 69.22,
+      "durSec": 0.228,
+      "target": 392.4,
+      "srcF0": 392.7,
+      "shift": 0,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 47187,
+      "srcEndSample": 54243,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.1,
+      "candidatesTried": 1,
+      "text": "六"
+    },
+    {
+      "note": 106,
+      "startSec": 69.78,
+      "durSec": 0.228,
+      "target": 310.2,
+      "srcF0": 322.3,
+      "shift": -0.7,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1585836,
+      "srcEndSample": 1594656,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": 1.2,
+      "candidatesTried": 1,
+      "text": "期"
+    },
+    {
+      "note": 107,
+      "startSec": 70.22,
+      "durSec": 0.228,
+      "target": 347.8,
+      "srcF0": 339.2,
+      "shift": 0.4,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1593333,
+      "srcEndSample": 1602153,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.4,
+      "candidatesTried": 1,
+      "text": "迟"
+    },
+    {
+      "note": 108,
+      "startSec": 71.32,
+      "durSec": 0.228,
+      "target": 350,
+      "srcF0": 366.9,
+      "shift": -0.8,
+      "srcDurSec": 0.239,
+      "stretch": 0.95,
+      "srcStartSample": 1736217,
+      "srcEndSample": 1746757,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": 1.9,
+      "candidatesTried": 1,
+      "text": "的"
+    },
+    {
+      "note": 109,
+      "startSec": 71.72,
+      "durSec": 0.228,
+      "target": 392.2,
+      "srcF0": 368.1,
+      "shift": 1.1,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1244943,
+      "srcEndSample": 1253763,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 92.9,
+      "errCents": -1.5,
+      "candidatesTried": 1,
+      "text": "备"
+    },
+    {
+      "note": 110,
+      "startSec": 72.32,
+      "durSec": 0.228,
+      "target": 439.7,
+      "srcF0": 368.8,
+      "shift": 3,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 208593,
+      "srcEndSample": 218295,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 2.1,
+      "candidatesTried": 1,
+      "text": "项"
+    },
+    {
+      "note": 111,
+      "startSec": 72.68,
+      "durSec": 0.228,
+      "target": 440.3,
+      "srcF0": 443.5,
+      "shift": -0.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1696527,
+      "srcEndSample": 1707111,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0,
+      "candidatesTried": 1,
+      "text": "障"
+    },
+    {
+      "note": 112,
+      "startSec": 73.32,
+      "durSec": 0.228,
+      "target": 349.8,
+      "srcF0": 366.2,
+      "shift": -0.8,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 1522332,
+      "srcEndSample": 1529388,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -2.2,
+      "candidatesTried": 1,
+      "text": "电"
+    },
+    {
+      "note": 113,
+      "startSec": 73.74,
+      "durSec": 0.228,
+      "target": 392.4,
+      "srcF0": 361.3,
+      "shift": 1.4,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1221129,
+      "srcEndSample": 1229949,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.5,
+      "candidatesTried": 1,
+      "text": "全"
+    },
+    {
+      "note": 114,
+      "startSec": 74.28,
+      "durSec": 0.228,
+      "target": 439.5,
+      "srcF0": 369.8,
+      "shift": 3,
+      "srcDurSec": 0.18,
+      "stretch": 1.27,
+      "srcStartSample": 980343,
+      "srcEndSample": 988281,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 23.2,
+      "errCents": 0,
+      "candidatesTried": 1,
+      "text": "也"
+    },
+    {
+      "note": 115,
+      "startSec": 74.64,
+      "durSec": 0.228,
+      "target": 443.1,
+      "srcF0": 425.6,
+      "shift": 0.7,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1831473,
+      "srcEndSample": 1840293,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.2,
+      "candidatesTried": 1,
+      "text": "到"
+    },
+    {
+      "note": 116,
+      "startSec": 75.34,
+      "durSec": 0.589,
+      "target": 441.3,
+      "srcF0": 430.7,
+      "shift": 0.4,
+      "srcDurSec": 0.24,
+      "stretch": 2.45,
+      "srcStartSample": 289737,
+      "srcEndSample": 300321,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.3,
+      "candidatesTried": 1,
+      "text": "进"
+    },
+    {
+      "note": 117,
+      "startSec": 76.2,
+      "durSec": 0.223,
+      "target": 466.7,
+      "srcF0": 416.4,
+      "shift": 2,
+      "srcDurSec": 0.2,
+      "stretch": 1.12,
+      "srcStartSample": 929628,
+      "srcEndSample": 938448,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.6,
+      "candidatesTried": 1,
+      "text": "随"
+    },
+    {
+      "note": 118,
+      "startSec": 77.4,
+      "durSec": 0.228,
+      "target": 507.5,
+      "srcF0": 367.4,
+      "shift": 5.6,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 389403,
+      "srcEndSample": 398223,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1,
+      "candidatesTried": 1,
+      "text": "大"
+    },
+    {
+      "note": 119,
+      "startSec": 77.82,
+      "durSec": 0.228,
+      "target": 458.2,
+      "srcF0": 411.3,
+      "shift": 1.9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 505827,
+      "srcEndSample": 516411,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.8,
+      "candidatesTried": 1,
+      "text": "备"
+    },
+    {
+      "note": 120,
+      "startSec": 78.3,
+      "durSec": 0.228,
+      "target": 522.9,
+      "srcF0": 396.6,
+      "shift": 4.8,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 407925,
+      "srcEndSample": 418509,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.2,
+      "candidatesTried": 1,
+      "text": "供"
+    },
+    {
+      "note": 121,
+      "startSec": 79.36,
+      "durSec": 0.228,
+      "target": 523.3,
+      "srcF0": 444,
+      "shift": 2.8,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 1387827,
+      "srcEndSample": 1397529,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.2,
+      "candidatesTried": 1,
+      "text": "能"
+    },
+    {
+      "note": 122,
+      "startSec": 79.62,
+      "durSec": 0.19,
+      "target": 585.6,
+      "srcF0": 437.3,
+      "shift": 5.1,
+      "srcDurSec": 0.18,
+      "stretch": 1.06,
+      "srcStartSample": 873621,
+      "srcEndSample": 881559,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.4,
+      "candidatesTried": 1,
+      "text": "让"
+    },
+    {
+      "note": 123,
+      "startSec": 79.82,
+      "durSec": 0.228,
+      "target": 523.6,
+      "srcF0": 425.4,
+      "shift": 3.6,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 303849,
+      "srcEndSample": 314433,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.8,
+      "candidatesTried": 1,
+      "text": "寒"
+    },
+    {
+      "note": 124,
+      "startSec": 80.08,
+      "durSec": 0.228,
+      "target": 478.2,
+      "srcF0": 426,
+      "shift": 2,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1549233,
+      "srcEndSample": 1558053,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.6,
+      "candidatesTried": 1,
+      "text": "范"
+    },
+    {
+      "note": 125,
+      "startSec": 80.34,
+      "durSec": 0.228,
+      "target": 440.8,
+      "srcF0": 437.6,
+      "shift": 0.1,
+      "srcDurSec": 0.241,
+      "stretch": 0.95,
+      "srcStartSample": 1628128,
+      "srcEndSample": 1638756,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": -0.1,
+      "candidatesTried": 1,
+      "text": "背"
+    },
+    {
+      "note": 126,
+      "startSec": 80.74,
+      "durSec": 0.228,
+      "target": 351.9,
+      "srcF0": 380.1,
+      "shift": -1.3,
+      "srcDurSec": 0.18,
+      "stretch": 1.27,
+      "srcStartSample": 793359,
+      "srcEndSample": 801297,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.2,
+      "candidatesTried": 1,
+      "text": "屋"
+    },
+    {
+      "note": 127,
+      "startSec": 81.32,
+      "durSec": 0.228,
+      "target": 520.5,
+      "srcF0": 423.9,
+      "shift": 3.6,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 810117,
+      "srcEndSample": 820701,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.3,
+      "candidatesTried": 1,
+      "text": "当"
+    },
+    {
+      "note": 128,
+      "startSec": 81.58,
+      "durSec": 0.228,
+      "target": 586.3,
+      "srcF0": 394.4,
+      "shift": 6.9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 384111,
+      "srcEndSample": 394695,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.8,
+      "candidatesTried": 1,
+      "text": "尽"
+    },
+    {
+      "note": 129,
+      "startSec": 81.82,
+      "durSec": 0.209,
+      "target": 521.7,
+      "srcF0": 445.3,
+      "shift": 2.7,
+      "srcDurSec": 0.18,
+      "stretch": 1.16,
+      "srcStartSample": 368235,
+      "srcEndSample": 376173,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.4,
+      "candidatesTried": 1,
+      "text": "望"
+    },
+    {
+      "note": 130,
+      "startSec": 82.04,
+      "durSec": 0.228,
+      "target": 466.7,
+      "srcF0": 390.5,
+      "shift": 3.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 315315,
+      "srcEndSample": 325899,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 1.6,
+      "candidatesTried": 1,
+      "text": "冷"
+    },
+    {
+      "note": 131,
+      "startSec": 82.38,
+      "durSec": 0.228,
+      "target": 440.3,
+      "srcF0": 419.1,
+      "shift": 0.9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1256409,
+      "srcEndSample": 1266993,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 17.4,
+      "errCents": 0.4,
+      "candidatesTried": 1,
+      "text": "灯"
+    },
+    {
+      "note": 132,
+      "startSec": 82.7,
+      "durSec": 0.228,
+      "target": 349,
+      "srcF0": 385.8,
+      "shift": -1.7,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 1316826,
+      "srcEndSample": 1323882,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 29,
+      "errCents": 1.4,
+      "candidatesTried": 1,
+      "text": "完"
+    },
+    {
+      "note": 133,
+      "startSec": 83.3,
+      "durSec": 0.228,
+      "target": 391.8,
+      "srcF0": 401.7,
+      "shift": -0.4,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1641843,
+      "srcEndSample": 1652427,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.3,
+      "candidatesTried": 1,
+      "text": "然"
+    },
+    {
+      "note": 134,
+      "startSec": 83.74,
+      "durSec": 0.228,
+      "target": 296,
+      "srcF0": 308.2,
+      "shift": -0.7,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 814968,
+      "srcEndSample": 822024,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 75.5,
+      "errCents": -8.4,
+      "candidatesTried": 2,
+      "text": "二"
+    },
+    {
+      "note": 135,
+      "startSec": 84.18,
+      "durSec": 0.228,
+      "target": 347.8,
+      "srcF0": 393.2,
+      "shift": -2.1,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1376802,
+      "srcEndSample": 1387386,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": -0.2,
+      "candidatesTried": 2,
+      "text": "为"
+    },
+    {
+      "note": 136,
+      "startSec": 85.2,
+      "durSec": 0.722,
+      "target": 391.3,
+      "srcF0": 393.8,
+      "shift": -0.1,
+      "srcDurSec": 0.18,
+      "stretch": 4.01,
+      "srcStartSample": 1309329,
+      "srcEndSample": 1317267,
+      "sourceIndex": 1,
+      "trimmed": false,
+      "vowelOnsetMs": 34.8,
+      "errCents": 0.4,
+      "candidatesTried": 4,
+      "text": "发"
+    },
+    {
+      "note": 137,
+      "startSec": 86.16,
+      "durSec": 2.479,
+      "target": 343.4,
+      "srcF0": 325.5,
+      "shift": 0.9,
+      "srcDurSec": 1.08,
+      "stretch": 2.3,
+      "srcStartSample": 1173501,
+      "srcEndSample": 1221129,
+      "sourceIndex": 2,
+      "trimmed": false,
+      "vowelOnsetMs": 0,
+      "errCents": 0.1,
+      "candidatesTried": 1,
+      "text": "底完"
+    }
+  ]
+}

@@ -252,7 +252,7 @@ export function detectKey(track, sampleRate, opts = {}) {
 export function chooseVocalOctave(targetsMidi, units, opts = {}) {
   const maxShift = opts.maxShiftSemitones ?? 9;
   const maxReuse = opts.maxReusePerSpan ?? 2;
-  const sMin = opts.stretchMin ?? 0.3, sMax = opts.stretchMax ?? 12;
+  const sMin = opts.stretchMin ?? 0.3, sMax = opts.stretchMax ?? 4;
   const durs = opts.durations; // 与 targetsMidi 等长的目标时长（用于伸缩可行性）
   const f0s = units.map((u) => u.f0Median).filter((v) => v > 0);
   if (!f0s.length) return { octaveShift: 0, coverage: 0, freshFill: 0, reuse: 0 };
@@ -517,7 +517,7 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
 export function planUnits(targets, units, opts = {}) {
   const maxShift = opts.maxShiftSemitones ?? 9;
   // 唱歌时一个音节本来就要拖长（长音可达 2 拍），合成器上限是 12。
-  const sMin = opts.stretchMin ?? 0.3, sMax = opts.stretchMax ?? 12;
+  const sMin = opts.stretchMin ?? 0.3, sMax = opts.stretchMax ?? 4;
   // 每个位置保留多少个候选供渲染时重试。太少会让去重后列表变空、
   // 迫使同一段源音频被反复复用（实测 keep=5 时 112 个位置只用到 71 个不同片段）。
   const keep = opts.keep ?? 128;
@@ -776,4 +776,5 @@ export function replaceVocal(cfg) {
     },
   };
 }
+
 
