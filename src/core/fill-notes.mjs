@@ -1,4 +1,4 @@
-﻿// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
+// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
 // 与 replace-vocal.mjs 的区别：这里不假设旋律模板、不估计速度，音符位置直接来自原曲人声，
 // 所以节奏天然与原曲一致。
 //
@@ -49,10 +49,19 @@ export function trimUnit(unit, maxDurSec, sampleRate) {
   const vals = [];
   if (f0Frames && voicedMask) for (let i = 0; i < frames; i += 1) if (voicedMask[i] === 1 && f0Frames[i] > 0) vals.push(f0Frames[i]);
   vals.sort((a, b) => a - b);
+  // 硬切会在切点造成波形突跳——实测成品里出现过差分比 12.34（判据线 3）的咔哒。
+  // 两端各加一个很短的淡入淡出（约 5ms），把突跳抹平而不影响可听的音节主体。
+  const body = Float32Array.from(unit.samples.subarray(cut, cut + maxLen));
+  const fade = Math.max(1, Math.min(Math.round(0.005 * sampleRate), Math.floor(body.length / 4)));
+  for (let i = 0; i < fade; i += 1) {
+    const w = i / fade;
+    body[i] *= w;
+    body[body.length - 1 - i] *= w;
+  }
   return {
     ...unit,
-    samples: unit.samples.slice(cut, cut + maxLen),
-    analysisSamples: unit.analysisSamples ? unit.analysisSamples.slice(cut, cut + maxLen) : unit.samples.slice(cut, cut + maxLen),
+    samples: body,
+    analysisSamples: body,
     f0Frames, voicedMask,
     transientMask: unit.transientMask ? unit.transientMask.slice(startFrame, startFrame + frames) : unit.transientMask,
     startSample: unit.startSample + cut,
