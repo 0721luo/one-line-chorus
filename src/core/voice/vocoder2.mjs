@@ -24,6 +24,21 @@ const BASE_SR = 22050;
 let FRAME = FRAME0;
 let HOP = HOP0;
 
+// 分析网格是**固定**的：analyze.mjs 的 framesOf 无论采样率多少都用 1024 点窗、256 点帧移，
+// 所以 voicedMask / f0Frames / transientMask 的第 j 帧对应样本 [j*256, j*256+1024)，中心在 j*256+512。
+// 合成网格（FRAME/HOP）现在会随采样率缩放，两者**不再相等**，索引必须换算。
+// 不换算的后果：44.1k 下合成帧移是 512，而掩码/基频是按 256 排的，
+// 等于只读了前半段的基频，而且位置整体错开一半——同一类"两端单位不一致"的坑。
+const ANALYSIS_FRAME = 1024;
+const ANALYSIS_HOP = 256;
+
+/** 把"源样本中心位置"换算成分析数组的下标。 */
+function analysisIndex(centerSample, len) {
+  if (!len) return 0;
+  const j = Math.round((centerSample - ANALYSIS_FRAME / 2) / ANALYSIS_HOP);
+  return Math.max(0, Math.min(len - 1, j));
+}
+
 function setFrameForRate(sampleRate) {
   const scale = sampleRate / BASE_SR;
   // 取 2 的幂，FFT 才高效；下限 512、上限 4096 防止极端采样率
@@ -375,9 +390,14 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   // 掩码在音高滑音、能量凹陷处会误判为清音，把本该是谐波的能量渲染成包络整形的宽带噪声。
   const nSrc = Math.floor(x.length / HOP);
   const f0Guess = new Float32Array(nSrc);
-  for (let i = 0; i < nSrc; i += 1) {
-    const f = f0Frames && f0Frames[i] >= 70 && f0Frames[i] <= 1200 ? f0Frames[i] : 0;
-    f0Guess[i] = f;
+  {
+    const nf = f0Frames ? f0Frames.length : 0;
+    for (let i = 0; i < nSrc; i += 1) {
+      // 合成帧 i 的中心在 i*HOP + HOP/2；换算到**分析**网格再读 f0。
+      const j = analysisIndex(i * HOP + HOP / 2, nf);
+      const fv = nf ? f0Frames[j] : 0;
+      f0Guess[i] = fv >= 70 && fv <= 1200 ? fv : 0;
+    }
   }
   {
     // 逐帧 f0 若偏离单元中位超过三全音，几乎一定是倍频/次谐波误判（嘈杂素材上尤其常见）。
@@ -414,6 +434,8 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     // 早先少了这一项，实际读的是"再往后两帧"的 f0，与当前取谱窗错位约 23ms，
     // 谐波位置和包络就对不上。
     const si = Math.max(0, Math.min(Math.floor((srcCenter - FRAME / 2) / HOP), nSrc - 1));
+    // 掩码/瞬态数组在**分析网格**上（1024/256），不能用上面的合成帧索引 si，必须换算。
+    const siA = analysisIndex(srcCenter, mask ? mask.length : (transient ? transient.length : 0));
     const mag = frameMag(xa, srcStart);
     const srcF0 = f0Guess[si];
     // 倒谱阶数按**源基频**自适应（默认关闭，opts.adaptiveOrder=true 才启用）。
@@ -492,8 +514,8 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     let e = 0;
     for (let i = 0; i < FRAME; i += 1) { const v = xa[srcStart + i] || 0; e += v * v; }
     srcRms[t] = Math.sqrt(e / FRAME);
-    voicedW[t] = mask ? (mask[si] === 1 ? 1 : 0) : 1;
-    transW[t] = transient ? (transient[si] === 1 ? 1 : 0) : 0;
+    voicedW[t] = mask ? (mask[siA] === 1 ? 1 : 0) : 1;
+    transW[t] = transient ? (transient[siA] === 1 ? 1 : 0) : 0;
     periodic[t] = p;
     amps[t] = a;
     noiseOf[t] = noiseShape;
