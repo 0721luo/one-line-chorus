@@ -567,6 +567,11 @@ export function fillNotes(cfg) {
   // 保存出来的 -accomp.wav 就和分离得到的伴奏不是同一份了
   // （实测伴奏峰值被从 0.465 拉到 0.900，虽然自洽性检查仍然通过，但已经违约）。
   const limit = opts.peakLimit ?? 0.98;
+  // 伴奏自己就已经超过限幅上限时，成品峰值只能跟着伴奏走——因为伴奏一个样本都不能动。
+  // 这不是 bug，但必须写进报告，否则"峰值没压到 0.98"会被当成限幅失效。
+  // 实测第二首分离出的伴奏峰值 0.9939，人声怎么压都不可能让成品降到 0.98 以下。
+  const accompPeak = accompaniment.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const accompOverLimit = accompPeak > limit;
   // 逐样本平滑限幅，只降人声。**不能**用全曲单值增益：伴奏只要有一处接近满幅，
   // 那个单值就是 0，整首人声会被乘没（实测第二首伴奏峰值 0.9939，人声 5,272,244
   // 个样本全是 0，而成品报告仍写着 136/136 已填充）。
@@ -674,6 +679,9 @@ export function fillNotes(cfg) {
       contour,
       timbre: timbreStats,
       polishDelta,
+      peakLimit: limit,
+      accompanimentPeak: +accompPeak.toFixed(4),
+      accompanimentOverLimit: accompOverLimit,
       ltas: ltasStats,
       syllableLevels: levelStats,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,

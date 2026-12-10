@@ -200,6 +200,10 @@ console.log(`  复制音节 ${r.duplicatedSyllables}/${r.filled}（同一源音�
 console.log(`  变速：${r.stretch.inRange} 个在 0.8~1.2 内，${r.stretch.sustained} 个走延音（不变速），${r.stretch.overCompressed} 个压缩到 0.8 以下`);
 if (r.pitch) console.log(`  音高误差：中位 ${r.pitch.medianCents} 音分，最大 ${r.pitch.maxCents} 音分（${r.pitch.measured}/${r.filled} 可测）`);
 console.log(`\n[S5 合成] 伴奏逐样本差 ${r.accompanimentMaxSampleDiff.toExponential(2)}；峰值 ${r.peak}（人声安全增益 ${r.peakGain}）`);
+if (r.accompanimentOverLimit) {
+  console.log(`  注意：分离出的伴奏本身峰值 ${r.accompanimentPeak} 就超过了限幅上限 ${r.peakLimit}。`);
+  console.log('        伴奏一个样本都不能动，所以成品峰值只能跟着它——这不是限幅失效。');
+}
 
 fs.writeFileSync(path.join(OUT, `${tag}.wav`), encodeWav([res.mix], SR));
 fs.writeFileSync(path.join(OUT, `${tag}-vocal.wav`), encodeWav([res.vocalBus], SR));
