@@ -111,6 +111,69 @@ export function peakOf(x) {
 }
 
 /**
+ * 长时平均谱（LTAS）：整段信号在活跃帧上的平均功率谱，取对数。
+ * 这是判断"是不是同一个人"的标准做法——逐音节比较看的是单帧是否像，
+ * LTAS 看的是**整段的声音重心**（嗓音的长期谱倾斜、共振峰的整体位置），
+ * 两者互相独立：一个引擎可能逐帧都对，但整体偏亮/偏暗。
+ * @returns {Float64Array|null} 对数平均谱，长度 N/2+1；无活跃帧时返回 null
+ */
+export function longTermLogSpectrum(buf, sampleRate, N = 2048, opts = {}) {
+  if (!(buf instanceof Float32Array) || buf.length < N) return null;
+  const thresh = opts.thresh ?? 1e-4;
+  const hop = N >> 1;
+  const acc = new Float64Array(N / 2 + 1);
+  const re = new Float64Array(N), im = new Float64Array(N);
+  let frames = 0;
+  for (let off = 0; off + N <= buf.length; off += hop) {
+    let e = 0;
+    for (let i = 0; i < N; i += 1) e += buf[off + i] * buf[off + i];
+    if (Math.sqrt(e / N) < thresh) continue; // 跳过静音帧，否则 LTAS 被底噪主导
+    for (let i = 0; i < N; i += 1) { re[i] = buf[off + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1))); im[i] = 0; }
+    fft(re, im, false);
+    for (let k = 0; k <= N / 2; k += 1) acc[k] += re[k] * re[k] + im[k] * im[k];
+    frames += 1;
+  }
+  if (!frames) return null;
+  const out = new Float64Array(N / 2 + 1);
+  for (let k = 0; k <= N / 2; k += 1) out[k] = Math.log(acc[k] / frames + 1e-12);
+  return out;
+}
+
+/**
+ * 两段信号的 LTAS 距离：去均值后的对数谱 RMSE（dB），以及谱倾斜差。
+ * 增益不变（去均值），只看形状。
+ * @returns {{rmseDb:number, tiltDb:number, corr:number}|null}
+ */
+export function ltasDistance(a, b, sampleRate, N = 2048, opts = {}) {
+  const maxHz = opts.maxHz ?? 5000;
+  const ea = longTermLogSpectrum(a, sampleRate, N, opts);
+  const eb = longTermLogSpectrum(b, sampleRate, N, opts);
+  if (!ea || !eb) return null;
+  const kMax = Math.min(ea.length, eb.length, Math.max(2, Math.floor((maxHz * N) / sampleRate) + 1));
+  let ma = 0, mb = 0;
+  for (let k = 0; k < kMax; k += 1) { ma += ea[k]; mb += eb[k]; }
+  ma /= kMax; mb /= kMax;
+  let s = 0, sa = 0, sb = 0, cab = 0;
+  for (let k = 0; k < kMax; k += 1) {
+    const da = ea[k] - ma, db = eb[k] - mb;
+    s += (da - db) * (da - db);
+    sa += da * da; sb += db * db; cab += da * db;
+  }
+  // 谱倾斜：低频段与高频段的平均差之比（正值=比参考更亮）
+  const lowEnd = Math.max(1, Math.floor(kMax * 0.15)), highStart = Math.floor(kMax * 0.55);
+  let la = 0, lb = 0, ha = 0, hb = 0, nl = 0, nh = 0;
+  for (let k = 1; k < lowEnd; k += 1) { la += ea[k] - ma; lb += eb[k] - mb; nl += 1; }
+  for (let k = highStart; k < kMax; k += 1) { ha += ea[k] - ma; hb += eb[k] - mb; nh += 1; }
+  const tiltA = nl && nh ? (ha / nh) - (la / nl) : 0;
+  const tiltB = nl && nh ? (hb / nh) - (lb / nl) : 0;
+  return {
+    rmseDb: +(Math.sqrt(s / kMax) * 8.6858896).toFixed(2),
+    tiltDb: +((tiltB - tiltA) * 8.6858896).toFixed(2),
+    corr: +(sa > 0 && sb > 0 ? cab / Math.sqrt(sa * sb) : 0).toFixed(3),
+  };
+}
+
+/**
  * 谱包络的相关性（0~1）。和 formantDistance 互补：
  * 距离对绝对电平差敏感，相关系数忽略整体平移，只看包络形状。
  */

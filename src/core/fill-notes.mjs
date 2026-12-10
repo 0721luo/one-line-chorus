@@ -11,7 +11,7 @@
 import { safeVocalGain, maxSafeGain } from './voice/levels.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
-import { formantDistance } from './formant.mjs';
+import { formantDistance, ltasDistance } from './formant.mjs';
 import { collectSyllables, planUnits, chooseVocalOctave } from './replace-vocal.mjs';
 
 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -630,6 +630,28 @@ export function fillNotes(cfg) {
   })();
 
   errs.sort((a, b) => a - b);
+
+  // 整体音色：成品人声总线 vs **输入人声池** 的长时平均谱（LTAS）。
+  // 逐音节的 `timbre` 看的是"每一刀切得像不像"，这一项看的是"整段听起来还是不是那个人"——
+  // 两者互相独立：可以逐帧都对但整体偏亮/偏暗。用输入池（各音源最多取 20 秒拼接）当参考，
+  // 因为成品本来就是把几个音源的声音混着用的。
+  const ltasStats = (() => {
+    try {
+      const perSourceSec = 20;
+      const pool = [];
+      for (const s of sources) {
+        if (!s.samples || !s.samples.length) continue;
+        const take = Math.min(s.samples.length, Math.round(perSourceSec * sampleRate));
+        // 从中间截，避开开头静音
+        const from = Math.max(0, Math.floor((s.samples.length - take) / 2));
+        for (let i = 0; i < take; i += 1) pool.push(s.samples[from + i]);
+      }
+      if (!pool.length) return null;
+      const pooled = Float32Array.from(pool);
+      // 与成品同长度上界无关，LTAS 只看谱形；这里用 5kHz 以内，和 formantDistance 口径一致
+      return ltasDistance(pooled, vocal, sampleRate);
+    } catch { return null; }
+  })();
   // 复制音节统计：按**源音频区间**算——同一段源音频被多个位置复用（候选不够时的取舍）。
   // 注意不能用"起点"单独作键：1 字跨度与 2 字跨度起点相同但不是同一段音频。
   // 必须在报告里标出来，否则"音高误差很小"会被误读成"每个音节各自变调"而不是"同一段波形反复变调"。
@@ -651,6 +673,7 @@ export function fillNotes(cfg) {
       contour,
       timbre: timbreStats,
       polishDelta,
+      ltas: ltasStats,
       syllableLevels: levelStats,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,
