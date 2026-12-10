@@ -156,33 +156,47 @@ function planTimeline(x, runs, length, sampleRate, allowCopy) {
     // 兜底：整段均匀伸缩（等价于 v3 行为），保证任何输入都有可用输出。
     return { segs: [{ copied: false, srcStart: 0, srcEnd: N, outStart: 0, outEnd: length }], copied: false, stretch: length / N };
   }
-  // 浊音段按统一伸缩分配长度，最后一段吸收取整误差，保证总长精确等于 length。
+  // 浊音段按统一伸缩分配长度。
+  //
+  // 两个坑都踩过：
+  //  1) "前几段各自四舍五入、最后一段吃掉全部误差"——前面向上取整累积后，
+  //     最后一段会拿到**负**长度，出现 outStart > outEnd 的倒序区间；
+  //  2) "先各自取整、再把差额全加到最长那段"——误差集中到一个段上，
+  //     实测 196 个等长段里首段变成 196 个样本、其余各 100 个，局部时间轴被拉长一倍。
+  // 现在用**累计边界取整**：每段长度 = round(累计理想边界) − 已分配，
+  // 误差天然摊平到各段（每段与理想值最多差 1 个样本），总和自然等于 round(voicedOut)。
   const voicedSegs = segs.filter((g) => !g.copied);
-  // 浊音段按统一伸缩分配长度，再整体调整到正好等于 voicedOut。
-  // 早先的写法是"前几段各自四舍五入、最后一段吃掉全部误差"：
-  // 前面几段一旦向上取整累积，最后一段就会拿到**负**长度，
-  // 于是出现 outStart > outEnd 的倒序区间（实测 outStart=14128、outEnd=14127）。
-  // 现在先给每段一个 ≥1 的整数长度，再从最长的那段身上加减，保证每段都为正且总和精确。
-  const raw = voicedSegs.map((g) => Math.max(1, Math.round((g.srcEnd - g.srcStart) * stretch)));
   const nSegs = Math.max(1, voicedSegs.length);
   const targetOut = Math.max(nSegs, Math.round(voicedOut));
+  const idealTotal = voicedSegs.reduce((s, g) => s + (g.srcEnd - g.srcStart), 0) * stretch;
+  const scale = idealTotal > 0 ? targetOut / idealTotal : 1; // 保证总和精确等于 targetOut
+  const raw = new Array(voicedSegs.length).fill(1);
+  {
+    let accIdeal = 0, accAssigned = 0;
+    for (let i = 0; i < voicedSegs.length; i += 1) {
+      accIdeal += (voicedSegs[i].srcEnd - voicedSegs[i].srcStart) * stretch * scale;
+      const boundary = Math.round(accIdeal);
+      const len = Math.max(1, boundary - accAssigned);
+      raw[i] = len;
+      accAssigned += len;
+    }
+  }
+  // 兜底：段数太多、每段至少 1 个样本时总和可能超过 targetOut；这种情况把超出的部分
+  // 从最长的段上扣回去（此时已经没有"每段更接近理想值"可言了）。
   let sum = raw.reduce((a, b) => a + b, 0);
-  // 逐次把差额加到最长的那段 / 从最长且仍 >1 的那段扣掉
-  const pickMax = () => {
-    let best = 0;
-    for (let i = 1; i < raw.length; i += 1) if (raw[i] > raw[best]) best = i;
-    return best;
-  };
-  const pickMinAbove1 = () => {
-    let best = -1;
-    for (let i = 0; i < raw.length; i += 1) if (raw[i] > 1 && (best < 0 || raw[i] > raw[best])) best = i;
-    return best;
-  };
-  let guard = 0;
-  while (sum !== targetOut && guard < 100000) {
-    if (sum < targetOut) { raw[pickMax()] += 1; sum += 1; }
-    else { const i = pickMinAbove1(); if (i < 0) break; raw[i] -= 1; sum -= 1; }
-    guard += 1;
+  if (sum !== targetOut) {
+    let guard = 0;
+    while (sum > targetOut && guard < raw.length * 4) {
+      let best = -1;
+      for (let i = 0; i < raw.length; i += 1) if (raw[i] > 1 && (best < 0 || raw[i] > raw[best])) best = i;
+      if (best < 0) break;
+      raw[best] -= 1; sum -= 1; guard += 1;
+    }
+    while (sum < targetOut && guard < raw.length * 4 + Math.abs(targetOut - sum)) {
+      let best = 0;
+      for (let i = 1; i < raw.length; i += 1) if (raw[i] > raw[best]) best = i;
+      raw[best] += 1; sum += 1; guard += 1;
+    }
   }
   voicedSegs.forEach((g, i) => { g.outLen = raw[i]; });
   let out = 0;
