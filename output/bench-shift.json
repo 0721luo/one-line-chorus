@@ -1,7 +1,7 @@
 {
-  "src": "samples/tigers/voice-c.wav",
-  "baseF0": 142.42962646484375,
-  "segRms": 0.1107614498852557,
+  "src": "output/stems/BV1BUCwz8Ee6/vocal.wav",
+  "baseF0": 349.1075134277344,
+  "segRms": 0.045371548023551346,
   "identity": {
     "formantDist": 0,
     "envCorr": 1
@@ -10,102 +10,102 @@
     {
       "engine": "formantvoc",
       "ratio": "0.70",
-      "ms": 54,
-      "formantDist": 0.7077042217170814,
-      "shiftDelta": 0.6956433494665616,
-      "envCorr": 0.5097031690028708,
-      "cents": 19.687015057897085,
-      "rmsRatio": 0.8202197729374203
+      "ms": 71,
+      "formantDist": 0.6897710865719073,
+      "shiftDelta": 0.6232235492526625,
+      "envCorr": 0.9217105887207216,
+      "cents": 0.7324268106379551,
+      "rmsRatio": 0.8281762538752474
     },
     {
       "engine": "vocoder2",
       "ratio": "0.70",
-      "ms": 135,
-      "formantDist": 0.28248815217316475,
-      "shiftDelta": 0.08789126182782306,
-      "envCorr": 0.9766672671705452,
-      "cents": 0.25577181887408984,
-      "rmsRatio": 0.9975331307283374
+      "ms": 192,
+      "formantDist": 0.6127600790511598,
+      "shiftDelta": 0.33385615669920404,
+      "envCorr": 0.9722345841579361,
+      "cents": 0.3607943235413873,
+      "rmsRatio": 1.0024496007047257
     },
     {
       "engine": "formantvoc",
       "ratio": "1.00",
-      "ms": 37,
-      "formantDist": 0.09595715478983931,
-      "shiftDelta": 0,
-      "envCorr": 0.9967069092567384,
-      "cents": 0,
-      "rmsRatio": 0.9929280322633224
-    },
-    {
-      "engine": "vocoder2",
-      "ratio": "1.00",
-      "ms": 195,
-      "formantDist": 0.22673005028380466,
-      "shiftDelta": 0,
-      "envCorr": 0.9819560898903651,
-      "cents": 0.49124241731296614,
-      "rmsRatio": 0.9959874975528937
-    },
-    {
-      "engine": "formantvoc",
-      "ratio": "1.33",
-      "ms": 37,
-      "formantDist": 0.7710396099687804,
-      "shiftDelta": 0.7832290554974982,
-      "envCorr": 0.8309432948084334,
-      "cents": -8.104412131602759,
-      "rmsRatio": 0.9139586985176108
-    },
-    {
-      "engine": "vocoder2",
-      "ratio": "1.33",
-      "ms": 107,
-      "formantDist": 0.22151125684333492,
-      "shiftDelta": 0.06484140810292427,
-      "envCorr": 0.9820890012588446,
-      "cents": 1.4380646101434134,
-      "rmsRatio": 0.9983167704789481
-    },
-    {
-      "engine": "formantvoc",
-      "ratio": "1.50",
-      "ms": 42,
-      "formantDist": 0.7567085361986898,
-      "shiftDelta": 0.7837809573445269,
-      "envCorr": 0.8172558521145211,
-      "cents": -11.527217465165599,
-      "rmsRatio": 0.8933720508161166
-    },
-    {
-      "engine": "vocoder2",
-      "ratio": "1.50",
-      "ms": 112,
-      "formantDist": 0.24101942547169727,
-      "shiftDelta": 0.08137263707570991,
-      "envCorr": 0.9807564166363639,
-      "cents": 1.5253814501549112,
-      "rmsRatio": 1.000262597727415
-    },
-    {
-      "engine": "formantvoc",
-      "ratio": "2.00",
       "ms": 33,
-      "formantDist": 0.9709484321270155,
-      "shiftDelta": 0.9815488108982915,
-      "envCorr": 0.7490596540809299,
-      "cents": -11.736220633380876,
-      "rmsRatio": 0.8813080731202657
+      "formantDist": 0.12261673016314883,
+      "shiftDelta": 0,
+      "envCorr": 0.9988530627981365,
+      "cents": -0.0018160513660858127,
+      "rmsRatio": 0.9946848531822566
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "1.00",
+      "ms": 160,
+      "formantDist": 0.5347308906002605,
+      "shiftDelta": 0,
+      "envCorr": 0.9786047095688677,
+      "cents": 0.6981306024001921,
+      "rmsRatio": 1.002245798669846
+    },
+    {
+      "engine": "formantvoc",
+      "ratio": "1.33",
+      "ms": 27,
+      "formantDist": 0.8436829519014445,
+      "shiftDelta": 0.8042721791791362,
+      "envCorr": 0.7831379698607288,
+      "cents": 6.962850112318924,
+      "rmsRatio": 0.9159348059866147
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "1.33",
+      "ms": 163,
+      "formantDist": 0.5800170683289111,
+      "shiftDelta": 0.19893751585664998,
+      "envCorr": 0.9747466563405672,
+      "cents": 0.09544811373268029,
+      "rmsRatio": 1.0015390278703709
+    },
+    {
+      "engine": "formantvoc",
+      "ratio": "1.50",
+      "ms": 36,
+      "formantDist": 0.8212793312031377,
+      "shiftDelta": 0.770063958121715,
+      "envCorr": 0.6304210932023203,
+      "cents": 3.546088553163992,
+      "rmsRatio": 0.8991954918634629
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "1.50",
+      "ms": 225,
+      "formantDist": 0.664360467439219,
+      "shiftDelta": 0.2023930054434735,
+      "envCorr": 0.9702979018487455,
+      "cents": 0.8577199740413575,
+      "rmsRatio": 1.0005321368513098
+    },
+    {
+      "engine": "formantvoc",
+      "ratio": "2.00",
+      "ms": 27,
+      "formantDist": 1.0145369345150883,
+      "shiftDelta": 0.9989958419157231,
+      "envCorr": 0.533891885046428,
+      "cents": 15.021781175782639,
+      "rmsRatio": 0.9228963685395277
     },
     {
       "engine": "vocoder2",
       "ratio": "2.00",
-      "ms": 128,
-      "formantDist": 0.2596403313059324,
-      "shiftDelta": 0.11090112015520075,
-      "envCorr": 0.9786266087084089,
-      "cents": -1.1211629361789315,
-      "rmsRatio": 1.0010803531862038
+      "ms": 207,
+      "formantDist": 0.5724163126263841,
+      "shiftDelta": 0.2246470968100559,
+      "envCorr": 0.9725832088753478,
+      "cents": 0.6017647778430606,
+      "rmsRatio": 0.9989293258156964
     }
   ]
 }

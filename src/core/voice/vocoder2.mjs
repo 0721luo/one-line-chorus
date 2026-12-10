@@ -347,12 +347,19 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), nSrc - 1));
     const mag = frameMag(xa, srcStart);
     const srcF0 = f0Guess[si];
-    const env = envMethod === 'plain' ? cepstralEnvelope(mag, cepOrder)
+    // 倒谱阶数按**源基频**自适应：包络的分辨率上限受谐波间距约束，
+    // 阶数不能高到把单条谐波当成包络（GPT 审查给的经验界是 Q ≲ fs/(2·f0_src)，
+    // 这里留一点余量取 fs/(2.5·f0)）。低音的源因此能用到更细的包络，
+    // 高音的源则被自动限制在安全范围内。
+    const frameOrder = opts.adaptiveOrder === false
+      ? cepOrder
+      : Math.max(20, Math.min(64, Math.round(sampleRate / (2.5 * Math.max(80, srcF0)))));
+    const env = envMethod === 'plain' ? cepstralEnvelope(mag, frameOrder)
       : envMethod === 'harmonic' ? harmonicEnvelope(mag, srcF0)
         // max-lift 迭代次数必须保留 3：虽然包络距离在 1/2/3 次下完全一致，
         // 但降到 1 次会让 check-onset 的 Y3（元音段单字最大偏差 9.59dB > 6）失败——
         // 迭代次数影响的是瞬态/谐波细节，只看平滑包络是看不出来的。
-        : trueEnvelope(mag, cepOrder, opts.envIters ?? 3);
+        : trueEnvelope(mag, frameOrder, opts.envIters ?? 3);
     const a = new Float32Array(maxH + 1);
     let noiseShape = env, p = 1;
     if (aperiodic) {
