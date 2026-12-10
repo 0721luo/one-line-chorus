@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T19:03:53.594Z",
+  "generatedAt": "2026-12-10T19:20:40.948Z",
   "song": "samples/tigers/BV1BndAYHEjg-22k.wav",
   "voice": {
     "candidates": 1478,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.27921322311612,
           "separateStrength": 0.9034276058112537,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 12,
+          "prepMs": 10,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 268,
-          "scanMs": 46,
+          "scanMs": 41,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -45.361103777263175,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 10,
+          "prepMs": 9,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 75,
-          "scanMs": 16,
+          "scanMs": 17,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.198688605926087,
           "separateStrength": 1,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 11,
+          "prepMs": 12,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 288,
-          "scanMs": 49,
+          "scanMs": 50,
           "scanCached": true
         }
       },
@@ -69,7 +69,7 @@
           "alignedChars": 464,
           "spans": 800,
           "candidates": 279,
-          "scanMs": 43,
+          "scanMs": 44,
           "scanCached": true
         }
       },
@@ -80,13 +80,13 @@
           "denoiseNsrDb": -23.733889939037564,
           "separateStrength": 0.9982715987541811,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 10,
+          "prepMs": 13,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 276,
-          "scanMs": 44,
+          "scanMs": 42,
           "scanCached": true
         }
       },
@@ -97,13 +97,13 @@
           "denoiseNsrDb": -30.125157424096738,
           "separateStrength": 1,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 11,
+          "prepMs": 16,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 451,
           "spans": 800,
           "candidates": 292,
-          "scanMs": 53,
+          "scanMs": 52,
           "scanCached": true
         }
       }
@@ -112,13 +112,13 @@
       "denoiseNsrDb": -27.27921322311612,
       "separateStrength": 0.9034276058112537,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 12,
+      "prepMs": 10,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 268,
-      "scanMs": 46,
+      "scanMs": 41,
       "scanCached": true
     },
     "octaveFolded": 98,
@@ -2148,16 +2148,26 @@
   "charNotes": [],
   "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\song3-baseline.wav",
   "timings": {
-    "scanMs": 316,
-    "planMs": 78,
-    "renderMs": 26115,
-    "postMs": 2038
+    "scanMs": 318,
+    "planMs": 65,
+    "renderMs": 26950,
+    "postMs": 1977
   },
   "contour": {
     "pairs": 189,
     "distorted": 38,
     "octaveJumps": 38,
     "worstSemitones": 24
+  },
+  "timbre": {
+    "samples": 190,
+    "median": 0.471,
+    "p90": 1.243,
+    "worst": 2.029,
+    "medianSmallShift": 0.412,
+    "nSmall": 77,
+    "medianLargeShift": 0.523,
+    "nLarge": 113
   },
   "syllableLevels": {
     "targetRms": 0.12589,
@@ -2167,7 +2177,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 676,
-  "renderSynthMs": 17262,
+  "renderSynthMs": 17598,
   "notes": 190,
   "filled": 190,
   "skipped": 0,
@@ -2220,6 +2230,7 @@
       "errCents": -2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.299,
       "text": "去"
     },
     {
@@ -2239,6 +2250,7 @@
       "errCents": -7.3,
       "candidatesTried": 6,
       "coreRms": 0.12589,
+      "timbreDist": 0.699,
       "text": "够"
     },
     {
@@ -2258,6 +2270,7 @@
       "errCents": -6.9,
       "candidatesTried": 43,
       "coreRms": 0.12589,
+      "timbreDist": 0.268,
       "text": "能"
     },
     {
@@ -2277,6 +2290,7 @@
       "errCents": -1.6,
       "candidatesTried": 12,
       "coreRms": 0.12589,
+      "timbreDist": 1.265,
       "text": "厂"
     },
     {
@@ -2296,6 +2310,7 @@
       "errCents": 1.6,
       "candidatesTried": 5,
       "coreRms": 0.12589,
+      "timbreDist": 0.494,
       "text": "前"
     },
     {
@@ -2315,6 +2330,7 @@
       "errCents": 0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.882,
       "text": "技"
     },
     {
@@ -2334,6 +2350,7 @@
       "errCents": 1.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.417,
       "text": "很"
     },
     {
@@ -2353,6 +2370,7 @@
       "errCents": 4.2,
       "candidatesTried": 18,
       "coreRms": 0.12589,
+      "timbreDist": 1.319,
       "text": "东"
     },
     {
@@ -2372,6 +2390,7 @@
       "errCents": 0.5,
       "candidatesTried": 4,
       "coreRms": 0.11039,
+      "timbreDist": 0.125,
       "text": "企"
     },
     {
@@ -2391,6 +2410,7 @@
       "errCents": -9.9,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.295,
       "text": "暖"
     },
     {
@@ -2410,6 +2430,7 @@
       "errCents": 2.9,
       "candidatesTried": 13,
       "coreRms": 0.12589,
+      "timbreDist": 0.412,
       "text": "相"
     },
     {
@@ -2429,6 +2450,7 @@
       "errCents": 0.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.515,
       "text": "你"
     },
     {
@@ -2448,6 +2470,7 @@
       "errCents": 8.5,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.472,
       "text": "个"
     },
     {
@@ -2467,6 +2490,7 @@
       "errCents": -0.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.25,
       "text": "二"
     },
     {
@@ -2486,6 +2510,7 @@
       "errCents": 2.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.966,
       "text": "企"
     },
     {
@@ -2505,6 +2530,7 @@
       "errCents": 8.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.43,
       "text": "正"
     },
     {
@@ -2524,6 +2550,7 @@
       "errCents": 5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.226,
       "text": "赶"
     },
     {
@@ -2543,6 +2570,7 @@
       "errCents": 0,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.2,
       "text": "是"
     },
     {
@@ -2562,6 +2590,7 @@
       "errCents": 2.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.37,
       "text": "何"
     },
     {
@@ -2581,6 +2610,7 @@
       "errCents": -14.1,
       "candidatesTried": 14,
       "coreRms": 0.12589,
+      "timbreDist": 0.338,
       "text": "为"
     },
     {
@@ -2600,6 +2630,7 @@
       "errCents": 4.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.307,
       "text": "裤"
     },
     {
@@ -2619,6 +2650,7 @@
       "errCents": 0.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.645,
       "text": "电"
     },
     {
@@ -2638,6 +2670,7 @@
       "errCents": -3.9,
       "candidatesTried": 38,
       "coreRms": 0.12589,
+      "timbreDist": 0.157,
       "text": "够"
     },
     {
@@ -2657,6 +2690,7 @@
       "errCents": 1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.523,
       "text": "寒"
     },
     {
@@ -2676,6 +2710,7 @@
       "errCents": 1.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.701,
       "text": "的"
     },
     {
@@ -2695,6 +2730,7 @@
       "errCents": 12,
       "candidatesTried": 8,
       "coreRms": 0.12589,
+      "timbreDist": 0.593,
       "text": "果"
     },
     {
@@ -2714,6 +2750,7 @@
       "errCents": -1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.524,
       "text": "业"
     },
     {
@@ -2733,6 +2770,7 @@
       "errCents": 0.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.386,
       "text": "让"
     },
     {
@@ -2752,6 +2790,7 @@
       "errCents": -19.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.537,
       "text": "么"
     },
     {
@@ -2771,6 +2810,7 @@
       "errCents": 12.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.634,
       "text": "用"
     },
     {
@@ -2790,6 +2830,7 @@
       "errCents": 4.3,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.632,
       "text": "肯"
     },
     {
@@ -2809,6 +2850,7 @@
       "errCents": 0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.378,
       "text": "提"
     },
     {
@@ -2828,6 +2870,7 @@
       "errCents": 0.4,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.401,
       "text": "二"
     },
     {
@@ -2847,6 +2890,7 @@
       "errCents": -0.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.378,
       "text": "一"
     },
     {
@@ -2866,6 +2910,7 @@
       "errCents": 4.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.284,
       "text": "高"
     },
     {
@@ -2885,6 +2930,7 @@
       "errCents": 9.9,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.527,
       "text": "个"
     },
     {
@@ -2904,6 +2950,7 @@
       "errCents": -0.2,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 1.436,
       "text": "一"
     },
     {
@@ -2923,6 +2970,7 @@
       "errCents": -0.4,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.535,
       "text": "热"
     },
     {
@@ -2942,6 +2990,7 @@
       "errCents": 6.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.478,
       "text": "三"
     },
     {
@@ -2961,6 +3010,7 @@
       "errCents": -2.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.931,
       "text": "更"
     },
     {
@@ -2980,6 +3030,7 @@
       "errCents": 8.5,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.458,
       "text": "和"
     },
     {
@@ -2999,6 +3050,7 @@
       "errCents": 2.3,
       "candidatesTried": 40,
       "coreRms": 0.12589,
+      "timbreDist": 1.333,
       "text": "一"
     },
     {
@@ -3018,6 +3070,7 @@
       "errCents": 16.8,
       "candidatesTried": 33,
       "coreRms": 0.12589,
+      "timbreDist": 0.216,
       "text": "们"
     },
     {
@@ -3037,6 +3090,7 @@
       "errCents": -2.1,
       "candidatesTried": 43,
       "coreRms": 0.12589,
+      "timbreDist": 0.439,
       "text": "一"
     },
     {
@@ -3056,6 +3110,7 @@
       "errCents": 2.3,
       "candidatesTried": 9,
       "coreRms": 0.12589,
+      "timbreDist": 0.407,
       "text": "术"
     },
     {
@@ -3075,6 +3130,7 @@
       "errCents": 1.5,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.204,
       "text": "多"
     },
     {
@@ -3094,6 +3150,7 @@
       "errCents": -2.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.232,
       "text": "今"
     },
     {
@@ -3113,6 +3170,7 @@
       "errCents": -23.8,
       "candidatesTried": 42,
       "coreRms": 0.12589,
+      "timbreDist": 1.369,
       "text": "个"
     },
     {
@@ -3132,6 +3190,7 @@
       "errCents": 0.6,
       "candidatesTried": 14,
       "coreRms": 0.12589,
+      "timbreDist": 0.592,
       "text": "过"
     },
     {
@@ -3151,6 +3210,7 @@
       "errCents": 1.8,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.655,
       "text": "平"
     },
     {
@@ -3170,6 +3230,7 @@
       "errCents": 18.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.304,
       "text": "门"
     },
     {
@@ -3189,6 +3250,7 @@
       "errCents": 0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.236,
       "text": "停"
     },
     {
@@ -3208,6 +3270,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.314,
       "text": "很"
     },
     {
@@ -3227,6 +3290,7 @@
       "errCents": 3.8,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.342,
       "text": "由"
     },
     {
@@ -3246,6 +3310,7 @@
       "errCents": 2.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.447,
       "text": "原"
     },
     {
@@ -3265,6 +3330,7 @@
       "errCents": 0.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.297,
       "text": "关"
     },
     {
@@ -3284,6 +3350,7 @@
       "errCents": 0.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.531,
       "text": "零"
     },
     {
@@ -3303,6 +3370,7 @@
       "errCents": 4.8,
       "candidatesTried": 37,
       "coreRms": 0.12589,
+      "timbreDist": 0.15,
       "text": "们"
     },
     {
@@ -3322,6 +3390,7 @@
       "errCents": 13.1,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.624,
       "text": "协"
     },
     {
@@ -3341,6 +3410,7 @@
       "errCents": 2.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.408,
       "text": "也"
     },
     {
@@ -3360,6 +3430,7 @@
       "errCents": 24.6,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.707,
       "text": "的"
     },
     {
@@ -3379,6 +3450,7 @@
       "errCents": -0.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.202,
       "text": "的"
     },
     {
@@ -3398,6 +3470,7 @@
       "errCents": 0,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.385,
       "text": "米"
     },
     {
@@ -3417,6 +3490,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.277,
       "text": "厂"
     },
     {
@@ -3436,6 +3510,7 @@
       "errCents": 4.2,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.483,
       "text": "防"
     },
     {
@@ -3455,6 +3530,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.464,
       "text": "全"
     },
     {
@@ -3474,6 +3550,7 @@
       "errCents": 1.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.479,
       "text": "因"
     },
     {
@@ -3493,6 +3570,7 @@
       "errCents": 1.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.157,
       "text": "的"
     },
     {
@@ -3512,6 +3590,7 @@
       "errCents": 13.5,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 1.243,
       "text": "人"
     },
     {
@@ -3531,6 +3610,7 @@
       "errCents": -0.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.713,
       "text": "不"
     },
     {
@@ -3550,6 +3630,7 @@
       "errCents": -5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.645,
       "text": "取"
     },
     {
@@ -3569,6 +3650,7 @@
       "errCents": -2.2,
       "candidatesTried": 42,
       "coreRms": 0.12589,
+      "timbreDist": 1.39,
       "text": "个"
     },
     {
@@ -3588,6 +3670,7 @@
       "errCents": 1.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.365,
       "text": "桂"
     },
     {
@@ -3607,6 +3690,7 @@
       "errCents": -3.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.433,
       "text": "改"
     },
     {
@@ -3626,6 +3710,7 @@
       "errCents": 4.5,
       "candidatesTried": 36,
       "coreRms": 0.12589,
+      "timbreDist": 0.752,
       "text": "够"
     },
     {
@@ -3645,6 +3730,7 @@
       "errCents": 10.9,
       "candidatesTried": 15,
       "coreRms": 0.12589,
+      "timbreDist": 0.3,
       "text": "六"
     },
     {
@@ -3664,6 +3750,7 @@
       "errCents": 6.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.404,
       "text": "供"
     },
     {
@@ -3683,6 +3770,7 @@
       "errCents": 0.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.61,
       "text": "底"
     },
     {
@@ -3702,6 +3790,7 @@
       "errCents": 10.9,
       "candidatesTried": 22,
       "coreRms": 0.12589,
+      "timbreDist": 0.3,
       "text": "六"
     },
     {
@@ -3721,6 +3810,7 @@
       "errCents": -7.5,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.412,
       "text": "是"
     },
     {
@@ -3740,6 +3830,7 @@
       "errCents": 5.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.71,
       "text": "业"
     },
     {
@@ -3759,6 +3850,7 @@
       "errCents": -14.6,
       "candidatesTried": 47,
       "coreRms": 0.12589,
+      "timbreDist": 0.227,
       "text": "能"
     },
     {
@@ -3778,6 +3870,7 @@
       "errCents": 3.5,
       "candidatesTried": 40,
       "coreRms": 0.12589,
+      "timbreDist": 1.336,
       "text": "一"
     },
     {
@@ -3797,6 +3890,7 @@
       "errCents": -11.4,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.287,
       "text": "六"
     },
     {
@@ -3816,6 +3910,7 @@
       "errCents": -1.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.244,
       "text": "当"
     },
     {
@@ -3835,6 +3930,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.222,
       "text": "了"
     },
     {
@@ -3854,6 +3950,7 @@
       "errCents": 2.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.532,
       "text": "家"
     },
     {
@@ -3873,6 +3970,7 @@
       "errCents": 9.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.484,
       "text": "一"
     },
     {
@@ -3892,6 +3990,7 @@
       "errCents": 5,
       "candidatesTried": 43,
       "coreRms": 0.12589,
+      "timbreDist": 0.444,
       "text": "一"
     },
     {
@@ -3911,6 +4010,7 @@
       "errCents": 2.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.402,
       "text": "这"
     },
     {
@@ -3930,6 +4030,7 @@
       "errCents": 0.5,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.446,
       "text": "这"
     },
     {
@@ -3949,6 +4050,7 @@
       "errCents": 3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.595,
       "text": "话"
     },
     {
@@ -3968,6 +4070,7 @@
       "errCents": 0.8,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.56,
       "text": "以"
     },
     {
@@ -3987,6 +4090,7 @@
       "errCents": 0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.516,
       "text": "尽"
     },
     {
@@ -4006,6 +4110,7 @@
       "errCents": 1.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.635,
       "text": "满"
     },
     {
@@ -4025,6 +4130,7 @@
       "errCents": -4.4,
       "candidatesTried": 38,
       "coreRms": 0.12589,
+      "timbreDist": 0.135,
       "text": "够"
     },
     {
@@ -4044,6 +4150,7 @@
       "errCents": 3.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.736,
       "text": "为"
     },
     {
@@ -4063,6 +4170,7 @@
       "errCents": 4.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.603,
       "text": "不"
     },
     {
@@ -4082,6 +4190,7 @@
       "errCents": 13.1,
       "candidatesTried": 8,
       "coreRms": 0.12589,
+      "timbreDist": 0.4,
       "text": "定"
     },
     {
@@ -4101,6 +4210,7 @@
       "errCents": -20.7,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.523,
       "text": "气"
     },
     {
@@ -4120,6 +4230,7 @@
       "errCents": 0.1,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.346,
       "text": "十"
     },
     {
@@ -4139,6 +4250,7 @@
       "errCents": -6.1,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.385,
       "text": "这"
     },
     {
@@ -4158,6 +4270,7 @@
       "errCents": 1.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.699,
       "text": "进"
     },
     {
@@ -4177,6 +4290,7 @@
       "errCents": 18.8,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.625,
       "text": "今"
     },
     {
@@ -4196,6 +4310,7 @@
       "errCents": -9.6,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.471,
       "text": "非"
     },
     {
@@ -4215,6 +4330,7 @@
       "errCents": -3.7,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.85,
       "text": "展"
     },
     {
@@ -4234,6 +4350,7 @@
       "errCents": -10.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.615,
       "text": "的"
     },
     {
@@ -4253,6 +4370,7 @@
       "errCents": 21.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.329,
       "text": "们"
     },
     {
@@ -4272,6 +4390,7 @@
       "errCents": -4.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.324,
       "text": "年"
     },
     {
@@ -4291,6 +4410,7 @@
       "errCents": 13.4,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.788,
       "text": "革"
     },
     {
@@ -4310,6 +4430,7 @@
       "errCents": 3.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.745,
       "text": "月"
     },
     {
@@ -4329,6 +4450,7 @@
       "errCents": 0.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.307,
       "text": "公"
     },
     {
@@ -4348,6 +4470,7 @@
       "errCents": 3.8,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.209,
       "text": "已"
     },
     {
@@ -4367,6 +4490,7 @@
       "errCents": -2.7,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 1.667,
       "text": "强"
     },
     {
@@ -4386,6 +4510,7 @@
       "errCents": 0.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.77,
       "text": "腹"
     },
     {
@@ -4405,6 +4530,7 @@
       "errCents": 0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.16,
       "text": "设"
     },
     {
@@ -4424,6 +4550,7 @@
       "errCents": 1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.326,
       "text": "当"
     },
     {
@@ -4443,6 +4570,7 @@
       "errCents": -1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.537,
       "text": "今"
     },
     {
@@ -4462,6 +4590,7 @@
       "errCents": 2.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.845,
       "text": "们"
     },
     {
@@ -4481,6 +4610,7 @@
       "errCents": 0.6,
       "candidatesTried": 6,
       "coreRms": 0.12589,
+      "timbreDist": 0.696,
       "text": "而"
     },
     {
@@ -4500,6 +4630,7 @@
       "errCents": 1.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.427,
       "text": "六"
     },
     {
@@ -4519,6 +4650,7 @@
       "errCents": 2.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.521,
       "text": "底"
     },
     {
@@ -4538,6 +4670,7 @@
       "errCents": 9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.526,
       "text": "次"
     },
     {
@@ -4557,6 +4690,7 @@
       "errCents": 0.3,
       "candidatesTried": 5,
       "coreRms": 0.12589,
+      "timbreDist": 1.356,
       "text": "千"
     },
     {
@@ -4576,6 +4710,7 @@
       "errCents": -19.4,
       "candidatesTried": 42,
       "coreRms": 0.12589,
+      "timbreDist": 1.331,
       "text": "个"
     },
     {
@@ -4595,6 +4730,7 @@
       "errCents": 0.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.691,
       "text": "方"
     },
     {
@@ -4614,6 +4750,7 @@
       "errCents": 1.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.362,
       "text": "和"
     },
     {
@@ -4633,6 +4770,7 @@
       "errCents": 0.4,
       "candidatesTried": 40,
       "coreRms": 0.12589,
+      "timbreDist": 0.322,
       "text": "能"
     },
     {
@@ -4652,6 +4790,7 @@
       "errCents": -0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.389,
       "text": "不"
     },
     {
@@ -4671,6 +4810,7 @@
       "errCents": 2.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.556,
       "text": "源"
     },
     {
@@ -4690,6 +4830,7 @@
       "errCents": 2.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.664,
       "text": "调"
     },
     {
@@ -4709,6 +4850,7 @@
       "errCents": -5.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.414,
       "text": "原"
     },
     {
@@ -4728,6 +4870,7 @@
       "errCents": -0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.571,
       "text": "终"
     },
     {
@@ -4747,6 +4890,7 @@
       "errCents": -13,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.338,
       "text": "月"
     },
     {
@@ -4766,6 +4910,7 @@
       "errCents": 3.8,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.373,
       "text": "供"
     },
     {
@@ -4785,6 +4930,7 @@
       "errCents": 20,
       "candidatesTried": 6,
       "coreRms": 0.12589,
+      "timbreDist": 0.379,
       "text": "现"
     },
     {
@@ -4804,6 +4950,7 @@
       "errCents": 4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.349,
       "text": "个"
     },
     {
@@ -4823,6 +4970,7 @@
       "errCents": -3.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.588,
       "text": "李"
     },
     {
@@ -4842,6 +4990,7 @@
       "errCents": 1.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.288,
       "text": "时"
     },
     {
@@ -4861,6 +5010,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.363,
       "text": "两"
     },
     {
@@ -4880,6 +5030,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.199,
       "text": "完"
     },
     {
@@ -4899,6 +5050,7 @@
       "errCents": 7.9,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.547,
       "text": "不"
     },
     {
@@ -4918,6 +5070,7 @@
       "errCents": 8.8,
       "candidatesTried": 40,
       "coreRms": 0.12589,
+      "timbreDist": 1.287,
       "text": "一"
     },
     {
@@ -4937,6 +5090,7 @@
       "errCents": -7.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.947,
       "text": "量"
     },
     {
@@ -4956,6 +5110,7 @@
       "errCents": 0.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.385,
       "text": "些"
     },
     {
@@ -4975,6 +5130,7 @@
       "errCents": -6.2,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.695,
       "text": "前"
     },
     {
@@ -4994,6 +5150,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.131,
       "text": "时"
     },
     {
@@ -5013,6 +5170,7 @@
       "errCents": 9.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.544,
       "text": "时"
     },
     {
@@ -5032,6 +5190,7 @@
       "errCents": 0.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.117,
       "text": "大"
     },
     {
@@ -5051,6 +5210,7 @@
       "errCents": 10.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.347,
       "text": "呃"
     },
     {
@@ -5070,6 +5230,7 @@
       "errCents": 6.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.308,
       "text": "力"
     },
     {
@@ -5089,6 +5250,7 @@
       "errCents": 0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.525,
       "text": "却"
     },
     {
@@ -5108,6 +5270,7 @@
       "errCents": 0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.459,
       "text": "一"
     },
     {
@@ -5127,6 +5290,7 @@
       "errCents": 13.9,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.417,
       "text": "关"
     },
     {
@@ -5146,6 +5310,7 @@
       "errCents": 20.3,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.507,
       "text": "什"
     },
     {
@@ -5165,6 +5330,7 @@
       "errCents": 1.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.824,
       "text": "供"
     },
     {
@@ -5184,6 +5350,7 @@
       "errCents": -3.7,
       "candidatesTried": 38,
       "coreRms": 0.12589,
+      "timbreDist": 0.154,
       "text": "够"
     },
     {
@@ -5203,6 +5370,7 @@
       "errCents": -2.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.499,
       "text": "电"
     },
     {
@@ -5222,6 +5390,7 @@
       "errCents": 1.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.422,
       "text": "也"
     },
     {
@@ -5241,6 +5410,7 @@
       "errCents": -22.6,
       "candidatesTried": 27,
       "coreRms": 0.12589,
+      "timbreDist": 0.215,
       "text": "们"
     },
     {
@@ -5260,6 +5430,7 @@
       "errCents": 3.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.308,
       "text": "十"
     },
     {
@@ -5279,6 +5450,7 @@
       "errCents": 16.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.172,
       "text": "着"
     },
     {
@@ -5298,6 +5470,7 @@
       "errCents": 0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.226,
       "text": "老"
     },
     {
@@ -5317,6 +5490,7 @@
       "errCents": 10.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.279,
       "text": "家"
     },
     {
@@ -5336,6 +5510,7 @@
       "errCents": -4.2,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.514,
       "text": "务"
     },
     {
@@ -5355,6 +5530,7 @@
       "errCents": 14.9,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.585,
       "text": "调"
     },
     {
@@ -5374,6 +5550,7 @@
       "errCents": -4.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.29,
       "text": "二"
     },
     {
@@ -5393,6 +5570,7 @@
       "errCents": -12.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.541,
       "text": "他"
     },
     {
@@ -5412,6 +5590,7 @@
       "errCents": 3.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.445,
       "text": "诿"
     },
     {
@@ -5431,6 +5610,7 @@
       "errCents": -0.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.104,
       "text": "五"
     },
     {
@@ -5450,6 +5630,7 @@
       "errCents": -1.8,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 1.165,
       "text": "发"
     },
     {
@@ -5469,6 +5650,7 @@
       "errCents": 1.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.388,
       "text": "的"
     },
     {
@@ -5488,6 +5670,7 @@
       "errCents": 17.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.337,
       "text": "这"
     },
     {
@@ -5507,6 +5690,7 @@
       "errCents": 2.4,
       "candidatesTried": 1,
       "coreRms": 0.1075,
+      "timbreDist": 0.342,
       "text": "变"
     },
     {
@@ -5526,6 +5710,7 @@
       "errCents": 2.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.832,
       "text": "月"
     },
     {
@@ -5545,6 +5730,7 @@
       "errCents": 0.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.122,
       "text": "森"
     },
     {
@@ -5564,6 +5750,7 @@
       "errCents": -0.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.295,
       "text": "归"
     },
     {
@@ -5583,6 +5770,7 @@
       "errCents": -4.7,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.512,
       "text": "供"
     },
     {
@@ -5602,6 +5790,7 @@
       "errCents": 3.8,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.326,
       "text": "二"
     },
     {
@@ -5621,6 +5810,7 @@
       "errCents": 21.4,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 0.575,
       "text": "关"
     },
     {
@@ -5640,6 +5830,7 @@
       "errCents": 24.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.658,
       "text": "能"
     },
     {
@@ -5659,6 +5850,7 @@
       "errCents": 3.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.602,
       "text": "边"
     },
     {
@@ -5678,6 +5870,7 @@
       "errCents": 4.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.335,
       "text": "祥"
     },
     {
@@ -5697,6 +5890,7 @@
       "errCents": 2.5,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 1.517,
       "text": "责"
     },
     {
@@ -5716,6 +5910,7 @@
       "errCents": 2,
       "candidatesTried": 2,
       "coreRms": 0.12589,
+      "timbreDist": 0.88,
       "text": "二"
     },
     {
@@ -5735,6 +5930,7 @@
       "errCents": 6.6,
       "candidatesTried": 4,
       "coreRms": 0.12589,
+      "timbreDist": 0.198,
       "text": "月"
     },
     {
@@ -5754,6 +5950,7 @@
       "errCents": -16.3,
       "candidatesTried": 27,
       "coreRms": 0.12589,
+      "timbreDist": 0.23,
       "text": "们"
     },
     {
@@ -5773,6 +5970,7 @@
       "errCents": 0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.463,
       "text": "个"
     },
     {
@@ -5792,6 +5990,7 @@
       "errCents": 0.5,
       "candidatesTried": 3,
       "coreRms": 0.12589,
+      "timbreDist": 2.029,
       "text": "取"
     },
     {
@@ -5811,6 +6010,7 @@
       "errCents": 4.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
+      "timbreDist": 0.317,
       "text": "布"
     }
   ]

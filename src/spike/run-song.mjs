@@ -132,6 +132,26 @@ if (!charNotes.length) {
 }
 console.log(`\n  填入时间线：${timelineKind}，${timeline.length} 个位置`);
 
+// 近乎纯伴奏的原曲：人声干声几乎没能量，转录只能找到零星几个音。
+// 这种情况流水线仍然会跑完（音符合法），但成品实际上等于"没换人声"，
+// 必须明确告警，否则用户会以为自己的音源没生效。实测第四首人声干声 50ms 窗 RMS 恒为 0.0018、
+// 浊音帧只占 4%，全曲只转出 6 个音符。
+const instrumentalWarning = (() => {
+  const songSec = tr.stats?.frames ? tr.stats.frames * (tr.stats.hopSec ?? 0.01) : 0;
+  const sungSec = timeline.reduce((s, n) => s + n.durSec, 0);
+  const ratio = songSec > 0 ? sungSec / songSec : 0;
+  if (!(ratio < 0.05) || !songSec) return null;
+  return {
+    sungRatio: +ratio.toFixed(3),
+    notes: timeline.length,
+    message: `原曲几乎没有人声（可唱部分只占 ${(ratio * 100).toFixed(1)}%，全曲 ${songSec.toFixed(0)} 秒里只有 ${timeline.length} 个音），成品会几乎只有伴奏。`,
+  };
+})();
+if (instrumentalWarning) {
+  console.log(`\n[警告] ${instrumentalWarning.message}`);
+  console.log('       如果你的原曲确实有演唱，请检查分离步骤是否把人声切掉了。');
+}
+
 // ---- S4 + S5 填入与合成 ----
 const s4 = Date.now();
 const res = fillNotes({
