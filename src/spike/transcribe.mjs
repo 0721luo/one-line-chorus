@@ -1,0 +1,181 @@
+// 职责：从人声干声里"扒谱"——得到音符序列（音高 + 起止时间）。
+// 做法：逐帧 f0（YIN + 八度消歧）→ 按音高跳变与能量谷切分 → 每个音符取中位 f0 并量化到半音。
+// 用法：node src/spike/transcribe.mjs <人声.wav> [输出.json]
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { decodeWav, stft } from '../core/voice/dsp.js';
+import { pitchTrack, medianFilter } from '../core/voice/pitch.js';
+import { resolveOctaveTrack } from '../core/voice/octave.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+
+export const TRANSCRIBE_DEFAULTS = {
+  frame: 1024,
+  hop: 256,
+  f0Min: 70,
+  f0Max: 1200,
+  minNoteSec: 0.06,       // 短于 60ms 的不算音符
+  pitchStepSemitones: 1,  // 相邻帧音高差超过 1 半音视为换音
+  pitchStepHoldSec: 0.03, // 且持续 30ms 以上才切
+  energyValleyDb: 12,     // 能量谷比两侧低 12dB 也切
+  voicedMinRatio: 0.5,    // 音符内浊音帧占比低于 0.5 的丢弃
+};
+
+/**
+ * @param {Float32Array} x 人声干声（单声道）
+ * @param {number} sampleRate
+ * @param {object} opts
+ * @returns {{notes: object[], stats: object}}
+ */
+export function transcribe(x, sampleRate, opts = {}) {
+  const o = { ...TRANSCRIBE_DEFAULTS, ...opts };
+  const { frame, hop } = o;
+  const hopSec = hop / sampleRate;
+
+  const tr = pitchTrack(x, sampleRate, { frame, hop, band: [o.f0Min, o.f0Max] });
+  const f0 = Float32Array.from(medianFilter(tr.f0, 3));
+  // 八度消歧：YIN 在高次谐波强时会锁到 2×f0
+  resolveOctaveTrack(f0, x, sampleRate, { frame, hop });
+
+  // 逐帧能量（dB）
+  const energy = new Float32Array(f0.length);
+  for (let t = 0; t < f0.length; t += 1) {
+    const a = t * hop, b = Math.min(x.length, a + hop);
+    let e = 0;
+    for (let i = a; i < b; i += 1) e += x[i] * x[i];
+    energy[t] = 10 * Math.log10(e / Math.max(1, b - a) + 1e-20);
+  }
+
+  const voiced = (t) => f0[t] > 0;
+  const notes = [];
+  let start = -1;
+  const flush = (end) => {
+    if (start < 0 || end <= start) return;
+    const dur = (end - start) * hopSec;
+    if (dur < o.minNoteSec) return;
+    const vals = [];
+    let v = 0;
+    for (let t = start; t < end; t += 1) { if (voiced(t)) { v += 1; vals.push(f0[t]); } }
+    if (vals.length / (end - start) < o.voicedMinRatio || !vals.length) return;
+    vals.sort((a, b) => a - b);
+    const med = vals[vals.length >> 1];
+    const midi = 69 + 12 * Math.log2(med / 440);
+    // 置信度：音高稳定性（离散度越小越可信）
+    let dev = 0;
+    for (const val of vals) dev += Math.abs(12 * Math.log2(val / med));
+    notes.push({
+      startSec: +(start * hopSec).toFixed(3),
+      durSec: +dur.toFixed(3),
+      f0: +med.toFixed(2),
+      midi: +midi.toFixed(2),
+      midiRounded: Math.round(midi),
+      cents: +((midi - Math.round(midi)) * 100).toFixed(0),
+      voicedRatio: +(vals.length / (end - start)).toFixed(2),
+      stabilityCents: +(dev / vals.length).toFixed(1),
+    });
+  };
+
+  for (let t = 1; t < f0.length; t += 1) {
+    if (start < 0) { if (voiced(t)) start = t; continue; }
+    let cut = false;
+    // 1) 清音 → 音符结束
+    if (!voiced(t)) cut = true;
+    // 2) 音高跳变且持续
+    else {
+      const step = Math.abs(12 * Math.log2(f0[t] / f0[t - 1]));
+      if (step >= o.pitchStepSemitones) {
+        const hold = Math.max(1, Math.round(o.pitchStepHoldSec / hopSec));
+        let stable = true;
+        for (let k = 1; k <= hold && t + k < f0.length; k += 1) {
+          if (!voiced(t + k) || Math.abs(12 * Math.log2(f0[t + k] / f0[t])) >= o.pitchStepSemitones) { stable = false; break; }
+        }
+        if (stable) cut = true;
+      }
+    }
+    // 3) 能量谷
+    if (!cut && t > start + 2) {
+      const prev = energy[t - 1], cur = energy[t];
+      if (prev - cur >= o.energyValleyDb && energy[t - 2] - cur >= o.energyValleyDb) cut = true;
+    }
+    if (cut) { flush(t); start = voiced(t) ? t : -1; }
+  }
+  flush(f0.length);
+
+  const merged = postProcess(notes, o);
+  return {
+    notes: merged,
+    stats: {
+      frames: f0.length, hopSec: +hopSec.toFixed(5),
+      voicedFrames: f0.reduce((s, v) => s + (v > 0 ? 1 : 0), 0),
+      rawNotes: notes.length,
+      notes: merged.length,
+      avgNoteSec: merged.length ? +(merged.reduce((s, n) => s + n.durSec, 0) / merged.length).toFixed(3) : 0,
+    },
+  };
+}
+
+/**
+ * 后处理：量化 → 八度离群修复 → 同音高合并 → 丢弃短音。
+ * 原始切分会把一个长音切成好几段（能量谷、音高抖动），也会留下孤立的八度误判。
+ */
+export function postProcess(notes, o = {}) {
+  const minNoteSec = o.minNoteSec ?? 0.06;
+  const mergeGapSec = o.mergeGapSec ?? 0.08;
+  if (!notes.length) return [];
+
+  // 1) 八度离群修复：与前后邻居相差约 12/24 半音的短音，吸附到邻居的八度
+  const fixed = notes.map((n) => ({ ...n }));
+  for (let i = 1; i + 1 < fixed.length; i += 1) {
+    const prev = fixed[i - 1].midi, next = fixed[i + 1].midi, cur = fixed[i].midi;
+    if (fixed[i].durSec > 0.25) continue;
+    const neigh = (prev + next) / 2;
+    const d = cur - neigh;
+    if (Math.abs(Math.abs(d) - 12) < 1.5 || Math.abs(Math.abs(d) - 24) < 1.5) {
+      const shift = d > 0 ? -12 * Math.round(d / 12) : -12 * Math.round(d / 12);
+      fixed[i].midi = cur + shift;
+      fixed[i].f0 = +(fixed[i].f0 * 2 ** (shift / 12)).toFixed(2);
+      fixed[i].octaveFixed = true;
+    }
+  }
+
+  // 2) 同音高（量化后）且间隔很小的相邻音符合并
+  const merged = [];
+  for (const n of fixed) {
+    const last = merged[merged.length - 1];
+    if (last && Math.round(last.midi) === Math.round(n.midi) && n.startSec - (last.startSec + last.durSec) <= mergeGapSec) {
+      const totalDur = n.startSec + n.durSec - last.startSec;
+      // 音高按时长加权
+      const w1 = last.durSec, w2 = n.durSec;
+      last.midi = (last.midi * w1 + n.midi * w2) / (w1 + w2);
+      last.f0 = +(last.f0 * w1 + n.f0 * w2) / (w1 + w2);
+      last.durSec = +totalDur.toFixed(3);
+      last.voicedRatio = +((last.voicedRatio * w1 + n.voicedRatio * w2) / (w1 + w2)).toFixed(2);
+      last.merged = (last.merged ?? 1) + 1;
+    } else {
+      merged.push({ ...n });
+    }
+  }
+
+  // 3) 丢弃过短的音符
+  return merged
+    .filter((n) => n.durSec >= minNoteSec)
+    .map((n) => ({ ...n, midi: +n.midi.toFixed(2), midiRounded: Math.round(n.midi), cents: +((n.midi - Math.round(n.midi)) * 100).toFixed(0) }));
+}
+
+// ---- CLI ----
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const src = process.argv[2];
+  const out = process.argv[3] ?? path.join(ROOT, 'output/transcribe.json');
+  if (!src) { console.error('用法: node src/spike/transcribe.mjs <人声.wav> [输出.json]'); process.exit(2); }
+  const w = decodeWav(new Uint8Array(fs.readFileSync(path.resolve(src))));
+  const r = transcribe(w.channels[0], w.sampleRate);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, JSON.stringify({ source: src, sampleRate: w.sampleRate, ...r }, null, 2), 'utf8');
+  console.log(`扒谱完成：${r.notes.length} 个音符，平均 ${r.stats.avgNoteSec}s`);
+  console.log('前 12 个音符：');
+  for (const n of r.notes.slice(0, 12)) console.log(`  ${n.startSec.toFixed(2)}s +${n.durSec.toFixed(2)}s  ${n.f0}Hz  MIDI ${n.midiRounded}（${n.cents} 音分）稳定度 ${n.stabilityCents}`);
+  console.log(`输出：${path.relative(ROOT, out)}`);
+}

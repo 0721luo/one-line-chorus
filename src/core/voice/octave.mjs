@@ -6,6 +6,8 @@
 
 // oddRatio 标定：真实人声（强偶次谐波）实测比值 ≥0.05 都能保持 0% 八度错率；
 // 200Hz 目标 + 弱 100/300Hz 干扰峰的反例比值为 0.064。取 0.08 兼顾两者。
+import { fft } from './dsp.js';
+
 const DEFAULT = { maxHz: 4200, floorRatio: 4, minF0: 60, maxF0: 1300, scoreRatio: 0.85, oddRatio: 0.08 };
 
 /** 局部噪声底：取 [k−W, k+W] 内、排除 ±G bin 后的中位幅度。 */
@@ -112,20 +114,19 @@ export function resolveOctaveTrack(f0Frames, x, sampleRate, opts = {}) {
   const binHz = sampleRate / frame;
   const maxBin = Math.min(frame / 2, Math.ceil((opts.maxHz ?? DEFAULT.maxHz) / binHz));
   const mag = new Float64Array(frame / 2 + 1);
+  const re = new Float64Array(frame), im = new Float64Array(frame);
   for (let t = 0; t < f0Frames.length; t += 1) {
     const f = f0Frames[t];
     if (!(f > 0)) continue;
     const off = t * hop;
     if (off + frame > x.length) break;
-    const re = new Float64Array(frame), im = new Float64Array(frame);
-    for (let i = 0; i < frame; i += 1) re[i] = x[off + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (frame - 1)));
-    // 只算到 maxBin 的直接 DFT（frame=1024、maxBin≈195，代价可接受）
-    for (let k = 0; k <= maxBin; k += 1) {
-      let r = 0, m = 0;
-      const w = (2 * Math.PI * k) / frame;
-      for (let i = 0; i < frame; i += 1) { const s = re[i]; r += s * Math.cos(w * i); m -= s * Math.sin(w * i); }
-      mag[k] = Math.hypot(r, m);
+    for (let i = 0; i < frame; i += 1) {
+      re[i] = x[off + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (frame - 1)));
+      im[i] = 0;
     }
+    // 用 FFT 代替逐 bin 的直接 DFT（原先是 O(frame × maxBin)，这里是 O(frame·log frame)）
+    fft(re, im, false);
+    for (let k = 0; k <= maxBin; k += 1) mag[k] = Math.hypot(re[k], im[k]);
     f0Frames[t] = resolveOctave(mag, binHz, f, opts);
   }
   return f0Frames;

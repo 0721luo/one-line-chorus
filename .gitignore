@@ -11,3 +11,8 @@ samples/web2/*-22k.wav
 samples/web2/commons_*
 tmp/
 tmp-*.mjs
+
+output/stems/
+.cache/
+output/long/
+output/replace/*-baseline.wav

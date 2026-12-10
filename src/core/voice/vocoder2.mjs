@@ -18,7 +18,7 @@ const TWO_PI = 2 * Math.PI;
 const SEAM_FADE_SEC = 0.004;   // 接缝两侧各 4ms 交叉淡化（合计 8ms，落在 3–8ms 区间）
 const MIN_COPY_SEC = 0.01;     // 句中清音段短于 10ms 的不拷贝（多为闭塞或抖动）；首段起音不受此限
 const COPY_ENERGY_DB = -45;    // 能量低于整段 −45dB 的清音段视为静音尾巴，不拷贝
-const STRETCH_MIN = 0.3, STRETCH_MAX = 4;
+const STRETCH_MIN = 0.3, STRETCH_MAX = 12;
 const LOW_CONFIDENCE_VOICED = 0.35;
 
 /** 从 off 开始的 1024 点 Hann 窗幅度谱。 */
@@ -174,14 +174,48 @@ function planTimeline(x, runs, length, sampleRate, allowCopy) {
   return { segs, copied: true, stretch };
 }
 
-/** 输出样本 → 源样本；落在拷贝段内时钳到相邻浊音边界（那里才需要重合成参数）。 */
+/**
+ * 输出样本 → 源样本。
+ *
+ * 浊音段的时间映射有三种情况：
+ *  - 伸缩比在 [0.8, 1.2] 内：线性映射（正常的轻微变速）；
+ *  - 需要拉长超过 1.2 倍：**不做整体变速**，而是头尾按自然速度播放，
+ *    中间的稳定段循环延长（相当于歌手"拖长音"）。这样辅音与过渡不会被拉慢，
+ *    听感上是一个延音而不是慢放；
+ *  - 需要压缩超过 0.8 倍：只能整体压缩（会略微加快），由调用方在选音节时尽量避免。
+ *
+ * 拷贝段（辅音）始终 1:1，不参与任何变速。
+ */
 function voicedMapper(segs, length, N) {
+  const plan = segs.map((g) => {
+    if (g.copied) return null;
+    const Ls = g.srcEnd - g.srcStart, Lo = g.outEnd - g.outStart;
+    if (!(Ls > 0) || !(Lo > 0)) return null;
+    const ratio = Lo / Ls;
+    if (ratio >= 0.8 && ratio <= 1.2) return { mode: 'linear' };
+    if (ratio > 1.2) {
+      const head = Math.max(1, Math.round(Ls * 0.4));
+      const tail = Math.max(1, Math.round(Ls * 0.3));
+      if (head + tail >= Ls) return { mode: 'linear' };
+      return { mode: 'sustain', head, tail, midSrcStart: g.srcStart + head, midLen: Ls - head - tail, midOut: Lo - head - tail };
+    }
+    return { mode: 'linear' };
+  });
   return (n) => {
     const c = Math.max(0, Math.min(length - 1, n));
-    for (const g of segs) {
+    for (let i = 0; i < segs.length; i += 1) {
+      const g = segs[i];
       if (c < g.outEnd) {
         if (g.copied) return c < (g.outStart + g.outEnd) / 2 ? g.srcStart : g.srcEnd;
-        const f = (c - g.outStart) / Math.max(1, g.outEnd - g.outStart);
+        const p = plan[i];
+        const local = c - g.outStart;
+        if (p && p.mode === 'sustain') {
+          if (local < p.head) return g.srcStart + local;
+          if (local >= p.head + p.midOut) return g.srcEnd - (g.outEnd - c);
+          const m = local - p.head;
+          return p.midSrcStart + (p.midLen > 0 ? (m % p.midLen) : 0);
+        }
+        const f = local / Math.max(1, g.outEnd - g.outStart);
         return Math.max(0, Math.min(N - 1, g.srcStart + f * (g.srcEnd - g.srcStart)));
       }
     }
@@ -225,7 +259,10 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   if (!Number.isFinite(targetHz) || targetHz < 70 || targetHz > 1200) return { ok: false, code: 'PITCH_TRACK_FAILED', message: '目标音高越界' };
   const srcDur = x.length / sampleRate;
   const stretch = targetDurSec / srcDur;
-  if (!(stretch >= 0.5 && stretch <= 2)) return { ok: false, code: 'NO_FEASIBLE_MATCH', message: '时长比越界' };
+  // 唱歌时一个音节本来就要拖长（长音可达 2 拍）；上限放宽到 12，
+  // 但仍拒绝极端值——那说明选错了音节，而不是该硬拉。
+  const sMax = opts.maxStretch ?? 12;
+  if (!(stretch >= 0.3 && stretch <= sMax)) return { ok: false, code: 'NO_FEASIBLE_MATCH', message: `时长比越界（${stretch.toFixed(2)}，允许 0.3~${sMax}）` };
 
   const cepOrder = opts.cepOrder ?? 26;
   const fineClampMax = opts.fineClampMax ?? 20;

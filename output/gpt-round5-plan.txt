@@ -1,0 +1,27 @@
+1. **五段保留。S4 内拆成选料和渲染，S1→S2 与 S3 可以并行。**
+   - **S1** 统一原曲解码、声道、采样率和样本数。把 Demucs 的人声估计对齐到原曲采样网格，再逐声道计算 `accomp = originalMix − originalVocal`。当前 Demucs 源码里 `--two-stems vocals` 默认把其他 stem 相加，导出默认还可能对 stem 单独缩放。建议取未缩放的浮点人声，由项目做减法。现有 WAV 读写只支持 16-bit PCM，接入浮点 stem 需要换读写路径。 [Demucs CLI 源码](https://github.com/facebookresearch/demucs/blob/main/demucs/separate.py) · [项目 WAV 实现](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/dsp.js:158)
+   - **S2→S5** 用原曲上的整数样本位置传递 `startSample`、`endSample` 和 `voicedStartSample`，同时保留连续音高、量化 MIDI 和置信度。渲染时把新音节的**元音起点**对齐到 `voicedStartSample`，辅音在可用的前置空间内原速播放。整字从元音落点开始放，会让实际音高晚到。现有替换入口仍从模板对齐生成时间线。 [现有替换入口](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:497)
+   - **S3→S4** 把字级时间戳当作候选边界，在 **±20 ms** 内结合能量谷、瞬态和浊音起点微调。候选附上最长连续浊音时长、稳定元音区间和辅音时长。浊音占比用于排序，优先用**连续浊音 ≥30–40 ms** 粗筛。渲染结果回传实际时值、核心音高误差，以及实际走了轻微变速、延音、裁短还是失败。
+
+2. **S2 的 `1 半音 / 30 ms / 60 ms` 可以当基线，切分条件需要改。** 相邻帧差会漏掉渐变的半音和同音重唱，低能量帧或八度误判又会切碎长音。建议首轮用这些起点。 [人声单旋律音符切分研究](https://webspace.eecs.qmul.ac.uk/s.e.dixon/pub/2021/LiDemirelProutskovaDixon-NLP4MusA2021.pdf)
+
+   | 项目 | 首轮建议 |
+   |---|---|
+   | 帧分析 | 步长 **10 ms**，窗长 **40–50 ms**。对低音取长端，时间戳按窗中心校准。 |
+   | 音高换音 | 比较前后稳定区的音高中位数。差 **0.8–1.0 半音**，新音高保持 **30–50 ms**，再回标边界。八度分歧结合谐波证据和前后稳定段判断。 |
+   | 掉帧与同音重唱 | **≤20–30 ms** 的短掉帧，在两侧同音且无新起音时桥接。能量谷可从局部下降 **4–6 dB** 起试，结合后续能量回升、频谱突变或辅音判定重起。现有原型会自动合并间隔 **≤80 ms** 的同音，容易吞掉重唱。 [当前切分与合并](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/transcribe.mjs:124) |
+   | 最短音符 | 默认 **60 ms**。有明确起音且音高稳定的 **40–60 ms** 短音可保留。先修复掉帧和合并误切，再做时长过滤。 |
+
+   《两只老虎》回归同时查音程、漏音、多切和同音重唱，再用少量手标片段查落点和绝对音高。音符匹配可从 **±50 ms、±50 cents** 起步，另报起音偏差中位数和 P90。仓库里现有扒谱报告的输入是项目合成的人声，只覆盖合成干声用例。 [现有扒谱报告](/D:/timelydocument/hust_haikerson/jamroom-oneline/output/transcribe-test.json:2) · [mir_eval 音符匹配标准](https://mir-eval.readthedocs.io/stable/api/transcription.html)
+
+3. **S4 优先延长稳定段的合成参数。** 统一用 `目标时长 / 源时长` 表示时值比例，并按**扣除原速辅音后的元音预算**做最终判断。`0.8–1.2` 内轻微调整元音，`>1.2` 走延音，`<0.8` 优先换更短的候选，其次裁掉稳定元音的一部分。辅音挤占全部预算时直接换料。移调默认上限 **9 半音**，缺料时放宽到 **12** 并记录。
+   - 双元音、鼻尾、擦音、快速滑音和短弱元音容易出现重复吐字、音色跳变或机械抖动。可先找 **40–80 ms** 的连续浊音区，要求无瞬态、F0 峰峰值约 **≤0.5 半音**、RMS 波动约 **≤3 dB**。现有原型固定取中间 30% 循环，有可能选中发音过渡。 [现有延音实现](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:189)
+   - 已走源–滤波器时，延长稳定段的谱包络和增益，保持激励相位连续，噪声持续生成，再平滑接回尾部。只能做波形循环时，选同极性、同相位的周期点，在 **±1 个基音周期**内找归一化互相关最高的接点，再用 **1–2 个周期**交叠。验收同时查波形跳变和循环造成的周期性音量起伏。 [Praat 的基音同步重叠相加](https://praat.org/manual/overlap-add.html)
+
+4. **S5 先用短淡化，峰值按逐样本约束计算。**
+   - 人声接静音用 **3–5 ms 淡入、5–10 ms 淡出**。相邻元音有可用重叠时用 **5–12 ms**，相位对齐的同源波形用互补的半余弦权重。碰到爆破音、擦音起点或短音，收短到 **2–4 ms** 或把接点移到辅音外。淡化长度受实际可用重叠限制，元音落点保持固定。差分比在人声总线上算，用接缝最大一阶差分除以邻近 **10–20 ms** 一阶差分的 P95，分母加静音下限。先把 **3×** 当抽听标记。
+   - 当前按 `0.95 / peak(mix)` 缩人声，重混后仍可能超限。用 `|accomp[i] + g × vocalBus[i]| ≤ 峰值上限` 求各样本、各声道允许的增益区间，取交集内最大的 `g ∈ [0,1]`，然后复测。若交集为空，报告当前伴奏与峰值上限无法同时满足。用最终增益后的人声，在浮点域验收重混残差，可从 **`maxAbs ≤ 1e-6` 满幅**起步。 [当前混音实现](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:607)
+
+5. **速度优先，先减少重复推理和重渲染。** 冷启动先测 Demucs `--shifts 0`，记录 CPU/GPU 耗时和漏声，再决定是否提高分离开销。缓存键在文件、大小、修改时间之外带上模型和分析参数版本，S2 缓存依赖 S1 的产物。S3 粗筛后每音只深查 **3–5 个候选**，复用入选音节的特征与谱包络。复用已有 FFT 和 vocoder，音高校正首轮只给明显超差的音符一次重试。预览优先交付正确落点、无咔哒和足够覆盖，颤音、细致音色匹配和全局组合搜索后置。 [Demucs 推理参数](https://github.com/facebookresearch/demucs/blob/main/demucs/separate.py#L677-L702) · [现有合成重试](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/tune.mjs:36)
+
+6. **风险排序：S1 分离 > S2 主旋律与边界 > S4 候选覆盖与延音 > S5 接缝与峰值。** 最大风险是 **S1 在伴奏里留下旧主唱，或把乐器误减掉**。`mix − vocalBus ≈ accomp` 只能验收混音实现，HNR 也只能辅助观察周期性。用有真值 stems 的混音分别测旧人声泄漏和伴奏误减，再抽听真实原曲的伴唱、主唱混响尾和密集副歌。第二大风险是多声部让单音高轨道跟错人，后续调音越准，错旋律越清楚。上述阈值是首轮试跑值，本轮未在真实分离干声上标定。
