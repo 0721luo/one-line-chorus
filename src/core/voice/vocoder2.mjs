@@ -268,6 +268,13 @@ function medianFloor(mag, width, harmonicMask, stride = 1) {
 export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
   const x = unit?.samples, mask = unit?.voicedMask, f0Frames = unit?.f0Frames, transient = unit?.transientMask;
   if (!(x instanceof Float32Array) || !x.length) return { ok: false, code: 'PITCH_TRACK_FAILED', message: '缺少波形' };
+  // 至少要有两个分析帧，否则下面算出的 nSrc 会是 0/1，读 f0Guess 会拿到 undefined，
+  // 进而把 NaN 带进噪声底、最后返回 ok:true 但输出全是非有限值
+  // （实测 200 个样本的输入返回成功，其中 199 个输出是 NaN）。
+  if (x.length < FRAME + HOP) {
+    return { ok: false, code: 'PITCH_TRACK_FAILED', message: `波形过短（${x.length} 样本，至少需要 ${FRAME + HOP}）` };
+  }
+  if (!(sampleRate > 0) || !Number.isFinite(sampleRate)) return { ok: false, code: 'PITCH_TRACK_FAILED', message: '采样率非法' };
   if (!Number.isFinite(targetHz) || targetHz < 70 || targetHz > 1200) return { ok: false, code: 'PITCH_TRACK_FAILED', message: '目标音高越界' };
   const srcDur = x.length / sampleRate;
   const stretch = targetDurSec / srcDur;

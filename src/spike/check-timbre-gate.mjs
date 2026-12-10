@@ -1,4 +1,4 @@
-// 职责：把三条音色相关的回归合并成**一个硬门禁**，给后续调参一个统一的安全网。
+﻿// 职责：把三条音色相关的回归合并成**一个硬门禁**，给后续调参一个统一的安全网。
 //
 // 背景：本轮有三次"我的指标变好、另一条既有回归变差"的经历
 //   1. 倒谱阶数 26→60：谱包络距离变好，但谐波距离 8dB 级恶化，run-match 门禁打穿；
@@ -73,11 +73,27 @@ const terms = [
 ];
 
 const usable = terms.filter((t) => Number.isFinite(t.value));
-if (!usable.length) {
-  console.error('四个分项全部不可测，无法判定。');
+// 四个分项**必须全部可测**。早先的写法把不可测项过滤掉再取最大，于是只要还剩一项达标
+// 就可能 PASS——实测"其余三项全缺、只剩 Y3 中位"时会给出 V=-0.5 并判 PASS，
+// 等于把门禁关掉了。审计缺失时要判失败并说明缺哪项，不能静默通过。
+const unmeasurable = terms.filter((t) => !Number.isFinite(t.value));
+if (unmeasurable.length) {
+  console.log('=== 音色合并门禁 ===');
+  for (const t of terms) {
+    const v = Number.isFinite(t.value) ? t.value.toFixed(3).padStart(8) : '   不可测';
+    console.log(`   · ${t.name.padEnd(22)} 超限 ${v}   (${t.raw}，样本 ${t.n})`);
+  }
+  console.log(`\n  FAIL：${unmeasurable.length} 个分项不可测（${unmeasurable.map((t) => t.name).join('、')}），`);
+  console.log('        门禁要求四项全部可测，否则不能判定"音色没有退化"。');
+  fs.mkdirSync(path.join(ROOT, 'output'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'output', 'timbre-gate.json'), JSON.stringify({
+    generatedAt: new Date().toISOString(), V: null, pass: false, reason: 'unmeasurable-terms',
+    unmeasurable: unmeasurable.map((t) => t.name),
+    terms: terms.map((t) => ({ name: t.name, excess: Number.isFinite(t.value) ? +t.value.toFixed(4) : null, raw: t.raw, samples: t.n })),
+  }, null, 2), 'utf8');
   process.exit(2);
 }
-const V = Math.max(...usable.map((t) => t.value));
+const V = Math.max(...terms.map((t) => t.value));
 
 console.log('=== 音色合并门禁 ===');
 console.log('  分项（超限量 ≤0 为达标）');
@@ -88,7 +104,7 @@ for (const t of terms) {
 }
 console.log(`\n  V = ${V.toFixed(3)}  →  ${V <= 0 ? 'PASS' : 'FAIL'}`);
 if (V > 0) {
-  const worst = usable.filter((t) => t.value > 0).sort((a, b) => b.value - a.value);
+  const worst = terms.filter((t) => t.value > 0).sort((a, b) => b.value - a.value);
   console.log(`  最先失守：${worst[0].name}（超限 ${worst[0].value.toFixed(3)}，${worst[0].raw}）`);
 }
 

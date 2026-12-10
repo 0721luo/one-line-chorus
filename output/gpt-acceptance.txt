@@ -1,0 +1,23 @@
+**不通过。第二首落盘的人声总线全为零，第三首有 11 个相邻音程偏差约一个八度。**
+
+## 1. 三条硬约束
+
+- **伴奏逐样本不变。** `fillNotes()` 和 `replaceVocal()` 在内存里都保留了传入的伴奏数组，直接叠加人声。完整交付路径有两处越界。`run-song.mjs` 只取分离伴奏的 `channels[0]`，立体声输入会丢掉其他声道。`encodeWav()` 解码时统一除以 32768，编码时正样本却乘以 32767 再截断。我核对了三首的分离伴奏和导出的伴奏，最大差都是 1 LSB。内存残差只验证求和自洽，无法证明从成品混音分离出的伴奏与原始伴奏逐样本相同。另一个入口 `replaceVocal()` 的 `g = 0.95 / pk` 也无法保证重新求和后峰值低于 1，写 WAV 时可能硬削波。 [fillNotes](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:508) · [replaceVocal](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:725) · [run-song](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/run-song.mjs:94) · [WAV 编解码](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/dsp.js:180)
+- **人声只改音高。** 即使把已接受的时值适配和响度调整算进去，`fillNotes()` 和 `replaceVocal()` 仍默认调用 `tuneStem()`，做人声高通、削减约 4.24 kHz 一带、动态压缩和混响。`reverb: false` 只关混响。`processedVoice()` 也先对源语音降噪和分离，合成器拷贝的辅音来自这份处理后波形。 [fillNotes](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:496) · [replaceVocal](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:715) · [tuneStem](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/tune.mjs:108) · [processedVoice](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:327)
+- **旋律轮廓一致。** `fillNotes()` 的逐音八度选择把音程误差当评分项，补洞和渲染救援还能独立改某一个音的八度。第三首现有报告里，11 处偏差都约为 12 半音。`contour` 用目标频率算，跳过缺音，渲染救援后 `rows.target` 还可能沿用救援前的频率。更早的 `charsFromAlignment()` 也会把同一字内的多个音压成一个加权平均音高，所以前两首的 `0` 只说明逐字时间线上的目标音程通过。 [八度选择](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:172) · [渲染救援](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:376) · [轮廓统计](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:525) · [逐字扒谱](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/transcribe.mjs:241)
+
+## 2. `vocoder2.mjs` 的边界问题
+
+- **短输入能返回成功和 `NaN`。** `resynthesize2()` 对不足 256 样本的输入算出 `nSrc = 0`，随后仍读取 `f0Guess[0]`，把 `undefined` 传进噪声底计算。内存探针输入 200 样本，返回 `ok: true`，其中 199 个输出是非有限值。较长输入的全零 F0 则会被目标音高填满，函数仍可成功，即使源基频完全未知。 [F0 回退和读帧](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:312) · [噪声底计算](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:367)
+- **目标频率有绝对范围校验，采样率和输出长度仍有漏洞。** 非有限或超出 70–1200 Hz 的目标会正常拒绝。直接传入 2 kHz 采样率和 1.2 kHz 目标却会成功，谐波支路为空，仍能输出噪声。极短正时长能返回成功的空数组，负采样率配负时长则能绕过伸缩比检查并抛 `RangeError`。 [resynthesize2](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:268)
+- **时间表和谱计算还有静默错误。** `planTimeline()` 把逐段舍入误差全留给最后一段，内存探针复现了 `outStart=14128`、`outEnd=14127` 的倒序区间。逐帧 F0 索引也少扣了半窗，相对实际取谱窗通常读早期分析数组中靠后约两帧的数据。大幅降调时，超出源频谱的高阶谐波会钳到同一个边缘 bin，可能复制同一份谱能量。 [时间分配](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:152) · [源帧索引](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:343) · [谐波采样](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:400)
+
+## 3. 音色门禁会误放行
+
+`check-timbre-gate.mjs` 先过滤掉单条样本中的非有限距离或 HNR，再过滤掉整个不可测分项，最后只对剩余分项取最大值。只要还剩一项达标，就可能 `PASS`。我用内存数据复现了 **HNR 完全缺失仍得到 `V = -0.500`、`PASS`**。上游 Y3 还按输出元音的长度和能量决定是否可测，过短或过弱的输出可能直接退出统计。合并脚本也没有核对必测覆盖率或输入报告是否来自同一次运行。 [合并判据](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-timbre-gate.mjs:43) · [Y3 可测条件](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-onset.mjs:366)
+
+## 4. 只改一处
+
+**优先改 `fillNotes()` 混音末端的 `maxSafeGain()`。** 现在一个伴奏峰值超过默认 `0.98` 的样本，只要遇到同号人声，就能把整首人声增益压成零。我核对了第二首的落盘结果，5,272,244 个人声样本全部为零，成品与导出的伴奏逐样本相同，报告仍写着 136/136。把全曲单一增益改为按伴奏瞬时余量约束的平滑人声限幅，允许保留伴奏已有的峰值。这样局部峰值只压低附近的人声。 [maxSafeGain](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:74) · [第二首报告](D:/timelydocument/hust_haikerson/jamroom-oneline/output/song/song2.json)
+
+本次只读取了源码和现有产物，并运行内存探针。文件未修改，未重跑整套回归。

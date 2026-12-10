@@ -72,6 +72,52 @@ export function trimUnit(unit, maxDurSec, sampleRate) {
 }
 
 /** 逐样本求"伴奏不动、只降人声"的最大安全增益：|accomp[i] + g·vocal[i]| ≤ limit 对所有 i 成立。 */
+/**
+ * 按**局部余量**给人声做平滑限幅，返回逐样本增益（≤1）。
+ *
+ * 早先这里返回全曲的**单一**增益：取所有样本里最紧的那个余量，整首歌共用一个值。
+ * 只要伴奏在某一处已经接近满幅（第二首伴奏峰值 0.9939 > 上限 0.98），
+ * 那个值就是 0，于是整首人声被乘成 0——成品只剩伴奏，而报告还写着 136/136 已填入。
+ *
+ * 现在逐样本算所需增益，再做一次因果式的平滑下降（快起慢落，约 30ms），
+ * 让增益曲线本身不产生失真，同时只在真的没有余量的地方压人声。
+ */
+export function safeVocalGain(accomp, vocal, sampleRate, limit = 0.98, windowMs = 30) {
+  const n = Math.min(accomp.length, vocal.length);
+  const raw = new Float32Array(n).fill(1);
+  for (let i = 0; i < n; i += 1) {
+    const v = vocal[i];
+    if (v === 0) continue;
+    const bound = v > 0 ? (limit - accomp[i]) / v : (-limit - accomp[i]) / v;
+    raw[i] = bound >= 1 ? 1 : Math.max(0, bound);
+  }
+  // 因果平滑：向前看一个窗口取最小值（等价于带前瞻的限幅器增益曲线），
+  // 再做一阶回落，保证增益不跳变（跳变会把波形切出咔哒）。
+  const win = Math.max(1, Math.round((windowMs / 1000) * sampleRate));
+  const out = new Float32Array(n);
+  // 降序双端队列求滑动最小值，O(n)
+  const dq = new Int32Array(n);
+  let head = 0, tail = 0;
+  for (let i = 0; i < n; i += 1) {
+    while (head < tail && raw[dq[tail - 1]] >= raw[i]) tail -= 1;
+    dq[tail++] = i;
+    const from = i - win;
+    while (head < tail && dq[head] < from) head += 1;
+    out[i] = raw[dq[head]];
+  }
+  // 回落（release）：恢复时不要立刻回到 1，避免周期性抽吸
+  const rel = Math.exp(-1 / Math.max(1, (15 / 1000) * sampleRate));
+  const g = new Float32Array(n);
+  let cur = 1;
+  for (let i = 0; i < n; i += 1) {
+    const t = out[i];
+    cur = t < cur ? t : t + (cur - t) * rel;
+    g[i] = Math.min(1, cur);
+  }
+  return g;
+}
+
+/** 兼容旧接口：返回全曲单值增益（只用于报告展示，实际混音走 safeVocalGain）。 */
 export function maxSafeGain(accomp, vocal, limit = 0.98) {
   let g = 1;
   const n = Math.min(accomp.length, vocal.length);
@@ -506,10 +552,19 @@ export function fillNotes(cfg) {
   // 保存出来的 -accomp.wav 就和分离得到的伴奏不是同一份了
   // （实测伴奏峰值被从 0.465 拉到 0.900，虽然自洽性检查仍然通过，但已经违约）。
   const limit = opts.peakLimit ?? 0.98;
-  const g = maxSafeGain(accompaniment, vocalBus, limit);
+  // 逐样本平滑限幅，只降人声。**不能**用全曲单值增益：伴奏只要有一处接近满幅，
+  // 那个单值就是 0，整首人声会被乘没（实测第二首伴奏峰值 0.9939，人声 5,272,244
+  // 个样本全是 0，而成品报告仍写着 136/136 已填充）。
+  const gainCurve = safeVocalGain(accompaniment, vocalBus, sampleRate, limit, opts.limiterWindowMs ?? 30);
+  let gMin = 1, gSum = 0, gN = 0;
+  for (let i = 0; i < gainCurve.length; i += 1) {
+    vocalBus[i] *= gainCurve[i];
+    if (gainCurve[i] < gMin) gMin = gainCurve[i];
+    gSum += gainCurve[i]; gN += 1;
+  }
+  const g = gN ? gSum / gN : 1; // 报告里记平均增益；最小增益单独记
   const overallScaled = false;
   const normScale = 1;
-  if (g < 1) for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
 
   const mix = new Float32Array(accompaniment.length);
   for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalBus[i];
