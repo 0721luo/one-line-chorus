@@ -11,6 +11,7 @@
 import { safeVocalGain, maxSafeGain } from './voice/levels.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
+import { formantDistance } from './formant.mjs';
 import { collectSyllables, planUnits, chooseVocalOctave } from './replace-vocal.mjs';
 
 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -328,6 +329,7 @@ export function fillNotes(cfg) {
   const skipReasons = [];
   const renderedSpans = new Set();
   const placements = [];
+  const timbreDists = [];
   let totalAttempts = 0, renderMs = 0;
   const spanFails = new Map();
   let retried = 0, skipped = 0;
@@ -451,6 +453,19 @@ export function fillNotes(cfg) {
     const e = Number.isFinite(done.res.pitchErrorCents) ? done.res.pitchErrorCents : NaN;
     if (Number.isFinite(e)) errs.push(Math.abs(e));
     const srcDur = (done.use.endSample - done.use.startSample) / sampleRate;
+    // 端到端音色保真：拿**渲染出来的**音节和它自己的源音节比谱包络。
+    // 这是本任务的直接度量——"变调之后还是不是同一个人的音色"。
+    // 之前只量了变调引擎内部的 formantDist，但成品还要过电平归一化和 tuneStem（高通/压缩/混响），
+    // 那一段到底改了多少音色，只有这个数能回答。
+    let timbreDist = NaN;
+    try {
+      const s0 = done.use.analysisSamples ?? done.use.samples;
+      const c0 = done.res.coreSamples;
+      if (s0 && c0 && s0.length > 1024 && c0.length > 1024) {
+        timbreDist = formantDistance(s0, c0, sampleRate);
+        if (Number.isFinite(timbreDist)) timbreDists.push(timbreDist);
+      }
+    } catch { /* 度量失败不影响主流程 */ }
     rows.push({
       note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3),
       // 用**要求的目标频率**（不是 done.res.targetHz——那是校正后的指令，含估计偏差补偿）。
@@ -465,6 +480,7 @@ export function fillNotes(cfg) {
       vowelOnsetMs: +(vowelOnset / sampleRate * 1000).toFixed(1),
       errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
       coreRms: +_placeRms.toFixed(5),
+      timbreDist: Number.isFinite(timbreDist) ? +timbreDist.toFixed(3) : null,
       text: done.unit.text ?? null,
     });
   }
@@ -589,6 +605,23 @@ export function fillNotes(cfg) {
   }
   const contour = { pairs: contourPairs, distorted: contourBad, octaveJumps: contourOctave, worstSemitones: +contourWorst.toFixed(1) };
 
+  // 端到端音色保真汇总：成品音节相对其源音节的谱包络距离（越小越像同一个人）。
+  // 分两组报：小移调（≤3 半音，基本只听得到"重合成"的代价）与大移调（>3 半音）。
+  const timbreStats = (() => {
+    if (!timbreDists.length) return null;
+    const sorted = [...timbreDists].sort((a, b) => a - b);
+    const q = (p) => +sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))].toFixed(3);
+    const small = rows.filter((x) => Number.isFinite(x.timbreDist) && Math.abs(x.shift) <= 3).map((x) => x.timbreDist).sort((a, b) => a - b);
+    const large = rows.filter((x) => Number.isFinite(x.timbreDist) && Math.abs(x.shift) > 3).map((x) => x.timbreDist).sort((a, b) => a - b);
+    const med = (a) => (a.length ? +a[a.length >> 1].toFixed(3) : null);
+    return {
+      samples: timbreDists.length,
+      median: q(0.5), p90: q(0.9), worst: q(1),
+      medianSmallShift: med(small), nSmall: small.length,
+      medianLargeShift: med(large), nLarge: large.length,
+    };
+  })();
+
   errs.sort((a, b) => a - b);
   // 复制音节统计：按**源音频区间**算——同一段源音频被多个位置复用（候选不够时的取舍）。
   // 注意不能用"起点"单独作键：1 字跨度与 2 字跨度起点相同但不是同一段音频。
@@ -609,6 +642,7 @@ export function fillNotes(cfg) {
     report: {
       timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
       contour,
+      timbre: timbreStats,
       syllableLevels: levelStats,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,
