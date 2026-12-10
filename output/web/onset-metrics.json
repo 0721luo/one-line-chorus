@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T17:25:22.383Z",
+  "generatedAt": "2026-12-10T17:27:55.776Z",
   "onset": [
     {
       "note": 0,
@@ -8,8 +8,8 @@
       "srcHasConsonant": false,
       "copied": false,
       "cDelta": "无清音起音",
-      "vDelta": 0.56,
-      "vOut": -10.22,
+      "vDelta": 0.07,
+      "vOut": -10.71,
       "vSrc": -10.78,
       "levelDelta": "不可测"
     },
@@ -32,8 +32,8 @@
       "srcHasConsonant": false,
       "copied": true,
       "cDelta": "不可测",
-      "vDelta": 0.33,
-      "vOut": -19.19,
+      "vDelta": -1.01,
+      "vOut": -20.53,
       "vSrc": -19.52,
       "levelDelta": "不可测"
     },
@@ -44,8 +44,8 @@
       "srcHasConsonant": false,
       "copied": false,
       "cDelta": "无清音起音",
-      "vDelta": 4.39,
-      "vOut": -9.36,
+      "vDelta": 1.58,
+      "vOut": -12.17,
       "vSrc": -13.75,
       "levelDelta": "不可测"
     },
@@ -58,11 +58,11 @@
       "cDelta": -0.07,
       "cOut": -14.82,
       "cSrc": -14.75,
-      "vDelta": -2.81,
-      "vOut": -23.09,
+      "vDelta": -3.18,
+      "vOut": -23.45,
       "vSrc": -20.27,
-      "levelDelta": 3.11,
-      "levelOut": -13.68,
+      "levelDelta": 3.05,
+      "levelOut": -13.74,
       "levelSrc": -16.79
     },
     {
@@ -72,8 +72,8 @@
       "srcHasConsonant": false,
       "copied": true,
       "cDelta": "不可测",
-      "vDelta": -2.32,
-      "vOut": -14.57,
+      "vDelta": 1.25,
+      "vOut": -11,
       "vSrc": -12.24,
       "levelDelta": "不可测"
     },
@@ -84,8 +84,8 @@
       "srcHasConsonant": false,
       "copied": false,
       "cDelta": "无清音起音",
-      "vDelta": -1.64,
-      "vOut": -13.31,
+      "vDelta": -0.73,
+      "vOut": -12.4,
       "vSrc": -11.67,
       "levelDelta": "不可测"
     },
@@ -96,8 +96,8 @@
       "srcHasConsonant": false,
       "copied": false,
       "cDelta": "无清音起音",
-      "vDelta": 3.98,
-      "vOut": -13.7,
+      "vDelta": 4.82,
+      "vOut": -12.87,
       "vSrc": -17.68,
       "levelDelta": "不可测"
     }
@@ -121,7 +121,7 @@
       "label": "2→3",
       "kind": "正常间隔",
       "gapMs": 160,
-      "deepestDb": 212.3,
+      "deepestDb": 212.2,
       "runMs": 151
     },
     {
@@ -135,28 +135,28 @@
       "label": "4→5",
       "kind": "正常间隔",
       "gapMs": 160,
-      "deepestDb": 222.6,
+      "deepestDb": 222.5,
       "runMs": 156
     },
     {
       "label": "5→6",
       "kind": "正常间隔",
       "gapMs": 160,
-      "deepestDb": 220.4,
+      "deepestDb": 220.2,
       "runMs": 152
     },
     {
       "label": "6→7",
       "kind": "正常间隔",
       "gapMs": 160,
-      "deepestDb": 213,
-      "runMs": 153
+      "deepestDb": 212.9,
+      "runMs": 152
     },
     {
       "label": "句尾",
       "kind": "句尾",
       "gapMs": 160,
-      "deepestDb": 222.5,
+      "deepestDb": 222.7,
       "runMs": 156
     }
   ],
@@ -170,7 +170,7 @@
     {
       "note": 0,
       "medianCents": 0.7,
-      "p95Cents": 37.3,
+      "p95Cents": 38.6,
       "voicedCoverage": 1,
       "octaveRate": 0,
       "copiedP95Cents": 132
@@ -185,16 +185,16 @@
     },
     {
       "note": 2,
-      "medianCents": 0.6,
-      "p95Cents": 29.6,
+      "medianCents": 0.9,
+      "p95Cents": 25.9,
       "voicedCoverage": 1,
       "octaveRate": 0,
-      "copiedP95Cents": 1.3
+      "copiedP95Cents": 2.7
     },
     {
       "note": 3,
       "medianCents": 0.8,
-      "p95Cents": 16.2,
+      "p95Cents": 16,
       "voicedCoverage": 0.857,
       "octaveRate": 0,
       "copiedP95Cents": 36.7
@@ -205,20 +205,20 @@
       "p95Cents": 10.7,
       "voicedCoverage": 0.813,
       "octaveRate": 0,
-      "copiedP95Cents": 23.1
+      "copiedP95Cents": 23.5
     },
     {
       "note": 5,
-      "medianCents": 0.5,
-      "p95Cents": 5.3,
+      "medianCents": 0.4,
+      "p95Cents": 2.4,
       "voicedCoverage": 0.973,
       "octaveRate": 0,
       "copiedP95Cents": null
     },
     {
       "note": 6,
-      "medianCents": 0.5,
-      "p95Cents": 4.9,
+      "medianCents": 0.4,
+      "p95Cents": 5.1,
       "voicedCoverage": 0.919,
       "octaveRate": 0,
       "copiedP95Cents": null
@@ -226,7 +226,7 @@
     {
       "note": 7,
       "medianCents": 0.6,
-      "p95Cents": 4.3,
+      "p95Cents": 4.8,
       "voicedCoverage": 0.944,
       "octaveRate": 0,
       "copiedP95Cents": null
@@ -239,13 +239,13 @@
   },
   "onsetVowel": {
     "n": 8,
-    "median": 2.32,
-    "max": 4.39
+    "median": 1.25,
+    "max": 4.82
   },
   "consonantLevel": {
     "n": 1,
-    "median": 3.11,
-    "max": 3.11
+    "median": 3.05,
+    "max": 3.05
   },
   "copyCoverage": {
     "shouldCopy": 1,
@@ -256,10 +256,10 @@
   "pitchWorstP95": 95.5,
   "pitchWorstCoverage": 0.813,
   "pitchWorstOctave": 0,
-  "pitchWorstMedian": 0.8,
-  "hnrVowelMin": 17.92,
+  "pitchWorstMedian": 0.9,
+  "hnrVowelMin": 18.15,
   "hnrVowelSrcMedian": 19.46,
-  "hnrVowelDropMedian": 3.59,
+  "hnrVowelDropMedian": 3.77,
   "hnrConsonantMedian": -6.53,
   "failures": [],
   "pass": true

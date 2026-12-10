@@ -1,4 +1,4 @@
-﻿// 职责：Vocaloid 式源-滤波器重合成（v4）——清音/辅音段原样拷贝、浊音段重合成，谐波与噪声按源帧分解后分别标定。
+// 职责：Vocaloid 式源-滤波器重合成（v4）——清音/辅音段原样拷贝、浊音段重合成，谐波与噪声按源帧分解后分别标定。
 // 依据：GPT-6.2 审计 P0-1（保留原始辅音，伸缩留给稳定元音，接缝 3–8ms 交叉淡化）与 P0-2（两路电平统一、噪声按源谱塑形）。
 // 关键改动（相对 v3）：
 //   1. 时间映射分段：连续清音段（voicedMask=0）1:1 原样拷贝，不重合成；全部时长伸缩由浊音段承担；
@@ -347,11 +347,13 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), nSrc - 1));
     const mag = frameMag(xa, srcStart);
     const srcF0 = f0Guess[si];
-    // 倒谱阶数按**源基频**自适应：包络的分辨率上限受谐波间距约束，
-    // 阶数不能高到把单条谐波当成包络（GPT 审查给的经验界是 Q ≲ fs/(2·f0_src)，
-    // 这里留一点余量取 fs/(2.5·f0)）。低音的源因此能用到更细的包络，
-    // 高音的源则被自动限制在安全范围内。
-    const frameOrder = opts.adaptiveOrder === false
+    // 倒谱阶数按**源基频**自适应（默认关闭，opts.adaptiveOrder=true 才启用）。
+    // 原理：包络分辨率上限受谐波间距约束，阶数不能高到把单条谐波当成包络
+    // （GPT 审查给的经验界 Q ≲ fs/(2·f0_src)，这里留余量取 fs/(2.5·f0)）。
+    // 但实测有害：formant.mjs 口径几乎不变（0.238→0.234），
+    // 而 spectral-check 的第 7 字 HNR 从 33.57dB 掉到 24.84dB（下限 25）——
+    // 包络变锐之后谐波支路压不住噪声。所以默认保持固定 26 阶。
+    const frameOrder = opts.adaptiveOrder !== true
       ? cepOrder
       : Math.max(20, Math.min(64, Math.round(sampleRate / (2.5 * Math.max(80, srcF0)))));
     const env = envMethod === 'plain' ? cepstralEnvelope(mag, frameOrder)

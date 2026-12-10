@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T17:25:21.850Z",
+  "generatedAt": "2026-12-10T17:27:55.205Z",
   "contractVersion": "v2",
   "engine": "vocoder",
   "dry": [
@@ -7,120 +7,120 @@
       "noteIndex": 0,
       "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 4.76,
-      "formantPct": 84.8,
+      "referenceDb": 5.09,
+      "formantPct": 80,
       "yinF0": 440.09,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 3.85,
+      "envelopeDistanceDb": 4.05,
       "hnrInDb": 35.53,
-      "hnrOutDb": 30.97
+      "hnrOutDb": 30.94
     },
     {
       "noteIndex": 1,
       "takeId": "u3",
       "targetHz": 523.25,
-      "referenceDb": 8.44,
-      "formantPct": 20.5,
+      "referenceDb": 10.11,
+      "formantPct": 9.9,
       "yinF0": 523.43,
       "periodF0": 525,
       "pitchErrorCents": 0.6,
       "crossCheckCents": 5.8,
-      "envelopeDistanceDb": 4.26,
+      "envelopeDistanceDb": 1.46,
       "hnrInDb": 33.23,
-      "hnrOutDb": 32.43
+      "hnrOutDb": 31.87
     },
     {
       "noteIndex": 2,
       "takeId": "u2",
       "targetHz": 587.33,
-      "referenceDb": 8.56,
-      "formantPct": 46.3,
+      "referenceDb": 10.39,
+      "formantPct": 48.6,
       "yinF0": 587.36,
       "periodF0": 580.26,
       "pitchErrorCents": 0.1,
       "crossCheckCents": -21,
-      "envelopeDistanceDb": 7.38,
+      "envelopeDistanceDb": 4.66,
       "hnrInDb": 36.56,
-      "hnrOutDb": 29.57
+      "hnrOutDb": 29.76
     },
     {
       "noteIndex": 3,
       "takeId": "u3",
       "targetHz": 523.25,
-      "referenceDb": 11.29,
-      "formantPct": 3.9,
+      "referenceDb": 9.13,
+      "formantPct": 62.6,
       "yinF0": 523.41,
       "periodF0": 525,
       "pitchErrorCents": 0.5,
       "crossCheckCents": 5.8,
-      "envelopeDistanceDb": 4.3,
+      "envelopeDistanceDb": 2.69,
       "hnrInDb": 33.46,
-      "hnrOutDb": 31.43
+      "hnrOutDb": 32.21
     },
     {
       "noteIndex": 4,
       "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 5.29,
-      "formantPct": 126.4,
+      "referenceDb": 5.27,
+      "formantPct": 114.6,
       "yinF0": 440.1,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 3.7,
+      "envelopeDistanceDb": 4.64,
       "hnrInDb": 35.03,
-      "hnrOutDb": 32.75
+      "hnrOutDb": 32.83
     },
     {
       "noteIndex": 5,
       "takeId": "u1",
       "targetHz": 392,
-      "referenceDb": 6.42,
-      "formantPct": 18.2,
+      "referenceDb": 6.44,
+      "formantPct": 91.5,
       "yinF0": 392.06,
       "periodF0": 393.75,
       "pitchErrorCents": 0.3,
       "crossCheckCents": 7.7,
-      "envelopeDistanceDb": 8.36,
+      "envelopeDistanceDb": 7.63,
       "hnrInDb": 34.27,
-      "hnrOutDb": 29.89
+      "hnrOutDb": 29.59
     },
     {
       "noteIndex": 6,
       "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 6.28,
-      "formantPct": 9.2,
+      "referenceDb": 5,
+      "formantPct": 36.7,
       "yinF0": 440.11,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 3.94,
+      "envelopeDistanceDb": 4.94,
       "hnrInDb": 34.85,
-      "hnrOutDb": 30.53
+      "hnrOutDb": 32.44
     },
     {
       "noteIndex": 7,
       "takeId": "u3",
       "targetHz": 440,
-      "referenceDb": 10.77,
-      "formantPct": 16.3,
+      "referenceDb": 8.42,
+      "formantPct": 14.8,
       "yinF0": 440.13,
       "periodF0": 441,
       "pitchErrorCents": 0.5,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 7.21,
+      "envelopeDistanceDb": 6.35,
       "hnrInDb": 33.57,
-      "hnrOutDb": 24.84
+      "hnrOutDb": 29.28
     }
   ],
   "mix": {
-    "clickRatio": 0.62,
+    "clickRatio": 0.55,
     "rmsSpreadDb": 0,
     "peak": 0.9,
-    "dc": 0.00175
+    "dc": 0.00191
   },
   "controls": {
     "identity": {
@@ -186,9 +186,7 @@
       "referenceDb": 6.79
     }
   },
-  "failures": [
-    "第 7 字 HNR 33.57→24.84dB（下降 -8.7，下限 25）"
-  ],
+  "failures": [],
   "warnings": [],
-  "pass": false
+  "pass": true
 }
