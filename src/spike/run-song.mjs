@@ -97,7 +97,10 @@ function mergeNotesIntoSyllables(notes, { maxGapSec = 0.035, maxPitchGap = 2, ma
     const last = out[out.length - 1];
     if (last) {
       const gap = n.startSec - (last.startSec + last.durSec);
-      const samePitch = Math.abs(n.midi - last.midi) <= maxPitchGap;
+      // 判断"音高接近"要和**这一组的最后一个原始音**比，不能用组均值：
+      // 用均值时 60→62→59 这种一路漂移的会被并成一个音（组均值被前面的音带偏），
+      // 虽然相邻两两之间其实跳了 3 个半音。
+      const samePitch = Math.abs(n.midi - last.lastRawMidi) <= maxPitchGap;
       const merged = Math.max(last.durSec, n.startSec + n.durSec - last.startSec);
       if (gap >= -0.005 && gap < maxGapSec && samePitch && merged <= maxDurSec) {
         // 时长加权平均音高，保持轮廓
@@ -106,11 +109,14 @@ function mergeNotesIntoSyllables(notes, { maxGapSec = 0.035, maxPitchGap = 2, ma
         last.f0 = 440 * 2 ** ((last.midi - 69) / 12);
         last.durSec = merged;
         last.mergedCount = (last.mergedCount ?? 1) + 1;
+        last.lastRawMidi = n.midi;
         continue;
       }
     }
-    out.push({ startSec: n.startSec, durSec: n.durSec, midi: n.midi, f0: n.f0, mergedCount: 1 });
+    out.push({ startSec: n.startSec, durSec: n.durSec, midi: n.midi, f0: n.f0, mergedCount: 1, lastRawMidi: n.midi });
   }
+  // lastRawMidi 只用于合并判断，不往外传
+  for (const o of out) delete o.lastRawMidi;
   return out;
 }
 

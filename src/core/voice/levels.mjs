@@ -30,18 +30,21 @@ export function safeVocalGain(accomp, vocal, sampleRate, limit = 0.98, windowMs 
     const bound = v > 0 ? (limit - accomp[i]) / v : (-limit - accomp[i]) / v;
     raw[i] = bound >= 1 ? 1 : Math.max(0, bound);
   }
-  // 因果平滑：向前看一个窗口取最小值（等价于带前瞻的限幅器增益曲线），
-  // 再做一阶回落，保证增益不跳变（跳变会把波形切出咔哒）。
+  // 前瞻：样本 i 取 [i, i+win] 上的最小值。这样增益在峰值**到达之前**就开始下降，
+  // 而不是在峰值那一点突然掉下去（后者本身会在增益曲线上造出一个台阶）。
+  // 终点仍然受约束：i 处的 raw[i] 一定包含在窗口里，所以峰值一定被限住。
   const win = Math.max(1, Math.round((windowMs / 1000) * sampleRate));
   const out = new Float32Array(n);
   const dq = new Int32Array(n); // 单调队列求滑动最小值，O(n)
-  let head = 0, tail = 0;
-  for (let i = 0; i < n; i += 1) {
-    while (head < tail && raw[dq[tail - 1]] >= raw[i]) tail -= 1;
-    dq[tail++] = i;
-    const from = i - win;
-    while (head < tail && dq[head] < from) head += 1;
-    out[i] = raw[dq[head]];
+  {
+    let head = 0, tail = 0;
+    for (let i = n - 1; i >= 0; i -= 1) {
+      while (head < tail && raw[dq[tail - 1]] >= raw[i]) tail -= 1;
+      dq[tail++] = i;
+      const from = i + win;
+      while (head < tail && dq[head] > from) head += 1;
+      out[i] = raw[dq[head]];
+    }
   }
   const rel = Math.exp(-1 / Math.max(1, (15 / 1000) * sampleRate)); // 15ms 恢复
   const g = new Float32Array(n);
