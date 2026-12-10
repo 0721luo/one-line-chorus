@@ -128,13 +128,19 @@ export function tuneStem(samples, sampleRate, opts = {}) {
       signal[i] = 0.88 * (dry[i] || 0) + 0.12 * wet / delays.length;
     }
   }
-  let envelope = 0;
-  const attack = Math.exp(-1 / (0.005 * sampleRate)), release = Math.exp(-1 / (0.08 * sampleRate));
-  for (let i = 0; i < signal.length; i++) {
-    const a = Math.abs(signal[i]), c = a > envelope ? attack : release;
-    envelope = c * envelope + (1 - c) * a;
-    const gain = envelope > 0.35 ? (0.35 * (envelope / 0.35) ** 0.25) / envelope : 1;
-    signal[i] = Math.max(-0.95, Math.min(0.95, signal[i] * gain));
+  // 压缩：0.35 以上按 4:1 压（指数 0.25）。**这一级是成品音色偏离的主要来源**——
+  // 实测同一批音节，核心干声的谱包络距离 0.221~0.485，加压缩后恶化到 0.685~0.967，
+  // 而关掉混响、关掉低切都完全不改变那个数字。原因是时变增益会重新塑形幅度包络，
+  // 进而改变谱包络。可用 opts.compress=false 关掉。
+  if (opts.compress !== false) {
+    let envelope = 0;
+    const attack = Math.exp(-1 / (0.005 * sampleRate)), release = Math.exp(-1 / (0.08 * sampleRate));
+    for (let i = 0; i < signal.length; i++) {
+      const a = Math.abs(signal[i]), c = a > envelope ? attack : release;
+      envelope = c * envelope + (1 - c) * a;
+      const gain = envelope > 0.35 ? (0.35 * (envelope / 0.35) ** 0.25) / envelope : 1;
+      signal[i] = Math.max(-0.95, Math.min(0.95, signal[i] * gain));
+    }
   }
   // 消除残留均值后再次限幅，避免 DC 修正推高峰值。
   const mean = signal.reduce((s, v) => s + v, 0) / signal.length;

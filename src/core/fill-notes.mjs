@@ -549,8 +549,15 @@ export function fillNotes(cfg) {
   // 低切拐点按最低旋律音取 0.75 倍：默认的 200Hz 会把 E3~C4 的基频削掉一半
   const minTargetHz = Math.min(...targets.map((t) => t.hz));
   const highpassHz = Math.max(20, Math.min(600, minTargetHz * 0.75));
-  const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true, highpassHz });
+  const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true, highpassHz, compress: opts.compress });
   const vOut = polished.ok ? polished.signal : vocal;
+  // 润色层对音色改了多少：直接比"润色前的人声总线"和"润色后"。
+  // 这一级在 `timbre` 指标里看不到（那一项量的是干声），但它是**送到听众耳朵里**的最后一道。
+  // 实测开压缩时这一层的距离和干声本身的重合成代价同量级甚至更大。
+  let polishDelta = null;
+  try {
+    if (polished.ok && vOut.length === vocal.length) polishDelta = +formantDistance(vocal, vOut, sampleRate).toFixed(3);
+  } catch { /* 度量失败不影响主流程 */ }
   const vocalBus = new Float32Array(accompaniment.length);
   for (let i = 0; i < Math.min(vOut.length, accompaniment.length); i += 1) vocalBus[i] = vOut[i];
 
@@ -643,6 +650,7 @@ export function fillNotes(cfg) {
       timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
       contour,
       timbre: timbreStats,
+      polishDelta,
       syllableLevels: levelStats,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,

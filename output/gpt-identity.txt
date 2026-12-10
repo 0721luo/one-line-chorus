@@ -1,0 +1,7 @@
+**我会先试一项改动：用恒等重合成测出包络偏差，给合成后的人声加一条固定的补偿滤波器。** 现有结果还不足以把 0.263 判为瓶颈。
+
+在 [`vocoder2.mjs` 的 `resynthesize2`](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:608) 里，把滤波放在 `H + N` 混合之后、辅音回填之前。用源中位 F0 生成一次未补偿的参考，取源和参考中对齐的稳定浊音窗，求去均值的有符号对数包络差 `E_src(f) − E_identity(f)`。沿时间取中位数，再沿频率平滑。首轮取差值的 **一半**，限在 **±3 dB**，做成固定的延迟补偿 FIR。同一条曲线用于该音节的各个目标音高，恒等档直接复用参考渲染。[FIR 频响设计](https://www.dsprelated.com/freebooks/sasp/FIR_Digital_Filter_Design.html)
+
+它补的是**局部峰谷的系统偏差**。低频只有少数强谐波，`lobeAt` 的功率分配偏差会直接反映到局部包络。高频更受 `medianFloor` 的噪声塑形影响，且谐波支路在 8 kHz 截止。两端都值得看有符号残差；频带 RMSE 本身无法告诉你该抬还是该压。仓库默认 [`formantDistance`](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/formant.mjs:74) 只计到 **5 kHz**，所以高频改善要单独看，默认的 0.263 主要靠修正低频及中频来降。
+
+**首轮目标是 0.21–0.23，有明确前提。** 如果固定曲线能解释默认频带内约三到五成的误差平方，半量补偿就对应这个量级。现有数据还无法确定这个比例。固定曲线没有逐帧增益抖动，同一频点的谐波和噪声也乘同一个增益，但抬高噪声占优的频带仍可能拉低宽带 HNR。最容易踩的坑是把单帧随机峰谷拟合进曲线，导致恒等分数下降，却在 ×1.33 和 ×1.5 上失去收益。
