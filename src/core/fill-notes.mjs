@@ -86,9 +86,30 @@ export function trimUnit(unit, maxDurSec, sampleRate) {
  *   opts: { aligned, fill=0.95, vocalTargetDb, reverb, engine, ... }
  */
 export function fillNotes(cfg) {
-  const { accompaniment, sampleRate, notes } = cfg;
+  const { accompaniment, sampleRate, notes: notesIn } = cfg;
   const opts = cfg.opts ?? {};
   const fill = opts.fill ?? 0.95;
+
+  // 防御：音符时间线必须落在伴奏范围内。
+  // 越界的音会被静默丢掉——`vocal[d2]` 的下标检查会跳过它，但 `filled` 仍然照加，
+  // 结果报告写着"已填入 N 个"，成品却是静音（实测伴奏比时间线短时复现：filled=2、人声全零）。
+  // 这里显式裁掉越界音符，并把它计入报告，让"填了几个"和"听到了几个"永远一致。
+  const songDurSec = accompaniment.length / sampleRate;
+  const notes = [];
+  let beyondAccompaniment = 0;
+  for (const n of notesIn) {
+    if (!(n.startSec < songDurSec - 1e-6)) { beyondAccompaniment += 1; continue; }
+    const maxDur = songDurSec - n.startSec;
+    notes.push(n.durSec <= maxDur ? n : { ...n, durSec: maxDur });
+  }
+  if (!notes.length) {
+    return {
+      ok: false,
+      code: 'NOTHING_TO_FILL',
+      message: `音符时间线全部落在伴奏之外（伴奏 ${songDurSec.toFixed(2)} 秒，共 ${notesIn.length} 个音）`,
+    };
+  }
+  // 首尾相接的音会被裁剪，后面的统计沿用裁剪后的时值
   const noteDurRange = [Math.min(...notes.map((n) => n.durSec * fill)), Math.max(...notes.map((n) => n.durSec * fill))];
 
   // 候选池可以来自多个音源：曲子需要的音节数常常超过单个录音能提供的，
@@ -754,6 +775,7 @@ export function fillNotes(cfg) {
       accompanimentPeak: +accompPeak.toFixed(4),
       accompanimentOverLimit: accompOverLimit,
       ltas: ltasStats,
+      beyondAccompaniment,
       sourceConsistency,
       syllableLevels: levelStats,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
