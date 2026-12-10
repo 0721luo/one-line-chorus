@@ -311,7 +311,9 @@ export function chooseVocalOctave(targetsMidi, units, opts = {}) {
 export function processedVoice(voice, sampleRate, cacheKey, opts = {}) {
   const dir = opts.cacheDir ?? '.cache';
   const file = cacheKey ? `${dir}/voice-${hashKey(cacheKey)}.bin` : null;
-  if (file && !opts.noCache) {
+  // 需要 presence 曲线（启发式切分要用）时不能读缓存：
+  // 缓存里只存了 src/analysis，没有 presence，读出来会让启发式路径直接报"不可用"。
+  if (file && !opts.noCache && !opts.needPresence) {
     try {
       const buf = fs.readFileSync(file);
       const headLen = buf.readUInt32LE(0);
@@ -386,7 +388,10 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
   const f0Range = opts.f0Range ?? [80, 450];
 
   const t0 = Date.now();
-  const pv = processedVoice(voice, sampleRate, opts.cacheKey, opts);
+  // 没有强制对齐结果时走启发式切分，那条路径要 presence 曲线，
+  // 而缓存里没有它——所以这种情况必须绕过缓存重算。
+  const needPresence = !(opts.aligned && Array.isArray(opts.aligned.units) && opts.aligned.units.length);
+  const pv = processedVoice(voice, sampleRate, opts.cacheKey, { ...opts, needPresence });
   if (!pv.src) return { units: [], stats: pv.stats };
   const src = pv.src, analysis = pv.analysis;
   const prepMs = Date.now() - t0;

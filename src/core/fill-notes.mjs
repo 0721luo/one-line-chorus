@@ -118,7 +118,33 @@ export function fillNotes(cfg) {
     voice: perSource[0]?.stats ?? {},
   };
   if (units.length < notes.length) {
-    return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于音符数 ${notes.length}` };
+    // 候选不够时自动扩大扫描再试一次：常见于启发式切分（没有强制对齐结果）或音源偏短。
+    // 扩扫只在本来就要失败时付一次代价，不影响正常路径。
+    _t = Date.now();
+    sources.forEach((s, si) => {
+      const r = collectSyllables(s.samples, sampleRate, {
+        ...opts,
+        aligned: s.aligned ?? opts.aligned,
+        cacheKey: s.cacheKey ?? opts.cacheKey,
+        noteDurRange,
+        quickScreen: false,
+        maxCandidates: (opts.maxCandidates ?? Math.max(800, notes.length * 4)) * 3,
+      });
+      const have = new Set(units.map((u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`));
+      for (const u of r.units) {
+        const key = `${si}:${u.startSample}-${u.endSample}`;
+        if (have.has(key)) continue;
+        units.push({ ...u, sourceIndex: si });
+        have.add(key);
+      }
+      if (perSource[si]) perSource[si].widenedCandidates = r.units.length;
+    });
+    tPhase.scan += Date.now() - _t;
+    stats.widened = true;
+    stats.candidates = units.length;
+  }
+  if (units.length < notes.length) {
+    return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于音符数 ${notes.length}（已尝试扩大扫描）。请增加人声源数量/时长，或去掉 --noalign 让切分走强制对齐。` };
   }
 
   // 人声八度：按**模拟复用压力**选，而不是只看覆盖率——
