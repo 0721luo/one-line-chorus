@@ -1,0 +1,29 @@
+三条回归**可以合成一个硬门禁，不能当成同一条音色误差来最小化**。它们测的是谐波之间的相对强弱、宽带能量分布、波形的周期性。三个量会互相影响，但每个都能检出另外两个漏掉的退化。
+
+- **谐波距离守住元音的谐波形状。** `timbre.mjs` 在目标 \(f_0\) 的谐波上取样到 4.5 kHz，与合成参考的 dB 差去均值后算 RMS。即使总高频占比和周期性都很好，把同一频带内的强弱谐波调换，距离仍会变差。 [timbre.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/timbre.mjs:8)
+- **Y3 守住元音的宽带亮度。** 它比较输出与时间加权源段的 \(10\log_{10}(E_{2–6\,\mathrm{kHz}}/E_{0.3–10\,\mathrm{kHz}})\)，同时看中位偏差和最坏偏差。比如削弱 4.5–6 kHz 的谐波，前一项基本看不到，波形也仍可保持周期性，Y3 却能检出。 [check-onset.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-onset.mjs:347)
+- **HNR 守住周期性。** 当前脚本用整数延迟上的归一化自相关。噪声增加、谐波振幅或增益变化过快，都可能让 HNR 降低，即使平均谱形相近。整数延迟也会让读数对 \(f_0\) 和谐波权重敏感，所以单凭 HNR 下降还定位不到噪声支路。 [spectral-check.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/spectral-check.mjs:82) · [Murphy 等人的 HNR 实验](https://pubmed.ncbi.nlm.nih.gov/18345852/)
+
+### 可直接用的合并判据
+
+令 \(D_i\) 为有合成参考的谐波距离，\(B_i\) 为可测元音段的 Y3 绝对偏差，\(H_i^{\rm in},H_i^{\rm out}\) 为 `spectral-check` 的输入、输出 HNR。沿用各脚本的测试样本与统计口径，计算最坏的归一化超限量：
+
+\[
+V=\max\left\{
+\frac{\max_i D_i}{14}-1,\quad
+\frac{\operatorname{median}_i B_i}{3}-1,\quad
+\frac{\max_i B_i}{6}-1,\quad
+\max_i\frac{\max(25,H_i^{\rm in}-7)-H_i^{\rm out}}{7}
+\right\}.
+\]
+
+**\(V\le 0\) 才通过。** 优化循环可以先用 \(V\) 筛选，再用等响 A/B 对通过者排序。没有合成参考的样本沿用现有的「未验证」口径。阈值先取现有门禁。若以后要重标，用可接受样本和三组单轴退化对照，分别扰动谐波形状、宽带亮度、周期性，按目标 \(f_0\) 和移调量覆盖样本，再用留出样本验证各自的阈值。 [run-match.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/run-match.mjs:53) · [spectral-check.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/spectral-check.mjs:242)
+
+第 7 字值得优先排查。记录里的 **33.57 dB 是输入**，固定 26 阶的输出是 **29.28 dB**，自适应版是 **24.84 dB**。这个字的有效下限其实是 **26.57 dB**，由相对降幅门禁决定，自适应版低了 **1.73 dB**。 [基线测量](/D:/timelydocument/hust_haikerson/jamroom-oneline/output/match-tune/metrics.json:105)
+
+### 下一步，按性价比排序
+
+1. **先做两处失败样本的支路消融。** 固定源片段、目标 \(f_0\)、时长和噪声种子，只切换包络参数。导出谐波支路、乘增益后的谐波支路及最终混合。第 7 字同时跑现有 HNR 和按已知目标周期做分数延迟的自相关。若增益前后才拉开，优先查逐 hop 增益调制。若加噪后才拉开，查实际两支路功率比。对 Y3 最坏字，复用同一批帧和频带，直接看亮度偏差来自哪条支路。 [vocoder2.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:446)
+2. **把第一项合成改动落在谐波幅度迁移。** 保持 26 阶、3 次迭代。对源端位置超出可分析频带的谐波，先判定缺测，避免把它们夹到末端频点反复取样。对频带内的谐波，用现有的峰值／底噪比作为置信度，试着把低置信度的 \(\log(A_{\rm src}/E_{\rm src})\) 往邻近可靠谐波的平滑趋势收缩，减少跨过硬阈值时整根谐波突然归零。先用失败字和大移调字做等响 A/B，再跑全套回归。 [vocoder2.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:376)
+
+**全局调倒谱阶数和迭代次数的收益看起来已接近瓶颈。** 框架内最值得验证的余量，是从稀疏源谐波估计激励，再把它迁移到目标谐波网格。高源 \(f_0\) 时，共振峰附近可能只有一两根可用谐波，源激励与滤波器形状很难分开估计。调阶数只能改变对这些观测的拟合。先确认幅度迁移和支路增益有没有可听收益，再决定是否继续投入音色。

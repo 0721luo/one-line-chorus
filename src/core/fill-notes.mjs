@@ -1,4 +1,4 @@
-﻿// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
+// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
 // 与 replace-vocal.mjs 的区别：这里不假设旋律模板、不估计速度，音符位置直接来自原曲人声，
 // 所以节奏天然与原曲一致。
 //
@@ -346,6 +346,28 @@ export function fillNotes(cfg) {
         if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
         done = { unit, use, res };
         break;
+      }
+    }
+    // 再兜底：整段候选都渲染不出来时，换到相邻八度重试。
+    // 典型情况是旋律掉到 70~85Hz 这种低于人声下限的地方，而且音符极短（67~152ms）——
+    // 分析窗比音符本身还长，任何候选都测不出浊音。这时局部损失一次音程，
+    // 也比整字丢掉好（实测第三首因此丢了 19 个字）。
+    if (!done) {
+      for (const s of [12, -12]) {
+        const hz2 = hz * 2 ** (s / 12);
+        if (hz2 < 70 || hz2 > 1200) continue;
+        const alt = planUnits([{ hz: hz2, durSec }], units, { ...opts, keep: 24 });
+        for (const unit of alt[0] ?? []) {
+          tried += 1;
+          const srcDur = (unit.endSample - unit.startSample) / sampleRate;
+          const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+          const res = renderSyllable(use, hz2, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2' });
+          if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
+          done = { unit, use, res, octaveRescue: s / 12 };
+          targets[k] = { hz: hz2, durSec };
+          break;
+        }
+        if (done) break;
       }
     }
     if (!done) { skipped += 1; skipReasons.push({ note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1), candidates: ranked[k].length, reason: lastErr ?? '无候选' }); continue; } // 个别音符失败不阻塞整首，记入报告
