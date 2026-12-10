@@ -331,7 +331,8 @@ export function processedVoice(voice, sampleRate, cacheKey, opts = {}) {
   const sp = separate(d.signal, sampleRate, { mode: 'auto' });
   if (sp.ok === false) return { src: null, analysis: null, stats: { error: sp.message }, cached: false };
   const src = sp.signal, analysis = sp.analysis ?? d.signal;
-  // 注意：presence 数组很大，不能放进 stats（会被写进报告 JSON）
+  // 注意：presence 数组很大，不能放进 stats（会被写进报告 JSON），
+  // 但必须作为**独立字段**返回——启发式回退要靠它定位活跃段。
   const stats = { denoiseNsrDb: d.stats.globalNsrDb, separateStrength: sp.stats.strength, presenceHopSec: d.stats.presenceHopSec };
 
   if (file) {
@@ -344,7 +345,7 @@ export function processedVoice(voice, sampleRate, cacheKey, opts = {}) {
       fs.writeFileSync(file, Buffer.concat([len, head, body]));
     } catch { /* 缓存写失败不影响主流程 */ }
   }
-  return { src, analysis, stats, cached: false };
+  return { src, analysis, stats, presence: d.presence, cached: false };
 }
 
 function hashKey(s) {
@@ -389,7 +390,12 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
   if (!pv.src) return { units: [], stats: pv.stats };
   const src = pv.src, analysis = pv.analysis;
   const prepMs = Date.now() - t0;
-  // 缓存里的 stats 可能带着 presence 数组，去掉再返回
+  // 缓存里的 stats 可能带着 presence 数组，不要把它带进最终报告，
+  // 但**必须在删掉之前留一份**——下面的启发式回退要用它定位活跃段。
+  // 早先这里直接 delete 了，回退分支读的 `d` 又根本不存在，
+  // 于是"没有强制对齐结果"时一走到这条路径就抛 ReferenceError（整个入口不可用）。
+  const presence = pv.presence ?? pv.stats?.presence ?? null;
+  const presenceHopSec = pv.stats?.presenceHopSec ?? 0.0058;
   const baseStats = { ...pv.stats };
   delete baseStats.presence;
 
@@ -485,7 +491,15 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
   }
 
   // 回退：语音存在概率定位活跃段 + 多档固定时长切分
-  const hopSec = d.stats.presenceHopSec, pres = d.presence;
+  if (!presence || !presence.length) {
+    // 没有 presence 曲线就切不出活跃段——明确返回空，而不是带着未定义变量继续跑。
+    stats.source = 'heuristic';
+    stats.regions = 0;
+    stats.candidates = 0;
+    stats.unavailable = '缺少语音存在概率曲线（presence），无法做启发式切分';
+    return { units, stats };
+  }
+  const hopSec = presenceHopSec, pres = presence;
   const regions = [];
   let start = -1;
   const minRegion = opts.minRegionSec ?? 0.5;
@@ -640,10 +654,20 @@ export function replaceVocal(cfg) {
   // 旋律主音放在伴奏的调上（C4=60 基准 + 调性主音音级）
   const tonicMidi = 60 + key.tonicPc + (key.tonicPc > 7 ? -12 : 0);
 
+  // 用实际音符时值收窄候选跨度的时长范围——跨度时长用不上的直接不分析（扫描是最大瓶颈）。
+  // 但范围不能退化：短旋律只有两三个音时，min/max 几乎相等甚至相等，
+  // 跨度筛选会把候选全部滤掉（实测三音旋律下候选为 0，入口直接 NOT_ENOUGH_UNITS）。
+  // 上下沿至少各留 30% 余量，并给一个绝对下限。
+  const durList = alignment.timeline.map((t) => t.durSec * fill).filter((v) => v > 0);
+  const dMin = durList.length ? Math.min(...durList) : 0.3;
+  const dMax = durList.length ? Math.max(...durList) : 1.2;
+  const noteDurRange = [
+    Math.max(0.12, Math.min(dMin, dMax) * 0.7),
+    Math.max(Math.max(dMin, dMax) * 1.3, Math.max(dMin, dMax) + 0.15),
+  ];
   const { units, stats } = collectSyllables(voice, sampleRate, {
     ...opts,
-    // 用实际音符时值收窄候选跨度的时长范围——跨度时长用不上的直接不分析（扫描是最大瓶颈）
-    noteDurRange: [Math.min(...alignment.timeline.map((t) => t.durSec * fill)), Math.max(...alignment.timeline.map((t) => t.durSec * fill))],
+    noteDurRange,
   });
   if (units.length < melody.degrees.length) {
     return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于旋律的 ${melody.degrees.length} 个音` };
@@ -744,6 +768,10 @@ export function replaceVocal(cfg) {
   let maxDiff = 0;
   for (let i = 0; i < accompaniment.length; i += 1) maxDiff = Math.max(maxDiff, Math.abs((mix[i] - vocalBus[i]) - accompaniment[i]));
 
+  // 最终混音峰值：必须在这里重新算——限幅之前的值（pk0）不是成品的峰值，
+  // 而且早先这里还读了一个已经改名的变量，直接抛 ReferenceError（整个入口不可用）。
+  const peak = mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+
   errs.sort((a, b) => a - b);
   // 变速口径：拉长超过 1.2 倍时走"延音"（头尾自然速度 + 中间稳定段循环），
   // 内容并没有被变速；只有**压缩**到 0.8 倍以下才是真正的超范围变速。
@@ -775,7 +803,7 @@ export function replaceVocal(cfg) {
       retried,
       stretch: stretchStats,
       accompanimentMaxSampleDiff: maxDiff,
-      peak: +pk.toFixed(3), vocalScaledToAvoidClipping: over,
+      peak: +peak.toFixed(3), vocalScaledToAvoidClipping: over,
       pitch: errs.length ? { medianCents: +errs[errs.length >> 1].toFixed(2), maxCents: +errs.at(-1).toFixed(2), measured: errs.length } : null,
       rows,
     },

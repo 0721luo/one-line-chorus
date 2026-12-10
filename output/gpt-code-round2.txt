@@ -1,0 +1,34 @@
+**[P1] `replaceVocal()` 的成功路径会抛出 `ReferenceError`。** 第 731 行把峰值变量改成了 `pk0`，第 778 行仍读取 `pk`。用内存音频调用实际入口已复现。应在限幅后计算最终 `mix` 的峰值，供报告使用。另一个已有问题也已复现：没有强制对齐结果时，`collectSyllables()` 第 488 行读取了未定义的 `d`，会更早退出。 [replace-vocal.mjs:731](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:731) · [replace-vocal.mjs:778](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:778) · [replace-vocal.mjs:488](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:488)
+
+### 1. `safeVocalGain`
+
+- **[P2] 队列正确，窗口方向与注释相反。** `dq[head..tail)` 维护单调队列，每个索引最多入队、出队各一次，时间和空间都是 O(n)。620 组有限输入与朴素滑动最小值逐样本一致。但第 42–44 行取的是 `[i-win, i]`，含 `win+1` 个样本。峰值到来时增益立即下降，之后由窗口保持低位，再开始恢复。若要实现 30 ms 前瞻，应让样本 `i` 读取 `[i, i+win]` 的最小值。 [levels.mjs:35](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/levels.mjs:35)
+- **15 ms 是恢复时间常数。** 目标增益固定时，15 ms 后走完约 63.2% 的差值，约 45 ms 后走完 95%。下降分支直接设为当前约束，只有恢复分支使用 `rel`。 [levels.mjs:46](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/levels.mjs:46)
+- **全零人声返回全 `1`。伴奏 `NaN` 遇到非零人声会污染后续增益。** `NaN` 进入队列并抵达队首后，`cur` 一旦变成 `NaN` 就无法恢复。即使人声全零，伴奏里的 `NaN` 仍会进入混音。长度不等时只返回较短长度的增益，两处现有调用都先把人声对齐到伴奏长度。建议在混音入口拒绝非有限样本，并明确辅助函数的长度约定。 [levels.mjs:24](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/levels.mjs:24) · [levels.mjs:49](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/levels.mjs:49) · [fill-notes.mjs:510](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:510) · [replace-vocal.mjs:724](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/replace-vocal.mjs:724)
+- **峰值保证有条件。** 当 `|accomp[i]| ≤ limit` 时，从零到逐样本上界的增益都安全。伴奏本身超限且人声反相时，增益还可能有一个**下界**，继续压低人声会削弱抵消。已用 `accomp=[0.99, 0.9939]`、`vocal=[0.5, -0.02]`、`limit=0.98` 复现，第二个样本从原本可达标的 `0.9739` 回到 `0.9939`。 [levels.mjs:27](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/levels.mjs:27)
+
+### 2. `planTimeline`
+
+**[P2] 循环有上限，但既会集中分配误差，也可能静默返回错误总长。** 设 `m` 为重合成段数，`Δ` 为初始取整总误差，复杂度是 `O(m × min(|Δ|, 100000))`。补样时，被选中的最长段越补越长。实测 196 个等长段、每段理想输出约 100.49 个样本，结果是首段 **196**、其余各 **100**。另一个推导出的极端用例是 200,002 段、每段理想值 77.5，需扣 100,001 次，触发上限后 `outEnd` 会比输出数组长 1，后续电平统计可能越界读取。 [vocoder2.mjs:166](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:166) · [vocoder2.mjs:182](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:182) · [vocoder2.mjs:579](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:579)
+
+`voicedOut` 太小时，正常入口通常先触发 `stretch < 0.3` 的整段回退。若分配器收到 `0 < voicedOut < m`，第 168 行会把预算抬到 `m`，这与请求总长冲突。建议按理想累计边界取整，逐段保证至少 1 个样本并为剩余段预留样本，最后一个边界固定在 `voicedOut`。这样是 O(m)，预算不可行时可明确回退。 [vocoder2.mjs:110](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:110) · [vocoder2.mjs:152](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:152)
+
+### 3. F0 与 FFT 窗
+
+**半窗偏移修对了，亚帧位置仍可能差一帧。** 分析帧从 `0, 256, 512…` 开始。若 `srcCenter - FRAME/2 = 255.6`，FFT 实际从 `256` 开始，正好对应第 1 帧，当前 `floor` 却取第 0 帧。即使先用 `srcStart` 再 `floor`，`srcStart=250` 时也会取第 0 帧，尽管第 1 帧只差 6 个样本。保留当前 FFT 窗位置时，建议用 `round(srcStart / HOP)` 再钳位到有效帧范围。若要求两者使用完全相同的分析窗，则把 FFT 窗起点也对齐到 `si * HOP`，并重跑音色回归。 [analyze.mjs:12](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/analyze.mjs:12) · [vocoder2.mjs:371](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:371)
+
+### 4. `contour` 与八度救援
+
+**[P2] 救援确实会让报告失真。** 第 394 行用 `hz2` 渲染，第 397 行也更新了 `targets[k]`，但第 429–430 行仍用旧 `hz` 写 `target` 和 `shift`。单个救援音可能让两侧音程偏差各漏报或误报 12 个半音。建议统一用成功渲染返回的 `done.res.targetHz`，保留全精度用于统计，展示时再舍入。另一个相关问题是第 372 行找的是上一个有计划目标的位置，已跳过的音也会参与救援方向排序。若要按实际落位排序，应取最后一个成功渲染的音。 [fill-notes.mjs:370](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:370) · [fill-notes.mjs:394](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:394) · [fill-notes.mjs:429](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:429) · [tune.mjs:79](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/tune.mjs:79)
+
+196 个位置的 `find` 开销很小。`rows` 已按 `note` 递增，直接线性扫描相邻两行，仅当 `curr.note === prev.note + 1` 时统计，就能保留跳过缺音的语义。若 `worstSemitones` 表示所有可测音程的最大偏差，应把最大值更新移到 `d > 2` 之外，否则全部偏差都在 2 半音内时会报 `0`。 [fill-notes.mjs:543](D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:543)
+
+### 5. 音色门禁 `V`
+
+**保留 `max`。** 四项齐备时，`V ≤ 0` 等价于四项各自达标。14、3、6 是既有阈值，HNR 的 7 dB 在 `输入−7` 中是容许降幅，在分母里是归一化尺度。正分母只改变超限排序，不改变通过条件。比如同样超 1 dB，Y3 中位项的分数是谐波距离项的约 4.7 倍。若只做门禁，建议同时报告各项离阈值的有符号 dB 差。若还要用 `V` 给调参结果排名，再用固定样本集上的波动或经验证的容差标定尺度。 [check-timbre-gate.mjs:43](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-timbre-gate.mjs:43) · [check-timbre-gate.mjs:96](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-timbre-gate.mjs:96)
+
+**[P2] 四个汇总值有限，仍可能漏掉应测样本。** 谐波距离和 HNR 先过滤无效行，Y3 只读取汇总值。内存复现中，两个预期字只剩一个字有数据，仍然 `PASS`。建议按回归夹具固定各项应测的 `noteIndex`，缺失时明确列出并失败。Y3 还存在阈值精度差异：生产者先把 JSON 四舍五入到两位小数，却用原值判定，所以 `6.004 dB` 在原检查中失败，在合并门禁中会以 `6.00 dB` 通过。应共用未舍入的判定值。 [check-timbre-gate.mjs:45](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-timbre-gate.mjs:45) · [check-timbre-gate.mjs:57](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-timbre-gate.mjs:57) · [check-onset.mjs:396](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-onset.mjs:396) · [check-onset.mjs:407](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-onset.mjs:407)
+
+另有一处合并规则偏差。`run-song` 用组内平均 MIDI 判断下一音能否合并。等长、间隔满足条件时，实测 `60→62→59` 会合并三音，虽然最后跳了 3 半音。若规则约束原始相邻音符，应单独保存上一原始音的 MIDI，用它判断，组均值只用于输出。 [run-song.mjs:99](D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/run-song.mjs:99)
+
+全程只读。验证使用内存音频、合成时间轴和模拟指标报告，未重跑整曲。
