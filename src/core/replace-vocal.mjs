@@ -589,7 +589,7 @@ export function planUnits(targets, units, opts = {}) {
   // 音源谱不一致的惩罚系数（每 dB 扣多少分）。默认 1：实测把相邻音节的源谱跳变
   // 从 1.7~2.0dB 压到 1.0~1.2dB（−40%~−48%），代价是音高 +0.5 音分、逐音节音色 +0.015。
   // 要退回旧行为用 sourceTimbreCost: 0。
-  const srcTimbreCost = opts.sourceTimbreCost ?? 1;
+  const srcTimbreCost = opts.sourceTimbreCost ?? 15;
   const canRemove = pool.length > targets.length * 2;
   for (const { i } of order) {
     const hz = targets[i].hz, durSec = targets[i].durSec;

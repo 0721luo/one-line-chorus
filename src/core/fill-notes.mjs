@@ -272,7 +272,7 @@ export function fillNotes(cfg) {
   if (missing > 0) {
     const base = opts.maxShiftSemitones ?? 9;
     for (const limit of [base + 3, base + 6]) {
-      const r = planUnits(targets, units, { ...opts, maxShiftSemitones: limit, usedTexts });
+      const r = planUnits(targets, units, { ...opts, maxShiftSemitones: limit, usedTexts, sourceDeviation });
       const m = r.filter((l) => !l.length).length;
       if (m < missing) { ranked = ranked.map((l, i) => (l.length ? l : r[i])); missing = r.filter((l) => !l.length).length; stats.relaxedShiftLimit = limit; }
       if (missing === 0) break;
@@ -286,7 +286,7 @@ export function fillNotes(cfg) {
     for (const i of holes) {
       for (const shift of [12, -12]) {
         const alt = { hz: targets[i].hz * 2 ** (shift / 12), durSec: targets[i].durSec };
-        const r = planUnits([alt], units, { ...opts, usedTexts });
+        const r = planUnits([alt], units, { ...opts, usedTexts, sourceDeviation });
         if (r[0].length) { ranked[i] = r[0]; perNoteOctave.set(i, shift / 12); targets[i] = alt; break; }
       }
     }
@@ -405,7 +405,7 @@ export function fillNotes(cfg) {
     // 兜底：排名靠前的候选全都渲染失败时，从该位置的**全部可行候选**里再试一批。
     // （合并多音源后排名会变，前 5 名可能恰好都是渲染不出来的那种。）
     if (!done) {
-      const extra = planUnits([{ hz, durSec }], units, { ...opts, keep: 40 });
+      const extra = planUnits([{ hz, durSec }], units, { ...opts, keep: 40, sourceDeviation });
       for (const unit of extra[0] ?? []) {
         tried += 1;
         const srcDur = (unit.endSample - unit.startSample) / sampleRate;
@@ -443,7 +443,7 @@ export function fillNotes(cfg) {
       for (const { s } of dirs) {
         const hz2 = hz * 2 ** (s / 12);
         if (hz2 < 70 || hz2 > 1200) continue;
-        const alt = planUnits([{ hz: hz2, durSec }], units, { ...opts, keep: 24 });
+        const alt = planUnits([{ hz: hz2, durSec }], units, { ...opts, keep: 24, sourceDeviation });
         for (const unit of alt[0] ?? []) {
           tried += 1;
           const srcDur = (unit.endSample - unit.startSample) / sampleRate;
