@@ -464,7 +464,7 @@ export function planUnits(targets, units, opts = {}) {
     const st = stretchOf(u, dur);
     return st >= sMin && st <= sMax;
   };
-  return targets.map(({ hz, durSec }) => {
+  return targets.map(({ hz, durSec }, ti) => {
     const scored = [];
     for (let i = 0; i < pool.length; i += 1) {
       if (!feasible(pool[i], hz, durSec)) continue;
@@ -475,7 +475,9 @@ export function planUnits(targets, units, opts = {}) {
     }
     scored.sort((a, b) => b.val - a.val);
     const list = scored.slice(0, keep).map((s) => pool[s.i]);
-    if (scored.length) pool.splice(scored[0].i, 1); // 首选不与别的音复用
+    // 首选音节从池里移除，避免不同音复用同一段音频——但**候选比音符多不了多少时不能这样做**，
+    // 否则排在后面的音符会无候选可用（实测：208 个音符抢 249 个候选，98 个音找不到）。
+    if (scored.length && pool.length > targets.length * 2) pool.splice(scored[0].i, 1);
     return list;
   });
 }

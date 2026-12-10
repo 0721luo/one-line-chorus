@@ -1,0 +1,105 @@
+// 职责：完整流水线——原曲 → 分离 → 扒谱 → 分词 → 调音填入 → 合成。
+//   S1 Demucs 分离出原曲人声与伴奏
+//   S2 从原曲人声扒出音符（音高 + 起止时间）
+//   S3 输入语音用 FunASR 分词，逐字分析音高
+//   S4 逐音符挑音节、调音、适当加减速（超 1.2 倍走延音，不整体变速）
+//   S5 伴奏逐样本不动，人声叠加；峰值按逐样本求安全增益
+// 用法：
+//   node src/spike/run-song.mjs --song <原曲.wav> --voice <人声源.wav> --out <标签>
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { decodeWav, encodeWav } from '../core/voice/dsp.js';
+import { separateSong, separatorAvailable } from '../core/separator.mjs';
+import { transcribe } from './transcribe.mjs';
+import { alignerAvailable, runAligner } from '../core/aligner.mjs';
+import { fillNotes } from '../core/fill-notes.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const OUT = path.join(ROOT, 'output', 'song');
+fs.mkdirSync(OUT, { recursive: true });
+
+function parseArgs(argv) {
+  const o = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    if (!argv[i].startsWith('--')) continue;
+    const k = argv[i].slice(2);
+    o[k] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true;
+  }
+  return o;
+}
+const args = parseArgs(process.argv.slice(2));
+const songPath = args.song, voicePath = args.voice, tag = args.out ?? 'song';
+if (!songPath || !voicePath) { console.error('必须用 --song 和 --voice 指定原曲与人声源'); process.exit(2); }
+
+const t0 = Date.now();
+console.log('=== 原曲人声替换流水线 ===');
+console.log(`  原曲：${songPath}`);
+console.log(`  人声源：${voicePath}`);
+
+// ---- S1 分离 ----
+const s1 = Date.now();
+if (!separatorAvailable()) { console.error('S1 失败：分离器不可用（需要 tools/aligner 里的 Demucs）'); process.exit(1); }
+const sep = separateSong(path.join(ROOT, songPath), { force: args.forcesep === true });
+if (!sep.ok) { console.error(`S1 失败：${sep.message}`); process.exit(1); }
+console.log(`\n[S1 分离] ${sep.cached ? '命中缓存' : '新分离'}，${((Date.now() - s1) / 1000).toFixed(1)}s`);
+const accWav = decodeWav(new Uint8Array(fs.readFileSync(sep.accompPath)));
+const vocWav = decodeWav(new Uint8Array(fs.readFileSync(sep.vocalPath)));
+const SR = accWav.sampleRate;
+console.log(`  采样率 ${SR}Hz，时长 ${(accWav.channels[0].length / SR).toFixed(1)}s`);
+
+// ---- S2 扒谱 ----
+const s2 = Date.now();
+const tr = transcribe(vocWav.channels[0], SR, args.maxnote ? { minNoteSec: Number(args.maxnote) } : {});
+console.log(`\n[S2 扒谱] ${tr.notes.length} 个音符（原始切分 ${tr.stats.rawNotes}），平均 ${tr.stats.avgNoteSec}s，${((Date.now() - s2) / 1000).toFixed(1)}s`);
+const midiHist = {};
+for (const n of tr.notes) midiHist[n.midiRounded] = (midiHist[n.midiRounded] ?? 0) + 1;
+console.log(`  音高分布：${Object.entries(midiHist).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([m, c]) => `MIDI${m}×${c}`).join('  ')}`);
+
+// ---- S3 分词 ----
+const s3 = Date.now();
+let aligned = null;
+if (!args.noalign && alignerAvailable()) {
+  aligned = runAligner(path.join(ROOT, voicePath), { force: args.forcealign === true });
+  if (aligned) console.log(`\n[S3 分词] FunASR 识别 ${aligned.units.length} 个字，${((Date.now() - s3) / 1000).toFixed(1)}s`);
+  else console.log('\n[S3 分词] 对齐器不可用，回退到启发式切分');
+} else {
+  console.log('\n[S3 分词] 已关闭强制对齐，使用启发式切分');
+}
+
+// ---- S4 + S5 填入与合成 ----
+const s4 = Date.now();
+const res = fillNotes({
+  accompaniment: accWav.channels[0],
+  sampleRate: SR,
+  notes: tr.notes,
+  voice: decodeWav(new Uint8Array(fs.readFileSync(path.join(ROOT, voicePath)))).channels[0],
+  opts: {
+    ...(aligned ? { aligned } : {}),
+    cacheKey: `${voicePath}|${fs.statSync(path.join(ROOT, voicePath)).mtimeMs}|${SR}`,
+    ...(args.nocache ? { noCache: true } : {}),
+    ...(args.noreverb ? { reverb: false } : {}),
+  },
+});
+if (res.ok === false) { console.error(`\nS4 失败：${res.code} ${res.message}`); process.exit(1); }
+const r = res.report;
+console.log(`\n[S4 填入] ${r.filled}/${r.notes} 个音符填入，${r.skipped} 个跳过，${r.retried} 个用到备选，${((Date.now() - s4) / 1000).toFixed(1)}s`);
+console.log(`  候选音节 ${r.voice.candidates} 个；人声八度移 ${r.vocalOctave.shift}`);
+console.log(`  变速：${r.stretch.inRange} 个在 0.8~1.2 内，${r.stretch.sustained} 个走延音（不变速），${r.stretch.overCompressed} 个压缩到 0.8 以下`);
+if (r.pitch) console.log(`  音高误差：中位 ${r.pitch.medianCents} 音分，最大 ${r.pitch.maxCents} 音分（${r.pitch.measured}/${r.filled} 可测）`);
+console.log(`\n[S5 合成] 伴奏逐样本差 ${r.accompanimentMaxSampleDiff.toExponential(2)}；峰值 ${r.peak}（人声安全增益 ${r.peakGain}）`);
+
+fs.writeFileSync(path.join(OUT, `${tag}.wav`), encodeWav([res.mix], SR));
+fs.writeFileSync(path.join(OUT, `${tag}-vocal.wav`), encodeWav([res.vocalBus], SR));
+fs.writeFileSync(path.join(OUT, `${tag}-accomp.wav`), encodeWav([res.accompaniment], SR));
+fs.writeFileSync(path.join(OUT, `${tag}-baseline.wav`), encodeWav([res.baseline], SR));
+fs.writeFileSync(path.join(OUT, `${tag}.json`), JSON.stringify({
+  generatedAt: new Date().toISOString(), song: songPath, voice: voicePath,
+  stems: { vocal: sep.vocalPath, accomp: sep.accompPath, cached: sep.cached },
+  transcription: { notes: tr.notes, stats: tr.stats },
+  baselinePath: path.join(OUT, `${tag}-baseline.wav`), ...r,
+}, null, 2), 'utf8');
+console.log(`\n总耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+console.log(`成品：output/song/${tag}.wav（人声总线 -vocal.wav / 伴奏总线 -accomp.wav / 报告 ${tag}.json）`);

@@ -13,15 +13,17 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 
 export const TRANSCRIBE_DEFAULTS = {
-  frame: 1024,
-  hop: 256,
+  frameMs: 46,            // 窗长 46ms（低音区取长端）
+  hopMs: 10,              // 步长 10ms
   f0Min: 70,
   f0Max: 1200,
   minNoteSec: 0.06,       // 短于 60ms 的不算音符
-  pitchStepSemitones: 1,  // 相邻帧音高差超过 1 半音视为换音
-  pitchStepHoldSec: 0.03, // 且持续 30ms 以上才切
-  energyValleyDb: 12,     // 能量谷比两侧低 12dB 也切
+  pitchStepSemitones: 0.9,// 前后稳定区音高中位数相差 ≥0.9 半音视为换音
+  pitchStepHoldSec: 0.04, // 新音高要保持 40ms 才切
+  gapBridgeSec: 0.025,    // ≤25ms 的短掉帧，两侧同音时桥接
+  energyValleyDb: 6,      // 能量谷比两侧低 6dB 也切
   voicedMinRatio: 0.5,    // 音符内浊音帧占比低于 0.5 的丢弃
+  mergeGapSec: 0.04,      // 同音高相邻音符合并的间隔上限（太大容易吞掉同音重唱）
 };
 
 /**
@@ -32,13 +34,30 @@ export const TRANSCRIBE_DEFAULTS = {
  */
 export function transcribe(x, sampleRate, opts = {}) {
   const o = { ...TRANSCRIBE_DEFAULTS, ...opts };
-  const { frame, hop } = o;
+  // 帧长取 2 的幂（FFT 需要），按目标时长就近取值
+  const pow2 = (v) => 2 ** Math.round(Math.log2(v));
+  const frame = pow2((o.frameMs / 1000) * sampleRate);
+  const hop = Math.max(1, Math.round((o.hopMs / 1000) * sampleRate));
   const hopSec = hop / sampleRate;
 
   const tr = pitchTrack(x, sampleRate, { frame, hop, band: [o.f0Min, o.f0Max] });
   const f0 = Float32Array.from(medianFilter(tr.f0, 3));
-  // 八度消歧：YIN 在高次谐波强时会锁到 2×f0
   resolveOctaveTrack(f0, x, sampleRate, { frame, hop });
+
+  // 桥接短掉帧：≤gapBridgeSec 的清音段，两侧音高相差 <0.9 半音时填上（否则长音会被切碎）
+  const gapFrames = Math.max(1, Math.round(o.gapBridgeSec / hopSec));
+  for (let t = 1; t < f0.length; t += 1) {
+    if (f0[t] > 0) continue;
+    let e = t;
+    while (e < f0.length && !(f0[e] > 0)) e += 1;
+    if (e - t <= gapFrames && t > 0 && e < f0.length) {
+      const a = f0[t - 1], b = f0[e];
+      if (Math.abs(12 * Math.log2(b / a)) < o.pitchStepSemitones) {
+        for (let k = t; k < e; k += 1) f0[k] = a + ((b - a) * (k - t + 1)) / (e - t + 1);
+      }
+    }
+    t = e;
+  }
 
   // 逐帧能量（dB）
   const energy = new Float32Array(f0.length);
@@ -50,20 +69,29 @@ export function transcribe(x, sampleRate, opts = {}) {
   }
 
   const voiced = (t) => f0[t] > 0;
+  // 稳定区中位数：取未来 hold 帧的中位数，与"已确认的当前音高"比较，
+  // 而不是逐帧差——逐帧差会漏掉渐变的半音，也会被音高抖动切碎。
+  const holdFrames = Math.max(2, Math.round(o.pitchStepHoldSec / hopSec));
+  const medianOf = (a, b) => {
+    const v = [];
+    for (let t = a; t < b && t < f0.length; t += 1) if (f0[t] > 0) v.push(f0[t]);
+    if (!v.length) return 0;
+    v.sort((p, q) => p - q);
+    return v[v.length >> 1];
+  };
+
   const notes = [];
-  let start = -1;
+  let start = -1, curPitch = 0;
   const flush = (end) => {
     if (start < 0 || end <= start) return;
     const dur = (end - start) * hopSec;
     if (dur < o.minNoteSec) return;
     const vals = [];
-    let v = 0;
-    for (let t = start; t < end; t += 1) { if (voiced(t)) { v += 1; vals.push(f0[t]); } }
+    for (let t = start; t < end; t += 1) if (voiced(t)) vals.push(f0[t]);
     if (vals.length / (end - start) < o.voicedMinRatio || !vals.length) return;
     vals.sort((a, b) => a - b);
     const med = vals[vals.length >> 1];
     const midi = 69 + 12 * Math.log2(med / 440);
-    // 置信度：音高稳定性（离散度越小越可信）
     let dev = 0;
     for (const val of vals) dev += Math.abs(12 * Math.log2(val / med));
     notes.push({
@@ -79,28 +107,22 @@ export function transcribe(x, sampleRate, opts = {}) {
   };
 
   for (let t = 1; t < f0.length; t += 1) {
-    if (start < 0) { if (voiced(t)) start = t; continue; }
+    if (start < 0) { if (voiced(t)) { start = t; curPitch = medianOf(t, t + holdFrames); } continue; }
     let cut = false;
-    // 1) 清音 → 音符结束
     if (!voiced(t)) cut = true;
-    // 2) 音高跳变且持续
     else {
-      const step = Math.abs(12 * Math.log2(f0[t] / f0[t - 1]));
-      if (step >= o.pitchStepSemitones) {
-        const hold = Math.max(1, Math.round(o.pitchStepHoldSec / hopSec));
-        let stable = true;
-        for (let k = 1; k <= hold && t + k < f0.length; k += 1) {
-          if (!voiced(t + k) || Math.abs(12 * Math.log2(f0[t + k] / f0[t])) >= o.pitchStepSemitones) { stable = false; break; }
-        }
-        if (stable) cut = true;
+      const ahead = medianOf(t, t + holdFrames);
+      if (ahead > 0 && curPitch > 0 && Math.abs(12 * Math.log2(ahead / curPitch)) >= o.pitchStepSemitones) {
+        // 回标边界：新音高的稳定区从 t 开始
+        cut = true;
+        curPitch = ahead;
       }
     }
-    // 3) 能量谷
     if (!cut && t > start + 2) {
-      const prev = energy[t - 1], cur = energy[t];
-      if (prev - cur >= o.energyValleyDb && energy[t - 2] - cur >= o.energyValleyDb) cut = true;
+      const cur = energy[t];
+      if (energy[t - 1] - cur >= o.energyValleyDb && energy[t - 2] - cur >= o.energyValleyDb) cut = true;
     }
-    if (cut) { flush(t); start = voiced(t) ? t : -1; }
+    if (cut) { flush(t); start = voiced(t) ? t : -1; if (start >= 0 && curPitch <= 0) curPitch = medianOf(t, t + holdFrames); }
   }
   flush(f0.length);
 
@@ -123,7 +145,7 @@ export function transcribe(x, sampleRate, opts = {}) {
  */
 export function postProcess(notes, o = {}) {
   const minNoteSec = o.minNoteSec ?? 0.06;
-  const mergeGapSec = o.mergeGapSec ?? 0.08;
+  const mergeGapSec = o.mergeGapSec ?? 0.04;
   if (!notes.length) return [];
 
   // 1) 八度离群修复：与前后邻居相差约 12/24 半音的短音，吸附到邻居的八度
