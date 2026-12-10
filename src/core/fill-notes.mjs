@@ -11,7 +11,7 @@
 import { safeVocalGain, maxSafeGain } from './voice/levels.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
-import { formantDistance, ltasDistance, longTermLogSpectrum } from './formant.mjs';
+import { formantDistance, ltasDistance, longTermLogSpectrum, frameWiseEnvelopeDelta } from './formant.mjs';
 import { collectSyllables, planUnits, chooseVocalOctave } from './replace-vocal.mjs';
 
 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -605,6 +605,7 @@ export function fillNotes(cfg) {
   // 这一级在 `timbre` 指标里看不到（那一项量的是干声），但它是**送到听众耳朵里**的最后一道。
   // 实测开压缩时这一层的距离和干声本身的重合成代价同量级甚至更大。
   let polishDelta = null;
+  let polishDeltaDb = null;
   try {
     // 不能要求两段等长：开混响时 `tuneStem` 会在尾部接一段混响尾音，长度就不等了，
     // 早前用 `vOut.length === vocal.length` 做前提，结果默认配置下这一项永远是 null
@@ -612,6 +613,9 @@ export function fillNotes(cfg) {
     if (polished.ok && vocal.length > 2048) {
       const m = Math.min(vocal.length, vOut.length);
       polishDelta = +formantDistance(vocal.subarray(0, m), vOut.subarray(0, m), sampleRate).toFixed(3);
+      // 逐帧口径：`formantDistance` 只在各自活跃区中间取**一帧**，干湿声对齐稍差时
+      // 两帧可能落在不同音节上。逐帧比再取中位数更稳，也能给出 P90。
+      polishDeltaDb = frameWiseEnvelopeDelta(vocal.subarray(0, m), vOut.subarray(0, m), sampleRate);
     }
   } catch { /* 度量失败不影响主流程 */ }
   const vocalBus = new Float32Array(accompaniment.length);
@@ -771,6 +775,7 @@ export function fillNotes(cfg) {
       contour,
       timbre: timbreStats,
       polishDelta,
+      polishDeltaDb,
       peakLimit: limit,
       accompanimentPeak: +accompPeak.toFixed(4),
       accompanimentOverLimit: accompOverLimit,

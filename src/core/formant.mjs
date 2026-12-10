@@ -97,6 +97,48 @@ export function formantDistance(inBuf, outBuf, sampleRate, N = 2048, opts = {}) 
   return Math.sqrt(s / kMax);
 }
 
+/**
+ * 逐帧比较两段信号的谱包络差，返回中位数与 P90（dB）。
+ *
+ * 为什么需要它：`formantDistance` 只在各自的**活跃区中间取一帧**比较。
+ * 两段信号只要内容对齐不完美（比如干声与加了混响的湿声），
+ * 选中的那一帧可能落在不同音节上，单个数字就会失真。
+ * 这里改成在同一时间网格上逐帧比、再取中位数，对"整段被改了多少"更稳。
+ *
+ * 只在**两侧都有能量**的帧上统计（低于 thresh 的帧跳过），避免拿静音帧充数。
+ * @returns {{medianDb:number, p90Db:number, frames:number}|null}
+ */
+export function frameWiseEnvelopeDelta(a, b, sampleRate, N = 2048, opts = {}) {
+  if (!(a instanceof Float32Array) || !(b instanceof Float32Array)) return null;
+  const maxHz = opts.maxHz ?? 5000;
+  const thresh = opts.thresh ?? 1e-4;
+  const hop = N >> 1;
+  const n = Math.min(a.length, b.length);
+  if (n < N) return null;
+  const kMax = Math.max(2, Math.floor((maxHz * N) / sampleRate) + 1);
+  const vals = [];
+  for (let off = 0; off + N <= n; off += hop) {
+    let ea = 0, eb = 0;
+    for (let i = 0; i < N; i += 1) { ea += a[off + i] ** 2; eb += b[off + i] ** 2; }
+    if (Math.sqrt(ea / N) < thresh || Math.sqrt(eb / N) < thresh) continue;
+    const la = cepstralLogEnvelope(a.subarray(off, off + N), sampleRate, N);
+    const lb = cepstralLogEnvelope(b.subarray(off, off + N), sampleRate, N);
+    let ma = 0, mb = 0;
+    for (let k = 0; k < kMax; k += 1) { ma += la[k]; mb += lb[k]; }
+    ma /= kMax; mb /= kMax;
+    let s = 0;
+    for (let k = 0; k < kMax; k += 1) { const d = (la[k] - ma) - (lb[k] - mb); s += d * d; }
+    vals.push(Math.sqrt(s / kMax) * 4.3429448); // 幅度比 → dB
+  }
+  if (!vals.length) return null;
+  vals.sort((x, y) => x - y);
+  return {
+    medianDb: +vals[vals.length >> 1].toFixed(3),
+    p90Db: +vals[Math.floor(vals.length * 0.9)].toFixed(3),
+    frames: vals.length,
+  };
+}
+
 /** RMS / 峰值 / 有效区长度，用于报告。 */
 export function rmsOf(x) {
   let s = 0;
