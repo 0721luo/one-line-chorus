@@ -210,6 +210,18 @@ if (r.accompanimentOverLimit) {
   console.log('        伴奏一个样本都不能动，所以成品峰值只能跟着它——这不是限幅失效。');
 }
 
+// 复用告警：`duplicatedSyllables` 大于 0 意味着同一段源波形在成品里出现了多次。
+// 这是能直接听出来的东西（同一口气反复出现），也是**候选不够**的信号。
+// 之前它只会静默地出现在报告里——第 22 轮就因此差点把一次"第三首复用 0→13"的回归放过去，
+// 因为控制台一切正常。现在必须显式告警，并且写进报告。
+const reuseWarning = r.duplicatedSyllables > 0 ? {
+  duplicatedSyllables: r.duplicatedSyllables,
+  ratio: +(r.duplicatedSyllables / Math.max(1, r.filled)).toFixed(3),
+  message: `有 ${r.duplicatedSyllables} 个音节复用了同一段源音频（占已填 ${(100 * r.duplicatedSyllables / Math.max(1, r.filled)).toFixed(0)}%）。`
+    + '通常是候选不足：可以加音源、调大 --candidates，或放宽 --srctimbre。',
+} : null;
+if (reuseWarning) console.log(`\n[警告] ${reuseWarning.message}`);
+
 fs.writeFileSync(path.join(OUT, `${tag}.wav`), encodeWav([res.mix], SR));
 fs.writeFileSync(path.join(OUT, `${tag}-vocal.wav`), encodeWav([res.vocalBus], SR));
 fs.writeFileSync(path.join(OUT, `${tag}-accomp.wav`), encodeWav([res.accompaniment], SR));
@@ -221,6 +233,8 @@ fs.writeFileSync(path.join(OUT, `${tag}.json`), JSON.stringify({
   timelineKind, charNotes,
   // 近乎纯伴奏时"成品几乎只有伴奏"这件事必须**机器可读**，不能只打在控制台上
   instrumentalWarning,
+  // 同上：复用也必须机器可读 + 显式告警
+  reuseWarning,
   baselinePath: path.join(OUT, `${tag}-baseline.wav`), ...r,
 }, null, 2), 'utf8');
 console.log(`\n总耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
