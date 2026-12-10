@@ -1,0 +1,78 @@
+{
+  "src": "output/stems/BV1BUCwz8Ee6/vocal.wav",
+  "baseF0": 349.1075134277344,
+  "rows": [
+    {
+      "cfg": "{\"cepOrder\":60,\"aperiodic\":false}",
+      "formantDist": 0.4788292034276917,
+      "envCorr": 0.9798897359642867,
+      "cents": 0.44887418523848444,
+      "ms": 98.25,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":60}",
+      "formantDist": 0.5172589074688833,
+      "envCorr": 0.9773426485362826,
+      "cents": 0.5230848188123977,
+      "ms": 96,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":60,\"envMethod\":\"true\"}",
+      "formantDist": 0.5172589074688833,
+      "envCorr": 0.9773426485362826,
+      "cents": 0.5230848188123977,
+      "ms": 106.5,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":60,\"aperiodic\":true}",
+      "formantDist": 0.5172589074688833,
+      "envCorr": 0.9773426485362826,
+      "cents": 0.5230848188123977,
+      "ms": 113.75,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":80}",
+      "formantDist": 0.5233073987631415,
+      "envCorr": 0.9768358887513033,
+      "cents": 299.62505381814736,
+      "ms": 116.5,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":60,\"envMethod\":\"harmonic\"}",
+      "formantDist": 0.5380533312697858,
+      "envCorr": 0.976044765232113,
+      "cents": 300.3133884267135,
+      "ms": 177.5,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":120}",
+      "formantDist": 0.5463251185775743,
+      "envCorr": 0.9753472294260095,
+      "cents": 299.83015585236717,
+      "ms": 95.25,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":40}",
+      "formantDist": 0.552699990188324,
+      "envCorr": 0.9739033585136441,
+      "cents": 0.4727441623081276,
+      "ms": 94.5,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":26}",
+      "formantDist": 0.5963987901820405,
+      "envCorr": 0.9723643631494909,
+      "cents": 0.44712384828181145,
+      "ms": 104.75,
+      "fail": 0
+    }
+  ]
+}

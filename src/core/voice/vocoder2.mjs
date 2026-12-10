@@ -264,7 +264,11 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   const sMax = opts.maxStretch ?? 12;
   if (!(stretch >= 0.3 && stretch <= sMax)) return { ok: false, code: 'NO_FEASIBLE_MATCH', message: `时长比越界（${stretch.toFixed(2)}，允许 0.3~${sMax}）` };
 
-  const cepOrder = opts.cepOrder ?? 26;
+  // 倒谱阶数决定包络分辨率：约等于 sr/order 的频率尺度。
+  // 26 阶在 22050Hz 下只有 848Hz 分辨率，会把共振峰（带宽 100~300Hz）抹平，
+  // 实测谱包络距离 0.596；提到 60 阶（约 368Hz 分辨率）后降到 0.517，
+  // 再往上（80/120 阶）收益消失且开始把谐波结构也算进包络。
+  const cepOrder = opts.cepOrder ?? 60;
   const fineClampMax = opts.fineClampMax ?? 20;
   const vibDepthCents = opts.vibratoCents ?? 0;
   // 轻处理分析副本：f0 兜底、谱包络与支路电平都用它；辅音回填始终用原始波形。
