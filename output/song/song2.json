@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T22:14:34.759Z",
+  "generatedAt": "2026-12-10T22:21:25.706Z",
   "song": "samples/tigers/BV1df4y1R7uw-22k.wav",
   "voice": {
     "candidates": 2264,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 18,
+          "prepMs": 20,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 496,
-          "scanMs": 86,
+          "scanMs": 88,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 16,
+          "prepMs": 15,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 697,
-          "scanMs": 113,
+          "scanMs": 102,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -23.139965137191957,
           "separateStrength": 0.0803053125089193,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 23,
+          "prepMs": 18,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 531,
-          "scanMs": 67,
+          "scanMs": 75,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -31.6261036523736,
           "separateStrength": 0.7541408216563785,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 17,
+          "prepMs": 24,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 451,
           "spans": 800,
           "candidates": 540,
-          "scanMs": 97,
+          "scanMs": 78,
           "scanCached": true
         }
       }
@@ -78,13 +78,13 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 18,
+      "prepMs": 20,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 496,
-      "scanMs": 86,
+      "scanMs": 88,
       "scanCached": true
     },
     "octaveFolded": 136,
@@ -5455,10 +5455,10 @@
   ],
   "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\song2-baseline.wav",
   "timings": {
-    "scanMs": 438,
-    "planMs": 1295,
-    "renderMs": 11150,
-    "postMs": 4438
+    "scanMs": 420,
+    "planMs": 1293,
+    "renderMs": 11321,
+    "postMs": 4487
   },
   "contour": {
     "pairs": 135,
@@ -5503,7 +5503,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 160,
-  "renderSynthMs": 11031,
+  "renderSynthMs": 11186,
   "notes": 136,
   "filled": 136,
   "skipped": 0,
