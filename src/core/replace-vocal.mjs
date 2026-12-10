@@ -448,7 +448,9 @@ export function planUnits(targets, units, opts = {}) {
   const maxShift = opts.maxShiftSemitones ?? 9;
   // 唱歌时一个音节本来就要拖长（长音可达 2 拍），合成器上限是 12。
   const sMin = opts.stretchMin ?? 0.3, sMax = opts.stretchMax ?? 12;
-  const keep = opts.keep ?? 5;
+  // 每个位置保留多少个候选供渲染时重试。太少会让去重后列表变空、
+  // 迫使同一段源音频被反复复用（实测 keep=5 时 112 个位置只用到 71 个不同片段）。
+  const keep = opts.keep ?? 16;
   const shiftCost = opts.shiftCost ?? 0.08;
   // 一个音应当只唱一个字。多字组合虽然能满足时长，但听感上是一个音里塞了好几个音节，
   // 吐字会糊（实测字错误率 86.8%）——所以给多字单位加惩罚，能用单字就不用组合。

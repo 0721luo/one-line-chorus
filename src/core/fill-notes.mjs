@@ -14,28 +14,49 @@ import { collectSyllables, planUnits, chooseVocalOctave } from './replace-vocal.
 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 /**
- * 把过长的音节裁短到指定时长（保留起音与元音前段，砍掉尾部）。
+ * 把过长的音节裁短到指定时长（保留浊音/元音，砍掉尾部）。
  * 用于"目标音符比候选音节短"的情况——裁短元音尾部比整体压缩更自然，
  * 这样就不必把变速压到 0.8 倍以下。
+ *
+ * 注意不能简单截断前 N 个样本：短音节的辅音占比大，直接截断很可能把整段元音裁掉，
+ * 渲染出来就没有浊音了（实测 10 个位置因此失败）。所以裁短后要检查浊音帧数，
+ * 不够就把窗口往后挪到浊音区。
  */
 export function trimUnit(unit, maxDurSec, sampleRate) {
   const maxLen = Math.round(maxDurSec * sampleRate);
   const n = unit.samples.length;
   if (n <= maxLen) return unit;
-  const ratio = maxLen / n;
-  const frames = unit.voicedMask ? Math.max(2, Math.round(unit.voicedMask.length * ratio)) : 0;
-  const f0Frames = unit.f0Frames ? unit.f0Frames.slice(0, frames) : unit.f0Frames;
-  const voicedMask = unit.voicedMask ? unit.voicedMask.slice(0, frames) : unit.voicedMask;
+  const hop = unit.hop ?? 256;
+  const totalFrames = unit.voicedMask ? unit.voicedMask.length : Math.ceil(n / hop);
+  const keepFrames = Math.max(2, Math.floor(maxLen / hop));
+
+  // 找一个长度为 keepFrames 的窗口，里面浊音帧尽量多（滑动求和）
+  let bestStart = 0, bestVoiced = -1;
+  if (unit.voicedMask) {
+    for (let s = 0; s + keepFrames <= totalFrames; s += 1) {
+      let v = 0;
+      for (let k = s; k < s + keepFrames; k += 1) if (unit.voicedMask[k] === 1) v += 1;
+      if (v > bestVoiced) { bestVoiced = v; bestStart = s; }
+    }
+  }
+  const startFrame = bestStart;
+  const startSample = Math.min(n - maxLen, startFrame * hop);
+  const cut = Math.max(0, startSample);
+
+  const frames = Math.max(2, Math.min(keepFrames, totalFrames - startFrame));
+  const f0Frames = unit.f0Frames ? unit.f0Frames.slice(startFrame, startFrame + frames) : unit.f0Frames;
+  const voicedMask = unit.voicedMask ? unit.voicedMask.slice(startFrame, startFrame + frames) : unit.voicedMask;
   const vals = [];
   if (f0Frames && voicedMask) for (let i = 0; i < frames; i += 1) if (voicedMask[i] === 1 && f0Frames[i] > 0) vals.push(f0Frames[i]);
   vals.sort((a, b) => a - b);
   return {
     ...unit,
-    samples: unit.samples.slice(0, maxLen),
-    analysisSamples: unit.analysisSamples ? unit.analysisSamples.slice(0, maxLen) : unit.samples.slice(0, maxLen),
+    samples: unit.samples.slice(cut, cut + maxLen),
+    analysisSamples: unit.analysisSamples ? unit.analysisSamples.slice(cut, cut + maxLen) : unit.samples.slice(cut, cut + maxLen),
     f0Frames, voicedMask,
-    transientMask: unit.transientMask ? unit.transientMask.slice(0, frames) : unit.transientMask,
-    endSample: unit.startSample + maxLen,
+    transientMask: unit.transientMask ? unit.transientMask.slice(startFrame, startFrame + frames) : unit.transientMask,
+    startSample: unit.startSample + cut,
+    endSample: unit.startSample + cut + maxLen,
     f0Median: vals.length ? vals[vals.length >> 1] : unit.f0Median,
     trimmed: true,
   };
@@ -98,11 +119,14 @@ export function fillNotes(cfg) {
     return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于音符数 ${notes.length}` };
   }
 
-  // 人声八度：扒谱得到的是原曲的绝对音高，人声源够不着时整体移八度
+  // 人声八度：按**实际会用到的单字**候选来选，而不是全部候选——
+  // 多字跨度的音域分布和单字不同，用它选八度会选偏（实测选成移 0 个八度，
+  // 而按单字算应该移 -1：前者每目标中位只有 5 个可行候选，后者有 34 个）。
+  const singlesForOctave = units.filter((u) => !u.chars || u.chars === 1);
   const midis = notes.map((n) => n.midi);
   const oct = opts.vocalOctave !== undefined
     ? { octaveShift: opts.vocalOctave, coverage: midis.length }
-    : chooseVocalOctave(midis, units, opts);
+    : chooseVocalOctave(midis, singlesForOctave.length ? singlesForOctave : units, opts);
   const targets = notes.map((n) => ({ hz: midiToHz(n.midi + 12 * oct.octaveShift), durSec: n.durSec * fill }));
 
   // 两轮规划：先用**单字**音节（一个字 = 一个音，吐字才清楚），
@@ -127,18 +151,37 @@ export function fillNotes(cfg) {
       if (missing === 0) break;
     }
   }
+  // 仍有个别位置没有候选——通常是该音高超出人声能力（全局八度下目标低到 30Hz 级）。
+  // 对这些位置**单独再移一个八度**：保持全局音域一致，只救回够不着的个别音。
+  const perNoteOctave = new Map();
+  const holes = ranked.map((l, i) => (l.length ? -1 : i)).filter((i) => i >= 0);
+  if (holes.length) {
+    for (const i of holes) {
+      for (const shift of [12, -12]) {
+        const alt = { hz: targets[i].hz * 2 ** (shift / 12), durSec: targets[i].durSec };
+        const r = planUnits([alt], units, { ...opts, usedTexts });
+        if (r[0].length) { ranked[i] = r[0]; perNoteOctave.set(i, shift / 12); targets[i] = alt; break; }
+      }
+    }
+    missing = ranked.filter((l) => !l.length).length;
+    if (perNoteOctave.size) stats.perNoteOctave = perNoteOctave.size;
+  }
   // 跨轮去重：多轮规划各自从完整池里挑，同一段源音频可能被两个位置都选上。
   // 这里按位置顺序限制**同一段源音频最多用 maxReusePerSpan 次**——
   // 完全不复用会丢掉一半位置（实测 112 → 60），放开又会变成同一段波形反复变调（实测 102/112 复用）。
   const maxReuse = opts.maxReusePerSpan ?? 2;
   const spanUse = new Map();
+  let overflow = 0;
   ranked = ranked.map((list) => {
     // 跨音源也要去重：不同录音的片段起点可能撞号，所以键里带上音源序号
     const key = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
     const kept = list.filter((u) => (spanUse.get(key(u)) ?? 0) < maxReuse);
-    if (kept.length) spanUse.set(key(kept[0]), (spanUse.get(key(kept[0])) ?? 0) + 1);
-    return kept;
+    const use = kept.length ? kept : list; // 全用满了就退回原列表：宁可多复用一次，也不要漏掉这个字
+    if (!kept.length && list.length) overflow += 1;
+    if (use.length) spanUse.set(key(use[0]), (spanUse.get(key(use[0])) ?? 0) + 1);
+    return use;
   });
+  if (overflow) stats.spanBudgetOverflow = overflow;
   // 个别位置找不到可行音节时**跳过**而不是整首失败——宁可少几个字，也不能不出成品。
   // 放宽移调上限（目标频率不变，只是音色保真下降）能救回一部分。
   const unfillable = ranked.map((l, i) => (l.length ? -1 : i)).filter((i) => i >= 0);
@@ -148,6 +191,7 @@ export function fillNotes(cfg) {
   const vocal = new Float32Array(accompaniment.length);
   const usedSamples = [];
   const rows = [], errs = [];
+  const skipReasons = [];
   let retried = 0, skipped = 0;
   const pre = Math.round(0.01 * sampleRate);
 
@@ -166,7 +210,21 @@ export function fillNotes(cfg) {
       done = { unit, use, res };
       break;
     }
-    if (!done) { skipped += 1; continue; } // 个别音符失败不阻塞整首，记入报告
+    // 兜底：排名靠前的候选全都渲染失败时，从该位置的**全部可行候选**里再试一批。
+    // （合并多音源后排名会变，前 5 名可能恰好都是渲染不出来的那种。）
+    if (!done) {
+      const extra = planUnits([{ hz, durSec }], units, { ...opts, keep: 40 });
+      for (const unit of extra[0] ?? []) {
+        tried += 1;
+        const srcDur = (unit.endSample - unit.startSample) / sampleRate;
+        const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+        const res = renderSyllable(use, hz, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2' });
+        if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
+        done = { unit, use, res };
+        break;
+      }
+    }
+    if (!done) { skipped += 1; skipReasons.push({ note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1), candidates: ranked[k].length, reason: lastErr ?? '无候选' }); continue; } // 个别音符失败不阻塞整首，记入报告
     if (tried > 1) retried += 1;
     usedSamples.push(done.use.samples);
 
@@ -241,6 +299,7 @@ export function fillNotes(cfg) {
     ok: true, mix, vocalBus, accompaniment, baseline,
     report: {
       notes: notes.length, filled: rows.length, skipped, retried,
+      skipReasons: skipReasons.slice(0, 20),
       duplicatedSyllables: duplicated,
       highpassHz: +highpassHz.toFixed(1),
       voice: stats,

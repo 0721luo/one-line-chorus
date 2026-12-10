@@ -59,22 +59,23 @@ export function unitsFromAlignment(aligned, opts = {}) {
   const maxDur = opts.maxDurSec ?? 2.2;
   const stride = opts.stride ?? 1;
   const maxCandidates = opts.maxCandidates ?? 4000;
-  const out = [];
+  const singles = [], others = [];
   const u = aligned.units;
   for (let i = 0; i < u.length; i += stride) {
     for (let n = 1; n <= maxGroup && i + n <= u.length; n += 1) {
       const a = u[i].start, b = u[i + n - 1].end;
       const dur = b - a;
       if (!(dur > 0) || dur < minDur || dur > maxDur) continue;
-      out.push({ text: u.slice(i, i + n).map((c) => c.text).join(''), start: a, end: b, chars: n });
+      const span = { text: u.slice(i, i + n).map((c) => c.text).join(''), start: a, end: b, chars: n };
+      // 单字跨度优先保留：一个音唱一个字才听得清，抽样时不能把它们和多字平摊掉
+      if (n === 1) singles.push(span); else others.push(span);
     }
   }
-  // 候选过多时均匀抽样，保证时长分布不变又不会让后续逐个分析爆炸
-  if (out.length > maxCandidates) {
-    const step = out.length / maxCandidates;
-    const kept = [];
-    for (let k = 0; k < maxCandidates; k += 1) kept.push(out[Math.floor(k * step)]);
-    return kept;
-  }
+  const out = singles.slice();
+  const room = Math.max(0, maxCandidates - out.length);
+  if (others.length > room && room > 0) {
+    const step = others.length / room;
+    for (let k = 0; k < room; k += 1) out.push(others[Math.floor(k * step)]);
+  } else if (room > 0) out.push(...others);
   return out;
 }
