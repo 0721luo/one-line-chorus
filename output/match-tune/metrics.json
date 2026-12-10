@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T19:21:27.372Z",
+  "generatedAt": "2026-12-10T19:28:41.810Z",
   "contractVersion": "v2",
   "engine": "vocoder",
   "dry": [
@@ -35,8 +35,8 @@
       "noteIndex": 2,
       "takeId": "u2",
       "targetHz": 587.33,
-      "referenceDb": 10.39,
-      "formantPct": 48.5,
+      "referenceDb": 10.4,
+      "formantPct": 48.6,
       "yinF0": 587.36,
       "periodF0": 580.26,
       "pitchErrorCents": 0.1,
@@ -50,7 +50,7 @@
       "takeId": "u3",
       "targetHz": 523.25,
       "referenceDb": 9.13,
-      "formantPct": 63.8,
+      "formantPct": 64.2,
       "yinF0": 523.41,
       "periodF0": 525,
       "pitchErrorCents": 0.5,
@@ -85,7 +85,7 @@
       "crossCheckCents": 7.7,
       "envelopeDistanceDb": 7.63,
       "hnrInDb": 34.27,
-      "hnrOutDb": 29.59
+      "hnrOutDb": 29.58
     },
     {
       "noteIndex": 6,
@@ -105,13 +105,13 @@
       "noteIndex": 7,
       "takeId": "u3",
       "targetHz": 440,
-      "referenceDb": 8.42,
+      "referenceDb": 8.43,
       "formantPct": 14.7,
       "yinF0": 440.13,
       "periodF0": 441,
       "pitchErrorCents": 0.5,
       "crossCheckCents": 3.9,
-      "envelopeDistanceDb": 6.35,
+      "envelopeDistanceDb": 6.36,
       "hnrInDb": 33.57,
       "hnrOutDb": 29.28
     }

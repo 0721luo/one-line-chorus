@@ -181,7 +181,12 @@ export function encodeWav(channels, sampleRate) {
     for (let c = 0; c < numCh; c++) {
       let v = channels[c][i];
       v = Math.max(-1, Math.min(1, v));
-      view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      // 解码是 s/32768，编码必须用**同一个尺度**取整，否则 16-bit 素材经过
+    // "读→写"一轮就不再逐样本相同（正样本会掉 1 个 LSB）。
+    // 这直接关系到"伴奏逐样本不变"这条硬约束能否在落盘文件上复核，
+    // 所以这里不用 0x7fff，而是 round(v*32768) 再钳到 int16 合法范围。
+    const q = Math.max(-32768, Math.min(32767, Math.round(v * 32768)));
+    view.setInt16(off, q, true);
       off += 2;
     }
   }

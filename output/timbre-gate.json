@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-10T19:23:02.078Z",
+  "generatedAt": "2026-12-10T19:30:12.966Z",
   "V": -0.02857142857142847,
   "pass": true,
   "terms": [
     {
       "name": "谐波距离（max/14）",
-      "excess": -0.2579,
-      "raw": "10.39dB / 14dB",
+      "excess": -0.2571,
+      "raw": "10.40dB / 14dB",
       "samples": 8
     },
     {
