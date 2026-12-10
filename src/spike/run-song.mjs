@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodeWav, encodeWav } from '../core/voice/dsp.js';
+import { decodeWav, encodeWav, resample } from '../core/voice/dsp.js';
 import { separateSong, separatorAvailable } from '../core/separator.mjs';
 import { transcribe, charsFromAlignment } from './transcribe.mjs';
 import { alignerAvailable, runAligner } from '../core/aligner.mjs';
@@ -64,11 +64,25 @@ const voicePaths = String(voicePath).split(',').map((s) => s.trim()).filter(Bool
 const voices = [];
 for (const vp of voicePaths) {
   const aligned = !args.noalign && alignerAvailable() ? runAligner(path.join(ROOT, vp), { force: args.forcealign === true }) : null;
+  // **必须把音源重采样到伴奏的采样率**。
+  // 分离出来的伴奏是 44.1kHz，而这里的音源多是 22.05kHz：
+  // 之前直接把 22.05k 的样本按 44.1k 送进分析，于是
+  //   - YIN 算出的基频全部是真实值的 **2 倍**（f0 = sr/lag，sr 虚高一倍）；
+  //   - 每一段的"时长"只有真实的 **一半**。
+  // 后续的八度折叠会把 2 倍误差当成"音太高"再折回来，表面上还能出成品，
+  // 但源谐波是按错误的基频去取的（k0 = h·srcF0/binHz），共振峰位置全错，
+  // 报告里的 srcF0 / shift / stretch 也都是错的。
+  const vw = decodeWav(new Uint8Array(fs.readFileSync(path.join(ROOT, vp))));
+  let vs = vw.channels[0];
+  if (vw.sampleRate !== SR) vs = resample(vs, vw.sampleRate, SR);
+  // 缓存键要带上**源文件真实采样率**和版本号：
+  // 之前只用了 `路径|mtime|目标采样率`，所以"改成先重采样再分析"之后旧缓存依然命中，
+  // 拿到的还是按错误采样率算出来的候选（基频 2 倍、时长一半），改动等于没生效。
   voices.push({
     path: vp,
-    samples: decodeWav(new Uint8Array(fs.readFileSync(path.join(ROOT, vp)))).channels[0],
+    samples: vs,
     aligned,
-    cacheKey: `${vp}|${fs.statSync(path.join(ROOT, vp)).mtimeMs}|${SR}`,
+    cacheKey: `${vp}|${fs.statSync(path.join(ROOT, vp)).mtimeMs}|${vw.sampleRate}->${SR}|units-v2`,
   });
 }
 console.log(`\n[S3 分词] ${voices.length} 个音源，${voices.map((v) => `${path.basename(v.path)}${v.aligned ? `(${v.aligned.units.length}字)` : '(启发式)'}`).join('  ')}，${((Date.now() - s3) / 1000).toFixed(1)}s`);
