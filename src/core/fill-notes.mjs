@@ -251,6 +251,8 @@ export function fillNotes(cfg) {
   const rows = [], errs = [];
   const skipReasons = [];
   const renderedSpans = new Set();
+  let totalAttempts = 0, renderMs = 0;
+  const spanFails = new Map();
   let retried = 0, skipped = 0;
   const pre = Math.round(0.01 * sampleRate);
 
@@ -263,14 +265,32 @@ export function fillNotes(cfg) {
     // 但首选渲染失败后回退到备选，备选里常常混着别的字已经用过的片段，
     // 于是成品里反复听到同一段音（实测 138 个位置只用到 97 个不同片段）。
     const spanOf = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
-    const unusedFirst = [...ranked[k].filter((u) => !renderedSpans.has(spanOf(u))), ...ranked[k].filter((u) => renderedSpans.has(spanOf(u)))];
+    // 屡次渲染失败的片段降到最后：有些片段天生合成不出有效浊音，
+    // 每次被排在前面都要白跑一次完整合成（87ms）。失败两次就降级。
+    const badSpans = spanFails;
+    const unusedFirst = [
+      ...ranked[k].filter((u) => !renderedSpans.has(spanOf(u)) && (badSpans.get(spanOf(u)) ?? 0) < 2),
+      ...ranked[k].filter((u) => !renderedSpans.has(spanOf(u)) && (badSpans.get(spanOf(u)) ?? 0) >= 2),
+      ...ranked[k].filter((u) => renderedSpans.has(spanOf(u))),
+    ];
     for (const unit of unusedFirst) {
       tried += 1;
       // 目标比音节短很多时，先裁短元音尾部（不变速），而不是整体压缩
       const srcDur = (unit.endSample - unit.startSample) / sampleRate;
       const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
-      const res = renderSyllable(use, hz, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2' });
-      if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
+      // 预筛：裁短后浊音比例已经很低的候选必然渲染不出有效音高（PITCH_TRACK_FAILED），
+      // 直接跳过。筛一次是 O(n) 的掩码平均，完整合成要 14ms——实测 137 个位置共试了 649 次候选，
+      // 其中大部分是这类注定失败的重试。
+      if (use.voicedMask && use.voicedMask.length) {
+        let v = 0;
+        for (let i = 0; i < use.voicedMask.length; i += 1) v += use.voicedMask[i] === 1 ? 1 : 0;
+        if (v / use.voicedMask.length < (opts.renderMinVoicedRatio ?? 0.5)) { lastErr = 'VOICED_TOO_LOW（预筛）'; continue; }
+      }
+      totalAttempts += 1;
+      const _t0 = Date.now();
+      const res = renderSyllable(use, hz, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2', envIters: opts.envIters });
+      renderMs += Date.now() - _t0;
+      if (res.ok === false) { lastErr = `${res.code} ${res.message}`; spanFails.set(spanOf(unit), (spanFails.get(spanOf(unit)) ?? 0) + 1); continue; }
       done = { unit, use, res };
       break;
     }
@@ -394,6 +414,7 @@ export function fillNotes(cfg) {
     ok: true, mix, vocalBus, accompaniment, baseline,
     report: {
       timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
+      renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,
       skipReasons: skipReasons.slice(0, 20),
       duplicatedSyllables: duplicated,
