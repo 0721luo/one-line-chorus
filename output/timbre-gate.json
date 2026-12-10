@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-10T17:41:43.551Z",
+  "V": -0.02857142857142847,
+  "pass": true,
+  "terms": [
+    {
+      "name": "谐波距离（max/14）",
+      "excess": -0.2579,
+      "raw": "10.39dB / 14dB",
+      "samples": 8
+    },
+    {
+      "name": "Y3 元音中位（med/3）",
+      "excess": -0.5833,
+      "raw": "1.25dB / 3dB",
+      "samples": 8
+    },
+    {
+      "name": "Y3 元音单字（max/6）",
+      "excess": -0.1967,
+      "raw": "4.82dB / 6dB",
+      "samples": 8
+    },
+    {
+      "name": "HNR（降幅/7）",
+      "excess": -0.0286,
+      "raw": "输入36.56→输出29.76dB",
+      "samples": 8
+    }
+  ]
+}
