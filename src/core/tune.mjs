@@ -46,11 +46,13 @@ export function renderSyllable(unit, targetHz, targetDurSec, sampleRate, opts = 
     measured = unitFeatures({ samples: result.signal }, sampleRate);
     // 以 YIN 为主（与匹配同一口径）；pitch2 只用于报告里的交叉核对。
     const yinF0 = measured.f0Median;
-    const altF0 = estimateF0ByPeriod(result.signal, sampleRate);
     if (measured.ok === false || !(yinF0 > 0)) return fail('PITCH_TRACK_FAILED', '渲染后无有效浊音帧');
     error = 1200 * Math.log2(yinF0 / targetHz);
     if (Math.abs(error) <= 25) break;
     if (attempt === 2) return fail('CORRECTION_FAILED', `两次校正后仍偏差 ${error.toFixed(2)} 音分`);
+    // 只有偏差接近一个八度时才跑周期估计做交叉核对——它要 4.8ms，
+    // 而绝大多数调用偏差都在 25 音分内、根本到不了这一步。
+    const altF0 = Math.abs(Math.abs(error) - 1200) < 200 ? estimateF0ByPeriod(result.signal, sampleRate) : 0;
     // 若 YIN 与周期估计相差约一个八度，以周期估计为准（YIN 偶发次谐波）
     const octave = Math.abs(altF0) > 0 && Math.abs(Math.abs(1200 * Math.log2(altF0 / yinF0)) - 1200) < 60;
     commanded *= targetHz / (octave ? altF0 : yinF0);

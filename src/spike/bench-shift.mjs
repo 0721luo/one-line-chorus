@@ -1,4 +1,4 @@
-﻿// 职责：变调引擎的音色保真度与速度对比基准。
+// 职责：变调引擎的音色保真度与速度对比基准。
 // 对同一段真实人声，分别用不同引擎在多个音高比下变调，测：
 //   - formantDist：谱包络（共振峰）距离，越小越保音色
 //   - envCorr：包络形状相关，越接近 1 越好
@@ -69,6 +69,19 @@ const idF = formantDistance(seg, seg, SR);
 const idC = envelopeCorrelation(seg, seg, SR);
 console.log(`  恒等基线：formantDist ${fmt(idF)}（指标下限），envCorr ${fmt(idC)}`);
 
+// 参照产物：两个引擎在 ratio=1 时的输出。
+// 直接用"相对于源"的距离会被重合成的固有代价主导（实测 ratio=1 时就有 0.53），
+// 变调本身的影响反而看不出来。所以再报一个"变调增量"——
+// 变调输出相对**同引擎 ratio=1 输出**的包络距离，这才真正衡量"变调是否伤了音色"。
+const refs = {};
+{
+  const u0 = unitFeatures({ samples: seg }, SR);
+  const r1 = resynthesize2(u0, baseF0, seg.length / SR, SR, {});
+  if (r1.ok !== false) refs.vocoder2 = r1.signal;
+  const f1 = formantShift(seg, SR, { ratio: 1 });
+  if (f1.ok) refs.formantvoc = f1.signal;
+}
+
 const rows = [];
 for (const ratio of ratios) {
   const target = baseF0 * ratio;
@@ -84,6 +97,7 @@ for (const ratio of ratios) {
     rows.push({
       engine: 'formantvoc', ratio: label, ms: nvMs,
       formantDist: formantDistance(seg, nv.signal, SR),
+      shiftDelta: refs.formantvoc ? formantDistance(refs.formantvoc, nv.signal, SR) : NaN,
       envCorr: envelopeCorrelation(seg, nv.signal, SR),
       cents, rmsRatio: rmsOf(nv.signal) / segRms,
     });
@@ -102,6 +116,7 @@ for (const ratio of ratios) {
     rows.push({
       engine: 'vocoder2', ratio: label, ms: v2Ms,
       formantDist: formantDistance(seg, v2.signal, SR),
+      shiftDelta: refs.vocoder2 ? formantDistance(refs.vocoder2, v2.signal, SR) : NaN,
       envCorr: envelopeCorrelation(seg, v2.signal, SR),
       cents, rmsRatio: rmsOf(v2.signal) / segRms,
     });
@@ -110,10 +125,10 @@ for (const ratio of ratios) {
   }
 }
 
-console.log('\n  引擎        音高比   formantDist  envCorr   音分误差   RMS比   耗时');
+console.log('\n  引擎        音高比   formantDist  变调增量   envCorr   音分误差   RMS比   耗时');
 for (const r of rows) {
   if (r.err) { console.log(`  ${r.engine.padEnd(11)} ${r.ratio.padEnd(7)} 失败：${r.err}`); continue; }
-  console.log(`  ${r.engine.padEnd(11)} ${r.ratio.padEnd(7)} ${fmt(r.formantDist).padStart(11)} ${fmt(r.envCorr).padStart(9)} ${fmt(r.cents, 1).padStart(9)} ${fmt(r.rmsRatio, 2).padStart(7)} ${String(r.ms).padStart(6)}ms`);
+  console.log(`  ${r.engine.padEnd(11)} ${r.ratio.padEnd(7)} ${fmt(r.formantDist).padStart(11)} ${fmt(r.shiftDelta).padStart(9)} ${fmt(r.envCorr).padStart(9)} ${fmt(r.cents, 1).padStart(9)} ${fmt(r.rmsRatio, 2).padStart(7)} ${String(r.ms).padStart(6)}ms`);
 }
 
 // 汇总：只统计非恒等音高比

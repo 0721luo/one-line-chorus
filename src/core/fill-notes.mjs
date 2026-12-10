@@ -1,4 +1,4 @@
-// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
+﻿// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
 // 与 replace-vocal.mjs 的区别：这里不假设旋律模板、不估计速度，音符位置直接来自原曲人声，
 // 所以节奏天然与原曲一致。
 //
@@ -96,6 +96,8 @@ export function fillNotes(cfg) {
   const sources = cfg.voices ?? [{ samples: cfg.voice, cacheKey: opts.cacheKey, aligned: opts.aligned }];
   const units = [];
   const perSource = [];
+  const tPhase = { scan: 0, plan: 0, render: 0, post: 0 };
+  let _t = Date.now();
   sources.forEach((s, si) => {
     const r = collectSyllables(s.samples, sampleRate, {
       ...opts,
@@ -106,6 +108,7 @@ export function fillNotes(cfg) {
       // 但扫描是主要耗时，多音源时每个音源少扫一些更划算（4 个音源 × 800 ≈ 140 秒）。
       maxCandidates: opts.maxCandidates ?? Math.max(800, notes.length * 4),
     });
+    tPhase.scan += Date.now() - _t; _t = Date.now();
     for (const u of r.units) units.push({ ...u, sourceIndex: si });
     perSource.push({ source: si, candidates: r.units.length, stats: r.stats });
   });
@@ -136,7 +139,9 @@ export function fillNotes(cfg) {
   // 个别位置实在没有可行的单字时，才退到多字组合。多轮共用同一张"已用字数"表。
   const usedTexts = new Map();
   const singles = units.filter((u) => !u.chars || u.chars === 1);
+  _t = Date.now();
   let ranked = planUnits(targets, singles.length ? singles : units, { ...opts, usedTexts });
+  tPhase.plan += Date.now() - _t; _t = Date.now();
   let missing = ranked.filter((l) => !l.length).length;
   if (missing > 0) {
     const all = planUnits(targets, units, { ...opts, usedTexts });
@@ -242,8 +247,8 @@ export function fillNotes(cfg) {
       if (d2 >= 0 && d2 < vocal.length) vocal[d2] += sig[i];
     }
 
-    const measured = unitFeatures({ samples: done.res.coreSamples }, sampleRate).f0Median || 0;
-    const e = measured > 0 ? 1200 * Math.log2(measured / hz) : NaN;
+    // 直接用合成器已测到的误差，避免再跑一次 unitFeatures（约 8ms/次，是渲染阶段的主要冗余）
+    const e = Number.isFinite(done.res.pitchErrorCents) ? done.res.pitchErrorCents : NaN;
     if (Number.isFinite(e)) errs.push(Math.abs(e));
     const srcDur = (done.use.endSample - done.use.startSample) / sampleRate;
     rows.push({
@@ -260,6 +265,7 @@ export function fillNotes(cfg) {
     });
   }
 
+  tPhase.render += Date.now() - _t; _t = Date.now();
   // 人声后处理只作用于人声总线。
   // 电平要**跟着伴奏走**，不能固定 -18dBFS：不同原曲的伴奏电平差很多
   // （实测第一首伴奏 RMS 0.0165、第二首 0.0759），固定值会让一首人声盖过伴奏、
@@ -343,6 +349,7 @@ export function fillNotes(cfg) {
   return {
     ok: true, mix, vocalBus, accompaniment, baseline,
     report: {
+      timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
       notes: notes.length, filled: rows.length, skipped, retried,
       skipReasons: skipReasons.slice(0, 20),
       duplicatedSyllables: duplicated,

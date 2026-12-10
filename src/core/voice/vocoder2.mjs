@@ -1,4 +1,4 @@
-// 职责：Vocaloid 式源-滤波器重合成（v4）——清音/辅音段原样拷贝、浊音段重合成，谐波与噪声按源帧分解后分别标定。
+﻿// 职责：Vocaloid 式源-滤波器重合成（v4）——清音/辅音段原样拷贝、浊音段重合成，谐波与噪声按源帧分解后分别标定。
 // 依据：GPT-6.2 审计 P0-1（保留原始辅音，伸缩留给稳定元音，接缝 3–8ms 交叉淡化）与 P0-2（两路电平统一、噪声按源谱塑形）。
 // 关键改动（相对 v3）：
 //   1. 时间映射分段：连续清音段（voicedMask=0）1:1 原样拷贝，不重合成；全部时长伸缩由浊音段承担；
@@ -227,10 +227,15 @@ function voicedMapper(segs, length, N) {
  * 中值滤波求噪声底（功率）：窗长取一个谐波间距，并剔除谐波主瓣（±2 bin）覆盖的频点，
  * 否则强基频的裙边会把噪声底抬高，在谐波之间凭空填出一层宽带能量。
  */
-function medianFloor(mag, width, harmonicMask) {
+function medianFloor(mag, width, harmonicMask, stride = 1) {
   const n = mag.length, out = new Float64Array(n), buf = new Float64Array(2 * width + 1);
   const half = width >> 1;
-  for (let k = 0; k < n; k += 1) {
+  // 噪声底是平滑量：每 stride 个 bin 精确算一次再线性插值即可。
+  // 逐 bin 全算时每个 bin 都要对 ~width 个元素排序，实测占 aperiodic 分支耗时的绝大半——
+  // 而噪声底本身在半谐波间距（十几个 bin）的尺度上才有意义，逐 bin 的精度用不上。
+  const STRIDE = Math.max(1, stride);
+  const anchor = [];
+  for (let k = 0; k < n; k += STRIDE) {
     const a = Math.max(0, k - half), b = Math.min(n - 1, k + half);
     let m = 0, mAll = 0;
     for (let j = a; j <= b; j += 1) {
@@ -240,7 +245,14 @@ function medianFloor(mag, width, harmonicMask) {
     if (m < 3) m = mAll;
     const view = buf.subarray(0, m);
     view.sort();
-    out[k] = m % 2 ? view[m >> 1] : 0.5 * (view[(m >> 1) - 1] + view[m >> 1]);
+    anchor.push([k, m % 2 ? view[m >> 1] : 0.5 * (view[(m >> 1) - 1] + view[m >> 1])]);
+  }
+  for (let i = 0; i < anchor.length; i += 1) {
+    const [k0, v0] = anchor[i];
+    const nxt = anchor[i + 1];
+    if (!nxt) { for (let k = k0; k < n; k += 1) out[k] = v0; break; }
+    const [k1, v1] = nxt;
+    for (let k = k0; k < k1; k += 1) out[k] = v0 + ((v1 - v0) * (k - k0)) / Math.max(1, k1 - k0);
   }
   return out;
 }
@@ -334,7 +346,9 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const srcF0 = f0Guess[si];
     const env = envMethod === 'plain' ? cepstralEnvelope(mag, cepOrder)
       : envMethod === 'harmonic' ? harmonicEnvelope(mag, srcF0)
-        : trueEnvelope(mag, cepOrder, 3);
+        // max-lift 迭代次数实测 1/2/3/4/6 次的包络距离完全一致（0.517），取 1 次即可：
+        // 每多一次迭代就是一轮额外的正反 FFT，而结果没有差别。
+        : trueEnvelope(mag, cepOrder, opts.envIters ?? 1);
     const a = new Float32Array(maxH + 1);
     let noiseShape = env, p = 1;
     if (aperiodic) {
@@ -346,7 +360,7 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
         const k0 = Math.round((h * srcF0) / binHz);
         for (let j = Math.max(0, k0 - 2); j <= Math.min(mag.length - 1, k0 + 2); j += 1) harmonicMask[j] = 1;
       }
-      const floor = medianFloor(mag, width, harmonicMask);
+      const floor = medianFloor(mag, width, harmonicMask, opts.medianStride ?? 4);
       // 谐波功率取主瓣（±lobeHalf bin）之和再减去同范围的噪声底：只取峰值 bin 会漏掉 Hann 主瓣
       // 其余 bin 的能量（低估约 6dB），进而把周期占比算低、噪声支路算高。
       const lobeHalf = Math.max(1, Math.min(2, (width >> 1) - 1));
