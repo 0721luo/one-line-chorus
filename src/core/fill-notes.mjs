@@ -1,4 +1,4 @@
-// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
+﻿// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
 // 与 replace-vocal.mjs 的区别：这里不假设旋律模板、不估计速度，音符位置直接来自原曲人声，
 // 所以节奏天然与原曲一致。
 //
@@ -141,6 +141,9 @@ export function fillNotes(cfg) {
   // 默认就是全局八度，只有当它能用的候选太少时才上下移一个八度，取候选最多的那个。
   // 目标频率始终是 12 的整数倍偏移，旋律轮廓不变，只是个别音换到另一个八度唱。
   const minFeasible = opts.minFeasibleCandidates ?? 8;
+  // 移调越大，音色偏离越明显（包络保住了，但谐波间距变了）。移调中位 6.6 半音时听感上
+  // 已经明显不是同一个人了。所以除了"候选太少要折叠"，还要在移调过大时主动找更近的八度。
+  const maxPreferShift = opts.maxPreferShiftSemitones ?? 6;
   const sourceForCount = units.filter((u) => !u.chars || u.chars === 1);
   const countFeasible = (hz, durSec) => {
     let c = 0;
@@ -151,19 +154,46 @@ export function fillNotes(cfg) {
     }
     return c;
   };
+  const medianF0 = (() => {
+    const v = sourceForCount.map((u) => u.f0Median).filter((x) => x > 0).sort((a, b) => a - b);
+    return v.length ? v[v.length >> 1] : 0;
+  })();
   const folded = [];
-  for (const t of targets) {
-    let bestHz = t.hz, bestCount = countFeasible(t.hz, t.durSec), shift = 0;
-    if (bestCount < minFeasible) {
-      for (const s of [12, -12, 24, -24]) {
+  let prevOutMidi = null, prevOrigMidi = null;
+  for (let idx = 0; idx < targets.length; idx += 1) {
+    const t = targets[idx];
+    const origMidi = notes[idx]?.midi ?? (69 + 12 * Math.log2(t.hz / 440));
+    const curShift = medianF0 > 0 ? Math.abs(12 * Math.log2(t.hz / medianF0)) : 0;
+    const baseCount = countFeasible(t.hz, t.durSec);
+    let bestHz = t.hz, bestCount = baseCount, shift = 0;
+
+    // 候选足够且移调不大时，直接用全局八度的结果
+    // 注意：**每个音都要参与选择**。只在"候选太少/移调太大"时才选，会让中间那些音
+    // 脱离链条，前后音各自折叠后音程就被切断（实测 72/135 个音程失真、最大 32 半音）。
+    {
+      let bestScore = -Infinity;
+      for (const s of [0, 12, -12, 24, -24]) {
         const hz2 = t.hz * 2 ** (s / 12);
         if (hz2 < 70 || hz2 > 1200) continue;
         const c2 = countFeasible(hz2, t.durSec);
-        if (c2 > bestCount) { bestCount = c2; bestHz = hz2; shift = s; }
+        if (c2 < 4) continue;
+        const sh2 = medianF0 > 0 ? Math.abs(12 * Math.log2(hz2 / medianF0)) : 0;
+        // **音程保持优先**：逐音独立选"移调最小"的八度会把旋律切成一段段八度跳进。
+        let intervalErr = 0;
+        if (prevOutMidi !== null) {
+          const outMidi2 = 69 + 12 * Math.log2(hz2 / 440);
+          intervalErr = Math.abs((outMidi2 - prevOutMidi) - (origMidi - prevOrigMidi));
+        }
+        // 音程误差权重最大（10），其次移调要小（音色更近），最后候选多略加分
+        const score = -intervalErr * 10 - sh2 * 0.5 + c2 * 0.005;
+        if (score > bestScore) { bestScore = score; bestCount = c2; bestHz = hz2; shift = s; }
       }
     }
-    folded.push({ hz: bestHz, durSec: t.durSec });
-    if (shift) folded[folded.length - 1].octaveFold = shift;
+    const item = { hz: bestHz, durSec: t.durSec };
+    if (shift) item.octaveFold = shift;
+    folded.push(item);
+    prevOutMidi = 69 + 12 * Math.log2(bestHz / 440);
+    prevOrigMidi = origMidi;
   }
   for (let i = 0; i < targets.length; i += 1) targets[i] = folded[i];
   const foldCount = folded.filter((f, i) => f.octaveFold !== undefined).length;
@@ -395,6 +425,21 @@ export function fillNotes(cfg) {
   let maxDiff = 0;
   for (let i = 0; i < accompaniment.length; i += 1) maxDiff = Math.max(maxDiff, Math.abs((mix[i] - vocalBus[i]) - accompaniment[i]));
 
+  // 旋律轮廓：相邻位置的输出音程与原曲音程的偏差。
+  // 逐音独立折叠八度会把旋律切成一段段八度跳进，这个数会立刻爆掉——
+  // 而且它必须在**原始音程**上算，不能先取模 12（取模会把八度跳进掩盖掉）。
+  let contourBad = 0, contourWorst = 0, contourPairs = 0;
+  for (let i = 1; i < notes.length; i += 1) {
+    const a = rows.find((x) => x.note === i), b = rows.find((x) => x.note === i - 1);
+    if (!a || !b) continue;
+    contourPairs += 1;
+    const dOut = 12 * Math.log2(a.target / b.target);
+    const dOrig = notes[i].midi - notes[i - 1].midi;
+    const d = Math.abs(dOut - dOrig);
+    if (d > 2) { contourBad += 1; if (d > contourWorst) contourWorst = d; }
+  }
+  const contour = { pairs: contourPairs, distorted: contourBad, worstSemitones: +contourWorst.toFixed(1) };
+
   errs.sort((a, b) => a - b);
   // 复制音节统计：按**源音频区间**算——同一段源音频被多个位置复用（候选不够时的取舍）。
   // 注意不能用"起点"单独作键：1 字跨度与 2 字跨度起点相同但不是同一段音频。
@@ -414,6 +459,7 @@ export function fillNotes(cfg) {
     ok: true, mix, vocalBus, accompaniment, baseline,
     report: {
       timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
+      contour,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,
       skipReasons: skipReasons.slice(0, 20),
