@@ -451,6 +451,22 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const siA = analysisIndex(srcCenter, mask ? mask.length : (transient ? transient.length : 0), aFrame, aHop);
     const mag = frameMag(xa, srcStart);
     const srcF0 = f0Guess[si];
+  // 是否只用包络赋值（丢掉源谐波的细结构）。
+  // 默认按变调方向自动选：**降调用纯包络、升调和恒等保留细结构**。
+  // 理由：目标第 h 号谐波落在 h·targetHz，而细结构取的是源第 h 号（h·srcF0）。
+  // 降调时后者在两倍频率上，相当于把高频粗糙度搬到低频——实测这一条是降调代价的主因
+  // （0.418→0.312）；升调时方向相反，细结构反而略有帮助（0.296→0.314 若丢掉）。
+  // opts.pureEnvelope 可强制覆盖：true=总是纯包络，false=总是保留细结构。
+  // 是否只用包络赋值（丢掉源谐波细结构）。按**整条单元**的中位 f0 一次性决定，
+  // 不要逐帧判断：逐帧判会让同一条里一半帧切换、一半不切换，合成反而更差
+  // （实测 ratio=0.8 处逐帧判 0.300→0.349，整条判 0.299）。
+  // 依据：降调时目标第 h 号谐波落在 h·targetHz，而细结构取的是源第 h 号（h·srcF0）——
+  // 源那边在**更高**的频率上，等于把高频粗糙度搬到低频。实测：
+  // ratio 0.5: 0.418→0.312、0.667: 0.345→0.299；0.8 与升调、恒等基本不变。
+  const unitF0 = (unit && unit.f0Median > 0) ? unit.f0Median : (srcF0 || targetHz);
+  const pureEnvelope = opts.pureEnvelope === undefined
+    ? targetHz < unitF0 * (opts.pureEnvBelow ?? 0.92)
+    : opts.pureEnvelope === true;
     // 倒谱阶数按**源基频**自适应（默认关闭，opts.adaptiveOrder=true 才启用）。
     // 原理：包络分辨率上限受谐波间距约束，阶数不能高到把单条谐波当成包络
     // （GPT 审查给的经验界 Q ≲ fs/(2·f0_src)，这里留余量取 fs/(2.5·f0)）。
@@ -511,7 +527,11 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
         const peak = Math.sqrt(power);
         const srcEnv = env[Math.min(env.length - 1, k0)] + 1e-9;
         // fine 是"谐波峰 / 真包络"之比；真包络在窄谐波峰处会低于峰本身，所以上限放宽到 40dB。
-        const fine = Math.min(fineClampMax, Math.max(0.001, peak / srcEnv));
+        // 注意：目标谐波 h 的位置是 h·targetHz，而这里取的是**源**第 h 号谐波（h·srcF0）的细结构。
+        // 两者在变调时并不对应：降调时源第 h 号在 h·targetHz 的**两倍**频率上，
+        // 相当于把高频的粗糙度搬到低频（实测降八度 0.418 vs 升八度 0.296，损失全在 2kHz 以上）。
+        // `pureEnvelope` 关掉这一项、只用包络赋幅（WORLD 的做法），用来验证这个推断。
+        const fine = pureEnvelope ? 1 : Math.min(fineClampMax, Math.max(0.001, peak / srcEnv));
         a[h] = env[outK] * fine;
       }
     } else {
@@ -519,7 +539,7 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
         const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
         const srcK = Math.min(mag.length - 1, Math.round((h * srcF0) / binHz));
         const srcEnv = env[Math.min(env.length - 1, srcK)] + 1e-9;
-        const fine = Math.min(fineClampMax, Math.max(0.001, mag[srcK] / srcEnv));
+        const fine = pureEnvelope ? 1 : Math.min(fineClampMax, Math.max(0.001, mag[srcK] / srcEnv));
         a[h] = env[outK] * fine;
       }
       p = 1;

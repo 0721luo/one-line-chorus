@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T22:40:37.769Z",
+  "generatedAt": "2026-12-10T23:10:06.312Z",
   "song": "samples/tigers/BV1df4y1R7uw-22k.wav",
   "voice": {
     "candidates": 2264,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 18,
+          "prepMs": 20,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 496,
-          "scanMs": 78,
+          "scanMs": 77,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 17,
+          "prepMs": 19,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 697,
-          "scanMs": 108,
+          "scanMs": 117,
           "scanCached": true
         }
       },
@@ -52,7 +52,7 @@
           "alignedChars": 387,
           "spans": 800,
           "candidates": 531,
-          "scanMs": 87,
+          "scanMs": 79,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -31.6261036523736,
           "separateStrength": 0.7541408216563785,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 21,
+          "prepMs": 19,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 451,
           "spans": 800,
           "candidates": 540,
-          "scanMs": 86,
+          "scanMs": 73,
           "scanCached": true
         }
       }
@@ -78,13 +78,13 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 18,
+      "prepMs": 20,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 496,
-      "scanMs": 78,
+      "scanMs": 77,
       "scanCached": true
     },
     "octaveFolded": 136,
@@ -5453,12 +5453,13 @@
       ]
     }
   ],
+  "instrumentalWarning": null,
   "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\song2-baseline.wav",
   "timings": {
-    "scanMs": 435,
-    "planMs": 1193,
-    "renderMs": 11036,
-    "postMs": 5583
+    "scanMs": 425,
+    "planMs": 1066,
+    "renderMs": 11053,
+    "postMs": 6102
   },
   "contour": {
     "pairs": 135,
@@ -5468,18 +5469,18 @@
   },
   "timbre": {
     "samples": 136,
-    "median": 0.286,
-    "p90": 0.496,
+    "median": 0.287,
+    "p90": 0.494,
     "worst": 0.992,
     "medianSmallShift": 0.2,
     "nSmall": 22,
     "medianLargeShift": 0.292,
     "nLarge": 114
   },
-  "polishDelta": 0.978,
+  "polishDelta": 0.975,
   "polishDeltaDb": {
-    "medianDb": 0.925,
-    "p90Db": 2.166,
+    "medianDb": 0.926,
+    "p90Db": 2.169,
     "frames": 2042
   },
   "peakLimit": 0.98,
@@ -5487,8 +5488,8 @@
   "accompanimentOverLimit": true,
   "ltas": {
     "rmseDb": 4.25,
-    "tiltDb": 1.09,
-    "corr": 0.847
+    "tiltDb": 1.25,
+    "corr": 0.845
   },
   "beyondAccompaniment": 0,
   "sourceConsistency": {
@@ -5508,12 +5509,12 @@
     "gainMaxDb": 5,
     "maxDbLimit": 10
   },
-  "renderAttempts": 160,
-  "renderSynthMs": 10900,
+  "renderAttempts": 162,
+  "renderSynthMs": 10929,
   "notes": 136,
   "filled": 136,
   "skipped": 0,
-  "retried": 26,
+  "retried": 29,
   "skipReasons": [],
   "duplicatedSyllables": 0,
   "highpassHz": 165.5,
@@ -5533,7 +5534,7 @@
   "overallScaled": false,
   "normScale": 1,
   "levels": {
-    "vocalRms": 0.175,
+    "vocalRms": 0.1753,
     "accompRms": 0.1318,
     "vocalOverAccompDb": 6
   },
@@ -6899,10 +6900,10 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 6,
+      "errCents": 3.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
-      "timbreDist": 0.479,
+      "timbreDist": 0.476,
       "text": "热"
     },
     {
@@ -7530,20 +7531,20 @@
       "startSec": 85.97,
       "durSec": 0.228,
       "target": 291.5,
-      "srcF0": 174.3,
-      "shift": 8.9,
-      "srcDurSec": 0.14,
-      "stretch": 1.63,
-      "srcStartSample": 41013,
-      "srcEndSample": 47187,
+      "srcF0": 201.9,
+      "shift": 6.4,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1995966,
+      "srcEndSample": 2006550,
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 52.2,
-      "errCents": -3.6,
-      "candidatesTried": 1,
+      "errCents": 4.1,
+      "candidatesTried": 2,
       "coreRms": 0.12589,
-      "timbreDist": 0.196,
-      "text": "意"
+      "timbreDist": 0.113,
+      "text": "都"
     },
     {
       "note": 100,
@@ -7610,20 +7611,20 @@
       "startSec": 87.89,
       "durSec": 0.57,
       "target": 369.4,
-      "srcF0": 221.2,
-      "shift": 8.9,
-      "srcDurSec": 0.16,
-      "stretch": 3.56,
-      "srcStartSample": 2212938,
-      "srcEndSample": 2219994,
+      "srcF0": 231.7,
+      "shift": 8.1,
+      "srcDurSec": 0.18,
+      "stretch": 3.17,
+      "srcStartSample": 482013,
+      "srcEndSample": 489951,
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -9.3,
-      "candidatesTried": 1,
+      "errCents": -2.9,
+      "candidatesTried": 2,
       "coreRms": 0.12589,
-      "timbreDist": 0.533,
-      "text": "过"
+      "timbreDist": 0.362,
+      "text": "一"
     },
     {
       "note": 104,
@@ -7770,20 +7771,20 @@
       "startSec": 93.27,
       "durSec": 0.228,
       "target": 291.8,
-      "srcF0": 201.9,
-      "shift": 6.4,
-      "srcDurSec": 0.24,
-      "stretch": 0.95,
-      "srcStartSample": 1995966,
-      "srcEndSample": 2006550,
+      "srcF0": 184.9,
+      "shift": 7.9,
+      "srcDurSec": 0.18,
+      "stretch": 1.27,
+      "srcStartSample": 3279276,
+      "srcEndSample": 3287214,
       "sourceIndex": 0,
       "trimmed": false,
-      "vowelOnsetMs": 52.2,
-      "errCents": 1.2,
-      "candidatesTried": 1,
+      "vowelOnsetMs": 23.2,
+      "errCents": 11.5,
+      "candidatesTried": 2,
       "coreRms": 0.12589,
-      "timbreDist": 0.11,
-      "text": "都"
+      "timbreDist": 0.184,
+      "text": "在"
     },
     {
       "note": 112,
@@ -7940,7 +7941,7 @@
       "trimmed": false,
       "vowelOnsetMs": 0,
       "errCents": 0.6,
-      "candidatesTried": 4,
+      "candidatesTried": 3,
       "coreRms": 0.12589,
       "timbreDist": 0.165,
       "text": "不"
@@ -8050,19 +8051,19 @@
       "startSec": 100.85,
       "durSec": 0.228,
       "target": 384.2,
-      "srcF0": 231.7,
-      "shift": 8.7,
-      "srcDurSec": 0.18,
-      "stretch": 1.27,
-      "srcStartSample": 482013,
-      "srcEndSample": 489951,
+      "srcF0": 244.2,
+      "shift": 7.8,
+      "srcDurSec": 0.08,
+      "stretch": 2.85,
+      "srcStartSample": 2466954,
+      "srcEndSample": 2470482,
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.9,
+      "errCents": -0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
-      "timbreDist": 0.284,
+      "timbreDist": 0.287,
       "text": "一"
     },
     {
