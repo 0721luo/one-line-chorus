@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T17:43:47.264Z",
+  "generatedAt": "2026-12-10T17:53:51.263Z",
   "song": "samples/tigers/BV1BUCwz8Ee6-22k.wav",
   "voice": {
     "candidates": 946,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.27921322311612,
           "separateStrength": 0.9034276058112537,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 10,
+          "prepMs": 11,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 291,
-          "scanMs": 54,
+          "scanMs": 57,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -45.361103777263175,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 11,
+          "prepMs": 9,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 81,
-          "scanMs": 16,
+          "scanMs": 18,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.198688605926087,
           "separateStrength": 1,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 10,
+          "prepMs": 11,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 294,
-          "scanMs": 69,
+          "scanMs": 58,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -28.24440767326216,
           "separateStrength": 1,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 15,
+          "prepMs": 12,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 464,
           "spans": 800,
           "candidates": 280,
-          "scanMs": 55,
+          "scanMs": 48,
           "scanCached": true
         }
       }
@@ -78,13 +78,13 @@
       "denoiseNsrDb": -27.27921322311612,
       "separateStrength": 0.9034276058112537,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 10,
+      "prepMs": 11,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 291,
-      "scanMs": 54,
+      "scanMs": 57,
       "scanCached": true
     },
     "multiCharFallback": 3,
@@ -4543,10 +4543,10 @@
   ],
   "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\s1-baseline.wav",
   "timings": {
-    "scanMs": 241,
-    "planMs": 53,
-    "renderMs": 12502,
-    "postMs": 2214
+    "scanMs": 224,
+    "planMs": 39,
+    "renderMs": 13139,
+    "postMs": 2124
   },
   "contour": {
     "pairs": 137,
@@ -4560,12 +4560,12 @@
     "gainMaxDb": 2.5,
     "maxDbLimit": 10
   },
-  "renderAttempts": 160,
-  "renderSynthMs": 11605,
+  "renderAttempts": 161,
+  "renderSynthMs": 12159,
   "notes": 138,
   "filled": 138,
   "skipped": 0,
-  "retried": 22,
+  "retried": 23,
   "skipReasons": [],
   "duplicatedSyllables": 0,
   "highpassHz": 109.6,
@@ -4592,7 +4592,7 @@
   "peak": 0.486,
   "accompanimentMaxSampleDiff": 1.4901161193847656e-8,
   "pitch": {
-    "medianCents": 1.17,
+    "medianCents": 1.02,
     "maxCents": 15.27,
     "measured": 138
   },
@@ -4649,7 +4649,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 69.7,
-      "errCents": 11.8,
+      "errCents": 11.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "功"
@@ -4668,7 +4668,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 7,
+      "errCents": 5.5,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "量"
@@ -4687,7 +4687,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -2.8,
+      "errCents": -2.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "去"
@@ -4706,9 +4706,9 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 34.8,
-      "errCents": 12.7,
+      "errCents": 0.7,
       "candidatesTried": 1,
-      "coreRms": 0.10258,
+      "coreRms": 0.12589,
       "text": "保"
     },
     {
@@ -4744,7 +4744,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 2.2,
+      "errCents": 3.2,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "当"
@@ -4754,19 +4754,19 @@
       "startSec": 6.58,
       "durSec": 0.228,
       "target": 390.2,
-      "srcF0": 366.2,
+      "srcF0": 365.2,
       "shift": 1.1,
-      "srcDurSec": 0.24,
-      "stretch": 0.95,
-      "srcStartSample": 1138662,
-      "srcEndSample": 1149246,
-      "sourceIndex": 0,
+      "srcDurSec": 0.16,
+      "stretch": 1.42,
+      "srcStartSample": 1248030,
+      "srcEndSample": 1255086,
+      "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 3.7,
-      "candidatesTried": 1,
+      "errCents": -4,
+      "candidatesTried": 2,
       "coreRms": 0.12589,
-      "text": "凉"
+      "text": "划"
     },
     {
       "note": 9,
@@ -4839,7 +4839,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.2,
+      "errCents": 0.3,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "何"
@@ -4877,7 +4877,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -0.9,
+      "errCents": -0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "裤"
@@ -4896,7 +4896,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 3.6,
+      "errCents": 4.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "地"
@@ -4915,7 +4915,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 34.8,
-      "errCents": 0.3,
+      "errCents": 0.2,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "前"
@@ -4934,7 +4934,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 17.4,
-      "errCents": 12.5,
+      "errCents": 6.4,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "常"
@@ -4953,7 +4953,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 3.3,
+      "errCents": 3.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "迟"
@@ -4972,7 +4972,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -1.2,
+      "errCents": -0.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "热"
@@ -4991,7 +4991,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 3.6,
+      "errCents": 3.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "火"
@@ -5010,7 +5010,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -0.2,
+      "errCents": 0.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "月"
@@ -5029,7 +5029,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 4,
+      "errCents": 4.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "地"
@@ -5048,7 +5048,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -2.7,
+      "errCents": -2.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "项"
@@ -5067,9 +5067,9 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 40.6,
-      "errCents": -2.6,
+      "errCents": -2.5,
       "candidatesTried": 1,
-      "coreRms": 0.09414,
+      "coreRms": 0.09441,
       "text": "化"
     },
     {
@@ -5077,16 +5077,16 @@
       "startSec": 25.46,
       "durSec": 0.228,
       "target": 363.2,
-      "srcF0": 365.2,
-      "shift": -0.1,
-      "srcDurSec": 0.16,
-      "stretch": 1.42,
-      "srcStartSample": 1248030,
-      "srcEndSample": 1255086,
+      "srcF0": 325,
+      "shift": 1.9,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 1308006,
+      "srcEndSample": 1316826,
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -0.2,
+      "errCents": 4.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "划"
@@ -5105,7 +5105,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.1,
+      "errCents": 1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "求"
@@ -5143,7 +5143,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 40.6,
-      "errCents": 6.4,
+      "errCents": 6.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "没"
@@ -5181,7 +5181,7 @@
       "sourceIndex": 1,
       "trimmed": false,
       "vowelOnsetMs": 17.4,
-      "errCents": 0.2,
+      "errCents": 0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "权"
@@ -5200,7 +5200,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.9,
+      "errCents": 2,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "我"
@@ -5238,7 +5238,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.5,
+      "errCents": 1.6,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "屋"
@@ -5257,7 +5257,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.1,
+      "errCents": 0.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "周"
@@ -5295,7 +5295,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.4,
+      "errCents": 1.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "寒"
@@ -5352,7 +5352,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 5.8,
+      "errCents": 4.8,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "当"
@@ -5409,7 +5409,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 2.5,
+      "errCents": 4.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "期"
@@ -5447,7 +5447,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -0.8,
+      "errCents": -0.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "啊"
@@ -5466,7 +5466,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 3.5,
+      "errCents": 4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "号"
@@ -5485,7 +5485,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -1,
+      "errCents": -0.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "千"
@@ -5504,7 +5504,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 23.2,
-      "errCents": 0.5,
+      "errCents": -0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "暖"
@@ -5523,7 +5523,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 34.8,
-      "errCents": 1.2,
+      "errCents": 0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "很"
@@ -5544,7 +5544,7 @@
       "vowelOnsetMs": 0,
       "errCents": 1.9,
       "candidatesTried": 1,
-      "coreRms": 0.12234,
+      "coreRms": 0.12262,
       "text": "候"
     },
     {
@@ -5561,7 +5561,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -1.8,
+      "errCents": -1.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "是"
@@ -5637,7 +5637,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.5,
+      "errCents": 1.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "两"
@@ -5732,7 +5732,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 12.4,
+      "errCents": 12.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "需"
@@ -5770,7 +5770,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -0.1,
+      "errCents": -10.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "到"
@@ -5846,7 +5846,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.8,
+      "errCents": 2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "临"
@@ -5865,7 +5865,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 46.4,
-      "errCents": -2.4,
+      "errCents": -2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "而"
@@ -5960,7 +5960,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 7.1,
+      "errCents": 9.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "为"
@@ -5979,7 +5979,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -2.7,
+      "errCents": -3.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "底"
@@ -5998,7 +5998,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -3.8,
+      "errCents": -2.7,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "有"
@@ -6036,7 +6036,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.4,
+      "errCents": 1.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "万"
@@ -6055,9 +6055,9 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.7,
+      "errCents": 1.6,
       "candidatesTried": 1,
-      "coreRms": 0.11692,
+      "coreRms": 0.11838,
       "text": "体"
     },
     {
@@ -6074,7 +6074,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 40.6,
-      "errCents": 4.3,
+      "errCents": 4.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "间"
@@ -6150,7 +6150,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -2.4,
+      "errCents": 0,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "产"
@@ -6188,7 +6188,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0,
+      "errCents": 0.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "零"
@@ -6207,7 +6207,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 46.4,
-      "errCents": 2.8,
+      "errCents": 2.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "啊"
@@ -6226,7 +6226,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 17.4,
-      "errCents": 2.6,
+      "errCents": 2.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "了"
@@ -6321,7 +6321,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -1.4,
+      "errCents": -1.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "障"
@@ -6397,7 +6397,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.9,
+      "errCents": 1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "买"
@@ -6416,7 +6416,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 58,
-      "errCents": 3.1,
+      "errCents": 0.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "呢"
@@ -6435,7 +6435,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.4,
+      "errCents": 0.3,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "和"
@@ -6511,7 +6511,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 92.9,
-      "errCents": -6.5,
+      "errCents": -6.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "备"
@@ -6530,7 +6530,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -13.3,
+      "errCents": -14.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "米"
@@ -6549,7 +6549,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 29,
-      "errCents": 12.3,
+      "errCents": 11,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "移"
@@ -6587,7 +6587,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.4,
+      "errCents": 1.5,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "据"
@@ -6606,7 +6606,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -12.3,
+      "errCents": -10.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "底"
@@ -6644,7 +6644,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.6,
+      "errCents": 3.9,
       "candidatesTried": 3,
       "coreRms": 0.12589,
       "text": "呢"
@@ -6663,7 +6663,7 @@
       "sourceIndex": 1,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0,
+      "errCents": 0.2,
       "candidatesTried": 3,
       "coreRms": 0.12589,
       "text": "成"
@@ -6682,7 +6682,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 17.4,
-      "errCents": -0.1,
+      "errCents": -0.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "暖"
@@ -6703,7 +6703,7 @@
       "vowelOnsetMs": 0,
       "errCents": -0.7,
       "candidatesTried": 1,
-      "coreRms": 0.11955,
+      "coreRms": 0.1185,
       "text": "十"
     },
     {
@@ -6739,7 +6739,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -1.6,
+      "errCents": -1.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "了"
@@ -6749,19 +6749,19 @@
       "startSec": 73.74,
       "durSec": 0.228,
       "target": 392.4,
-      "srcF0": 325,
-      "shift": 3.3,
-      "srcDurSec": 0.2,
-      "stretch": 1.14,
-      "srcStartSample": 1308006,
-      "srcEndSample": 1316826,
-      "sourceIndex": 3,
+      "srcF0": 366.2,
+      "shift": 1.2,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 1138662,
+      "srcEndSample": 1149246,
+      "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 5.7,
+      "errCents": 0.8,
       "candidatesTried": 3,
       "coreRms": 0.12589,
-      "text": "划"
+      "text": "凉"
     },
     {
       "note": 114,
@@ -6815,7 +6815,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.6,
+      "errCents": 1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "快"
@@ -6910,7 +6910,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.8,
+      "errCents": 1.9,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "年"
@@ -6967,7 +6967,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -1.5,
+      "errCents": -0.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "工"
@@ -7005,7 +7005,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -9.7,
+      "errCents": 6.4,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "棉"
@@ -7100,7 +7100,7 @@
       "sourceIndex": 3,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 0.7,
+      "errCents": 0.5,
       "candidatesTried": 2,
       "coreRms": 0.12589,
       "text": "划"
@@ -7119,7 +7119,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -1.5,
+      "errCents": -1.2,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "常"
@@ -7138,7 +7138,7 @@
       "sourceIndex": 1,
       "trimmed": false,
       "vowelOnsetMs": 29,
-      "errCents": 0.3,
+      "errCents": 0,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "补"
@@ -7195,7 +7195,7 @@
       "sourceIndex": 0,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": 1.3,
+      "errCents": 7.7,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "的"
@@ -7214,7 +7214,7 @@
       "sourceIndex": 2,
       "trimmed": false,
       "vowelOnsetMs": 0,
-      "errCents": -0.1,
+      "errCents": 0.1,
       "candidatesTried": 1,
       "coreRms": 0.12589,
       "text": "底完"

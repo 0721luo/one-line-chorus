@@ -271,6 +271,27 @@ export function fillNotes(cfg) {
   // 放宽移调上限（目标频率不变，只是音色保真下降）能救回一部分。
   const unfillable = ranked.map((l, i) => (l.length ? -1 : i)).filter((i) => i >= 0);
   if (unfillable.length) stats.unfillable = unfillable.length;
+  // 候选池够不够：每个位置至少要有若干个可用候选才可能填满。
+  // 池子太小时（实测单音源演唱干声只有 225 个候选，而一首歌有 136 个位置、
+  // 音域跨 32 个半音）必然有大量位置无候选可用——这时要**明确告警**并指出缺多少，
+  // 而不是让成品悄悄少掉三成字。
+  {
+    const need = notes.length;
+    const have = units.length;
+    const uncovered = unfillable.length;
+    const perNoteMedian = (() => {
+      const lens = ranked.map((l) => l.length).sort((a, b) => a - b);
+      return lens.length ? lens[lens.length >> 1] : 0;
+    })();
+    if (uncovered > 0 || perNoteMedian < 4) {
+      stats.poolShortage = {
+        units: have, positions: need, uncovered,
+        medianCandidatesPerNote: perNoteMedian,
+        advice: `候选音节只有 ${have} 个，却有 ${need} 个位置要填；${uncovered} 个位置找不到任何可行候选。`
+          + '人声源太少或太短，请增加音源数量/时长（建议每个音源 ≥60 秒有效人声、总量 ≥4 段）。',
+      };
+    }
+  }
   // 每个位置实际有多少个候选可用——用来判断"复制率高"是因为候选不够，还是分配策略问题
   if (ranked.length) {
     const lens = ranked.map((l) => l.length).sort((a, b) => a - b);
