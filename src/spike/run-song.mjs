@@ -182,6 +182,11 @@ const res = fillNotes({
     ...(args.octave !== undefined ? { vocalOctave: Number(args.octave) } : {}),
     // 同一段源音频最多复用几次
     ...(args.reuse ? { maxReusePerSpan: Number(args.reuse) } : {}),
+    // 伸缩超出 0.8~1.2 的惩罚强度：越大越坚持"天然时值合适"，但可能换来更多复用
+    ...(args.stretchcost ? { stretchCost: Number(args.stretchcost) } : {}),
+    // 变速上下限（硬约束）
+    ...(args.stretchmin ? { stretchMin: Number(args.stretchmin) } : {}),
+    ...(args.stretchmax ? { stretchMax: Number(args.stretchmax) } : {}),
   },
 });
 if (res.ok === false) { console.error(`\nS4 失败：${res.code} ${res.message}`); process.exit(1); }
