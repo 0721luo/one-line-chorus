@@ -1,36 +1,36 @@
 {
   "stems": "output/stems/BV1BUCwz8Ee6",
   "sampleRate": 44100,
-  "segments": 4,
+  "segments": 6,
   "table": {
     "vocoder2(源-滤波)|1": {
-      "dist": 0.262,
-      "msPerSec": 94,
+      "dist": 0.076,
+      "msPerSec": 79,
       "fail": 0
     },
     "vocoder2(源-滤波)|1.33": {
-      "dist": 0.272,
-      "msPerSec": 70,
-      "fail": 1
-    },
-    "vocoder2(源-滤波)|1.5": {
-      "dist": 0.261,
+      "dist": 0.168,
       "msPerSec": 69,
       "fail": 1
     },
+    "vocoder2(源-滤波)|1.5": {
+      "dist": 0.15,
+      "msPerSec": 74,
+      "fail": 1
+    },
     "PSOLA(时域)|1": {
-      "dist": 0.76,
+      "dist": 0.636,
       "msPerSec": 3,
       "fail": 0
     },
     "PSOLA(时域)|1.33": {
-      "dist": 0.763,
-      "msPerSec": 1,
+      "dist": 0.65,
+      "msPerSec": 2,
       "fail": 1
     },
     "PSOLA(时域)|1.5": {
-      "dist": 0.766,
-      "msPerSec": 1,
+      "dist": 0.647,
+      "msPerSec": 2,
       "fail": 1
     }
   }
