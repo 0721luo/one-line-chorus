@@ -463,9 +463,11 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   // 依据：降调时目标第 h 号谐波落在 h·targetHz，而细结构取的是源第 h 号（h·srcF0）——
   // 源那边在**更高**的频率上，等于把高频粗糙度搬到低频。实测：
   // ratio 0.5: 0.418→0.312、0.667: 0.345→0.299；0.8 与升调、恒等基本不变。
-  const unitF0 = (unit && unit.f0Median > 0) ? unit.f0Median : (srcF0 || targetHz);
+  // 没有有效中位数时**不要**回退到逐帧 `srcF0`——那会把上面刚避开的帧间切换又引回来
+  // （GPT 代码审查指出）。这里用 0，效果是"不启用降调优化"、保持旧行为，且单元内恒定。
+  const unitF0 = (unit && unit.f0Median > 0) ? unit.f0Median : 0;
   const pureEnvelope = opts.pureEnvelope === undefined
-    ? targetHz < unitF0 * (opts.pureEnvBelow ?? 0.92)
+    ? (unitF0 > 0 && targetHz < unitF0 * (opts.pureEnvBelow ?? 0.92))
     : opts.pureEnvelope === true;
     // 倒谱阶数按**源基频**自适应（默认关闭，opts.adaptiveOrder=true 才启用）。
     // 原理：包络分辨率上限受谐波间距约束，阶数不能高到把单条谐波当成包络
