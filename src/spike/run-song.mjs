@@ -84,9 +84,46 @@ if (!args.nochar && alignerAvailable()) {
     console.log(`  ${vocalAlign.units.length} 个字里有 ${charNotes.length} 个带可用音符；平均每字 ${(charNotes.reduce((s, c) => s + c.durSec, 0) / Math.max(1, charNotes.length)).toFixed(2)}s，${((Date.now() - s2b) / 1000).toFixed(1)}s`);
   }
 }
-// 填入用的时间线：有逐字结果就按字（一字一音节），否则按音符
-const timeline = charNotes.length ? charNotes.map((c) => ({ startSec: c.startSec, durSec: c.durSec, midi: c.midi, text: c.text })) : tr.notes;
-const timelineKind = charNotes.length ? '逐字' : '逐音符';
+// 没有逐字结果时的兜底：把相邻音符**合并成音节级位置**。
+//
+// 直接按音符填（一音符一音节）在 ASR 拿不到歌词时会把旋律切得很碎：
+// 实测第三首原曲 196 个音符、平均 0.104 秒一个，短到连一个元音都放不下，
+// 而且每个音符都要单独变调一次，听感上是"顿开"的。
+// 合并规则：间隔 <35ms 且音高差 ≤2 半音就连起来；合并后时长上限 0.45 秒
+// （再长就该靠合成器的延音，而不是继续并）。
+function mergeNotesIntoSyllables(notes, { maxGapSec = 0.035, maxPitchGap = 2, maxDurSec = 0.45 } = {}) {
+  const out = [];
+  for (const n of notes) {
+    const last = out[out.length - 1];
+    if (last) {
+      const gap = n.startSec - (last.startSec + last.durSec);
+      const samePitch = Math.abs(n.midi - last.midi) <= maxPitchGap;
+      const merged = Math.max(last.durSec, n.startSec + n.durSec - last.startSec);
+      if (gap >= -0.005 && gap < maxGapSec && samePitch && merged <= maxDurSec) {
+        // 时长加权平均音高，保持轮廓
+        const w0 = last.durSec, w1 = n.durSec;
+        last.midi = (last.midi * w0 + n.midi * w1) / (w0 + w1);
+        last.f0 = 440 * 2 ** ((last.midi - 69) / 12);
+        last.durSec = merged;
+        last.mergedCount = (last.mergedCount ?? 1) + 1;
+        continue;
+      }
+    }
+    out.push({ startSec: n.startSec, durSec: n.durSec, midi: n.midi, f0: n.f0, mergedCount: 1 });
+  }
+  return out;
+}
+
+// 填入用的时间线：有逐字结果就按字（一字一音节），否则按**合并后的**音符
+const timeline = charNotes.length
+  ? charNotes.map((c) => ({ startSec: c.startSec, durSec: c.durSec, midi: c.midi, text: c.text }))
+  : mergeNotesIntoSyllables(tr.notes);
+const timelineKind = charNotes.length ? '逐字' : '逐音符-合并';
+if (!charNotes.length) {
+  const before = tr.notes.length, after = timeline.length;
+  const avg = timeline.reduce((s, n) => s + n.durSec, 0) / Math.max(1, after);
+  console.log(`\n[S2b 兜底] 拿不到歌词，改用音符合并：${before} → ${after} 个位置，平均 ${avg.toFixed(2)}s`);
+}
 console.log(`\n  填入时间线：${timelineKind}，${timeline.length} 个位置`);
 
 // ---- S4 + S5 填入与合成 ----

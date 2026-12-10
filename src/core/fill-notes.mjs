@@ -420,7 +420,26 @@ export function fillNotes(cfg) {
     // 分析窗比音符本身还长，任何候选都测不出浊音。这时局部损失一次音程，
     // 也比整字丢掉好（实测第三首因此丢了 19 个字）。
     if (!done) {
-      for (const s of [12, -12]) {
+      // 方向不能随便取：早先固定先试 +12 再试 -12，结果第三首有 11 处相邻音程
+      // 偏差正好一个八度。这里按"与上一个已落位音符的音程误差"给两个方向排序，
+      // 优先选音程更接近原曲的那个。
+      const origMidiHere = notes[k]?.midi ?? (69 + 12 * Math.log2(hz / 440));
+      const prevTarget = (() => {
+        for (let j = k - 1; j >= 0; j -= 1) if (targets[j] && Number.isFinite(targets[j].hz)) return { hz: targets[j].hz, midi: notes[j]?.midi };
+        return null;
+      })();
+      const dirs = [12, -12]
+        .map((s) => {
+          let err = 0;
+          if (prevTarget) {
+            const outMidi = 69 + 12 * Math.log2((hz * 2 ** (s / 12)) / 440);
+            const prevOut = 69 + 12 * Math.log2(prevTarget.hz / 440);
+            err = Math.abs((outMidi - prevOut) - (origMidiHere - (prevTarget.midi ?? prevOut)));
+          }
+          return { s, err };
+        })
+        .sort((a, b) => a.err - b.err);
+      for (const { s } of dirs) {
         const hz2 = hz * 2 ** (s / 12);
         if (hz2 < 70 || hz2 > 1200) continue;
         const alt = planUnits([{ hz: hz2, durSec }], units, { ...opts, keep: 24 });
