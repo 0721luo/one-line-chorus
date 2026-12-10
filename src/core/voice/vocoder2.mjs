@@ -39,14 +39,20 @@ function analysisIndex(centerSample, len) {
   return Math.max(0, Math.min(len - 1, j));
 }
 
-function setFrameForRate(sampleRate) {
+/** 纯函数：给定采样率返回应使用的 {frame, hop}，不改变模块状态。 */
+export function frameSizes(sampleRate) {
   const scale = sampleRate / BASE_SR;
   // 取 2 的幂，FFT 才高效；下限 512、上限 4096 防止极端采样率
   let f = FRAME0;
   while (f * 2 <= FRAME0 * scale * 1.5 && f < 4096) f *= 2;
   while (f > 512 && f / 2 >= FRAME0 * scale * 0.75) f /= 2;
-  FRAME = f;
-  HOP = f >> 2;
+  return { frame: f, hop: f >> 2 };
+}
+
+export function setFrameForRate(sampleRate) {
+  const { frame, hop } = frameSizes(sampleRate);
+  FRAME = frame;
+  HOP = hop;
 }
 const TWO_PI = 2 * Math.PI;
 const SEAM_FADE_SEC = 0.004;   // 接缝两侧各 4ms 交叉淡化（合计 8ms，落在 3–8ms 区间）
@@ -141,15 +147,20 @@ const meanPow = (x, a = 0, b = x.length) => {
  * 把单元切成"连续清音 / 连续浊音"段。内部边界取首末帧的帧中心（voicedMask 是对整帧 1024 点做的判断）；
  * 但首段必须从样本 0 开始、末段必须到样本 N 结束——否则开头约 23ms（半个分析窗）落在拷贝区之外，
  * 短爆破正好丢在这里。
+ *
+ * 关键：掩码在**分析网格**上（analyze.mjs 固定 1024/256），而合成网格会随采样率缩放
+ * （44.1kHz 时是 2048/512）。早先这里用合成的 HOP/FRAME 去解释分析网格，
+ * 44.1kHz 下第 4 帧的边界本应在样本 1536，实际放到了 3072——整段清浊边界错位一倍，
+ * 清音拷贝区会盖住浊音、或反过来（GPT 代码审查指出，见 task-log 第二十四节）。
  */
 function classifyRuns(x, mask) {
-  const n = mask ? mask.length : Math.ceil(x.length / HOP);
-  const N = x.length, half = FRAME / 2;
+  const n = mask ? mask.length : Math.ceil(x.length / ANALYSIS_HOP);
+  const N = x.length, half = ANALYSIS_FRAME / 2;
   const runs = [];
   const at = (t) => (mask && mask[t] === 1 ? 1 : 0);
   const push = (f0, f1, voiced, first, last) => {
-    const a = first ? 0 : Math.max(0, Math.min(N, f0 * HOP + half));
-    const b = last ? N : Math.max(0, Math.min(N, f1 * HOP + half));
+    const a = first ? 0 : Math.max(0, Math.min(N, f0 * ANALYSIS_HOP + half));
+    const b = last ? N : Math.max(0, Math.min(N, f1 * ANALYSIS_HOP + half));
     if (b > a) runs.push({ start: a, end: b, voiced: voiced === 1, leading: first, trailing: last });
   };
   let start = 0, cur = at(0);
@@ -428,12 +439,11 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const outCenter = t * HOP + HOP / 2;
     const srcCenter = mapSrc(outCenter);
     const srcStart = Math.round(srcCenter - FRAME / 2);
-    // 帧索引要和**分析**帧的约定对上：analyze.mjs 的 framesOf 是 off = 0,256,512… 取 1024 点窗，
-    // 所以第 i 帧覆盖 [i*HOP, i*HOP+FRAME)，中心在 i*HOP + FRAME/2。
-    // 这里取的是中心为 srcCenter 的那一帧，索引应当减去半个窗（FRAME/2 = 512 = 2 个 HOP）。
-    // 早先少了这一项，实际读的是"再往后两帧"的 f0，与当前取谱窗错位约 23ms，
-    // 谐波位置和包络就对不上。
-    const si = Math.max(0, Math.min(Math.floor((srcCenter - FRAME / 2) / HOP), nSrc - 1));
+    // `f0Guess[i]` 是按"该帧中心 = i*HOP + HOP/2"建的表（见上面的建表循环），
+    // 所以按中心 srcCenter 反查时应当减**半个 HOP**，不是半个窗。
+    // 早先减的是 FRAME/2（44.1kHz 下 1024），等于把基频往前读错 1.5 个 hop，
+    // 谐波位置就和当前取谱窗对不上（GPT 代码审查指出）。
+    const si = Math.max(0, Math.min(Math.round((srcCenter - HOP / 2) / HOP), nSrc - 1));
     // 掩码/瞬态数组在**分析网格**上（1024/256），不能用上面的合成帧索引 si，必须换算。
     const siA = analysisIndex(srcCenter, mask ? mask.length : (transient ? transient.length : 0));
     const mag = frameMag(xa, srcStart);

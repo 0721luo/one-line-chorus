@@ -167,8 +167,11 @@ export function ltasDistance(a, b, sampleRate, N = 2048, opts = {}) {
   const tiltA = nl && nh ? (ha / nh) - (la / nl) : 0;
   const tiltB = nl && nh ? (hb / nh) - (lb / nl) : 0;
   return {
-    rmseDb: +(Math.sqrt(s / kMax) * 8.6858896).toFixed(2),
-    tiltDb: +((tiltB - tiltA) * 8.6858896).toFixed(2),
+    // 注意：`longTermLogSpectrum` 累加的是**功率**谱再取对数，所以换算 dB 要用 10/ln10 = 4.343。
+    // 早先这里用的是振幅谱的 20/ln10 = 8.686，把 rmseDb 和 tiltDb 都放大了整一倍
+    // （GPT 代码审查指出，见 task-log 第二十四节）。
+    rmseDb: +(Math.sqrt(s / kMax) * 4.3429448).toFixed(2),
+    tiltDb: +((tiltB - tiltA) * 4.3429448).toFixed(2),
     corr: +(sa > 0 && sb > 0 ? cab / Math.sqrt(sa * sb) : 0).toFixed(3),
   };
 }

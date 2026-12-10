@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T20:55:07.641Z",
+  "generatedAt": "2026-12-10T21:08:31.245Z",
   "contractVersion": "v2",
   "engine": "vocoder",
   "dry": [
@@ -7,7 +7,7 @@
       "noteIndex": 0,
       "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 5.1,
+      "referenceDb": 5.09,
       "formantPct": 80,
       "yinF0": 440.09,
       "periodF0": 441,
@@ -21,13 +21,13 @@
       "noteIndex": 1,
       "takeId": "u3",
       "targetHz": 523.25,
-      "referenceDb": 10.11,
+      "referenceDb": 10.12,
       "formantPct": 9.9,
       "yinF0": 523.43,
       "periodF0": 525,
       "pitchErrorCents": 0.6,
       "crossCheckCents": 5.8,
-      "envelopeDistanceDb": 1.46,
+      "envelopeDistanceDb": 1.45,
       "hnrInDb": 33.23,
       "hnrOutDb": 31.87
     },
@@ -85,14 +85,14 @@
       "crossCheckCents": 7.7,
       "envelopeDistanceDb": 7.63,
       "hnrInDb": 34.27,
-      "hnrOutDb": 29.58
+      "hnrOutDb": 29.59
     },
     {
       "noteIndex": 6,
       "takeId": "u2",
       "targetHz": 440,
-      "referenceDb": 5.01,
-      "formantPct": 36.9,
+      "referenceDb": 5,
+      "formantPct": 36.7,
       "yinF0": 440.11,
       "periodF0": 441,
       "pitchErrorCents": 0.4,
@@ -106,7 +106,7 @@
       "takeId": "u3",
       "targetHz": 440,
       "referenceDb": 8.42,
-      "formantPct": 14.9,
+      "formantPct": 15,
       "yinF0": 440.13,
       "periodF0": 441,
       "pitchErrorCents": 0.5,

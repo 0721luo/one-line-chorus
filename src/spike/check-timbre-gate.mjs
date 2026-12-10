@@ -1,4 +1,4 @@
-﻿// 职责：把三条音色相关的回归合并成**一个硬门禁**，给后续调参一个统一的安全网。
+// 职责：把三条音色相关的回归合并成**一个硬门禁**，给后续调参一个统一的安全网。
 //
 // 背景：本轮有三次"我的指标变好、另一条既有回归变差"的经历
 //   1. 倒谱阶数 26→60：谱包络距离变好，但谐波距离 8dB 级恶化，run-match 门禁打穿；
@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { frameSizes } from '../core/voice/vocoder2.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -107,6 +108,19 @@ if (V > 0) {
   const worst = terms.filter((t) => t.value > 0).sort((a, b) => b.value - a.value);
   console.log(`  最先失守：${worst[0].name}（超限 ${worst[0].value.toFixed(3)}，${worst[0].raw}）`);
 }
+
+// ---- 分析窗不变量 ----
+// 上面四项的素材是 22.05kHz，而 22.05kHz 下合成窗恰好**等于**分析网格的 1024/256。
+// 这意味着凡是"把合成网格当分析网格用"的错位 bug，在这四项里结构上测不出来
+// （实测漏掉过一个：清浊边界错位，整首成品音色 0.300 vs 修好后 0.264）。
+// 音频层面没法用短片段稳定判别（试过 1 秒窗和 0.35 秒窗，两种实现的高低会反转），
+// 所以这里改测一个能确定成立的不变量：22.05kHz 必须仍然取 1024/256——
+// 整套门禁的标定就是按这个窗长做的，动了它等于让门禁悄悄失去意义。
+const fs22050 = frameSizes(22050);
+const fs44100 = frameSizes(44100);
+const frameOk = fs22050.frame === 1024 && fs22050.hop === 256;
+console.log(`   ${frameOk ? '✓' : '✗'} ${'22.05kHz 分析窗不变量'.padEnd(20)} ${String(fs22050.frame + '/' + fs22050.hop).padStart(8)}   (基线必须为 1024/256)`);
+console.log(`     （44.1kHz 时为 ${fs44100.frame}/${fs44100.hop}，分析网格 1024/256 由 analysisIndex 换算）`);
 
 fs.mkdirSync(path.join(ROOT, 'output'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'output', 'timbre-gate.json'), JSON.stringify({
