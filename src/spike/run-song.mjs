@@ -192,6 +192,9 @@ const res = fillNotes({
     // 变速上下限（硬约束）
     ...(args.stretchmin ? { stretchMin: Number(args.stretchmin) } : {}),
     ...(args.stretchmax ? { stretchMax: Number(args.stretchmax) } : {}),
+    // 音节占音符时值的比例（默认 0.95）。调小 → 目标更短 → 需要的拉伸更少（变速越界下降），
+    // 代价是音节填不满整个音符、音符末尾会留一点空。
+    ...(args.fill ? { fill: Number(args.fill) } : {}),
   },
 });
 if (res.ok === false) { console.error(`\nS4 失败：${res.code} ${res.message}`); process.exit(1); }
