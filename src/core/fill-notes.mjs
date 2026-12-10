@@ -211,19 +211,23 @@ export function fillNotes(cfg) {
   // 跨轮去重：多轮规划各自从完整池里挑，同一段源音频可能被两个位置都选上。
   // 这里按位置顺序限制**同一段源音频最多用 maxReusePerSpan 次**——
   // 完全不复用会丢掉一半位置（实测 112 → 60），放开又会变成同一段波形反复变调（实测 102/112 复用）。
-  const maxReuse = opts.maxReusePerSpan ?? 2;
-  const spanUse = new Map();
-  let overflow = 0;
-  ranked = ranked.map((list) => {
-    // 跨音源也要去重：不同录音的片段起点可能撞号，所以键里带上音源序号
-    const key = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
-    const kept = list.filter((u) => (spanUse.get(key(u)) ?? 0) < maxReuse);
-    const use = kept.length ? kept : list; // 全用满了就退回原列表：宁可多复用一次，也不要漏掉这个字
-    if (!kept.length && list.length) overflow += 1;
-    if (use.length) spanUse.set(key(use[0]), (spanUse.get(key(use[0])) ?? 0) + 1);
-    return use;
-  });
-  if (overflow) stats.spanBudgetOverflow = overflow;
+
+  // 这里的"跨轮去重"只做**诊断**，不再改动候选列表。
+  // 早先的版本会在这里把 key(use[0]) 计一次数，但真正渲染用的是列表里的某一项，
+  // 两者一旦不一致，计数器就和实际脱节（实测复制率怎么调都卡在 38/137）。
+  // 真正的去重交给渲染循环：按顺序优先取"还没被占用"的片段。
+  {
+    const seen = new Map();
+    const countKey = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
+    for (const list of ranked) {
+      if (!list.length) continue;
+      const k = countKey(list[0]);
+      seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    let dupTops = 0;
+    for (const c of seen.values()) if (c > 1) dupTops += c - 1;
+    if (dupTops) stats.duplicatePlannedTops = dupTops;
+  }
   // 个别位置找不到可行音节时**跳过**而不是整首失败——宁可少几个字，也不能不出成品。
   // 放宽移调上限（目标频率不变，只是音色保真下降）能救回一部分。
   const unfillable = ranked.map((l, i) => (l.length ? -1 : i)).filter((i) => i >= 0);
@@ -352,37 +356,22 @@ export function fillNotes(cfg) {
   const vocalBus = new Float32Array(accompaniment.length);
   for (let i = 0; i < Math.min(vOut.length, accompaniment.length); i += 1) vocalBus[i] = vOut[i];
 
-  // 峰值约束：逐样本求最大安全增益，只降人声
+  // 峰值约束：逐样本求最大安全增益，**只降人声**。
+  // 伴奏一个样本都不能动——这是本功能的硬要求（"伴奏不变，只换人声"）。
+  // 所以这里不做任何"整体归一化到某个峰值"：那种做法会连伴奏一起缩放，
+  // 保存出来的 -accomp.wav 就和分离得到的伴奏不是同一份了
+  // （实测伴奏峰值被从 0.465 拉到 0.900，虽然自洽性检查仍然通过，但已经违约）。
   const limit = opts.peakLimit ?? 0.98;
   const g = maxSafeGain(accompaniment, vocalBus, limit);
-  let overallScaled = false;
-  let normScale = 1;
-  if (g >= (opts.minVocalGain ?? 0.05)) {
-    if (g < 1) for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
-  } else {
-    // 伴奏本身已经接近满幅（实测第二首伴奏峰值 0.994），任何叠加都会削顶。
-    // 此时"只降人声"会把新人声压到几乎听不见，只能靠下面的整体归一来处理。
-    overallScaled = true;
-  }
+  const overallScaled = false;
+  const normScale = 1;
+  if (g < 1) for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
 
   const mix = new Float32Array(accompaniment.length);
   for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalBus[i];
 
-  // 整体归一化到目标峰值：人声/伴奏的**比例不变**，只是把成品电平调到正常听感。
-  // 不做这一步时，按伴奏电平配好比例后成品峰值可能只有 0.47，听起来整体偏轻。
-  const normTarget = opts.normalizePeak ?? 0.9;
-  const mixPeak = mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  if (mixPeak > 0 && (opts.normalize !== false)) {
-    const s = normTarget / mixPeak;
-    if (Math.abs(s - 1) > 1e-6) {
-      for (let i = 0; i < mix.length; i += 1) mix[i] *= s;
-      for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= s;
-      for (let i = 0; i < accompaniment.length; i += 1) accompaniment[i] *= s;
-      overallScaled = true;
-      normScale = s;
-    }
-  }
-
+  // 注意：这里**不做**整体归一化。成品电平就跟着伴奏走——
+  // 想要更响只能在母带环节处理整首成品，不能在"换人声"这一步动伴奏。
   let maxDiff = 0;
   for (let i = 0; i < accompaniment.length; i += 1) maxDiff = Math.max(maxDiff, Math.abs((mix[i] - vocalBus[i]) - accompaniment[i]));
 

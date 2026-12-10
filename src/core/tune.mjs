@@ -38,6 +38,8 @@ export function renderSyllable(unit, targetHz, targetDurSec, sampleRate, opts = 
       ? vocode2(source, commanded, targetDurSec, sampleRate, {
         envMethod: opts.envMethod, copyConsonant: opts.copyConsonant, aperiodic: opts.aperiodic,
         cepOrder: opts.cepOrder, vibratoCents: opts.vibratoCents,
+        // envIters 必须透传：早先这里漏了，通过 renderSyllable 调这个参数完全不生效
+        envIters: opts.envIters, medianStride: opts.medianStride,
       })
       : engine === 'vocoder'
         ? vocode(source, commanded, targetDurSec, sampleRate)

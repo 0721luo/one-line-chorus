@@ -1,0 +1,29 @@
+**保留 `vocoder2` 的 26 阶、3 次迭代作为当前默认。** 这轮实测足以支持引擎选择。60 阶是否更保真，关键要看真实人声在相同目标音高下的听感，以及低阶谐波和各频带的能量变化。
+
+### 1. 这两版实现里，`vocoder2` 胜出
+
+`vocoder2` 在同一来源帧上估计包络，再在目标谐波频率取样。固定的是估计包络，输出的谐波能量、谱倾斜和听感仍会随目标 \(f_0\) 变化。理论上，如果频率映射和包络已知，先移频再做包络比值补偿，可以在已映射的谱线上得到同样的幅度。你这版 `formantvoc` 有整数 bin 映射、多源 bin 写到同一位置，以及补偿增益限幅，这些都是实测误差的具体来源。结论应落在这两版实现和这批素材上。 [formantvoc.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/formantvoc.mjs:160) · [Röbel 与 Rodet 的包络补偿研究](https://www.dafx.de/paper-archive/2005/P_030.pdf)
+
+相对各自 `ratio=1` 的距离适合衡量**变调额外引入的变化**。绝对保真还要一起看 `ratio=1` 和各变调输出相对原声的距离。仓库里的测速也把 `unitFeatures` 算进了 `vocoder2` 耗时，纯合成耗时需要单独比较。 [bench-shift.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/bench-shift.mjs:72)
+
+### 2. 合成回归更信 `timbre`，真人音色用同音高盲听裁决
+
+在**同目标 \(f_0\)、且参考元音确有真值**的测试上，我更信 `timbre.mjs` 对这次回归的报警。它比较实际发出来的谐波，`formant.mjs` 则只比较中间一帧的平滑谱形。低阶谐波在人耳可分辨时，强度变化确实能改变共振峰和元音的听感。不过 `timbre.mjs` 在固定谐波位置取窄频带，对各谐波的 dB 误差等权，也会对弱谐波、音高波动和合成参考的激励模型敏感。**14 dB 可以继续作为这套合成夹具的回归门槛。** 真人换唱的裁决，宜用同目标音高、同响度的盲听，分别问“还像不像同一个人”和“有没有发空、变薄或忽明忽暗”。 [timbre.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/timbre.mjs:8) · [不同基频下的共振峰听辨实验](https://users.sussex.ac.uk/~cjd/papers/2000DD.pdf)
+
+**包络过锐确实可能可闻。** 当峰宽小于目标谐波间距，峰顶可能落在两条谐波之间，附近频带失去能量。若 \(f_0\) 或峰位稍动就改变哪条谐波最强，还可能听到亮度摆动。谐波间的空隙本身是正常的。典型相位感则要查相位一致性和重叠相加，两个幅度指标都无法判定。这里还有一个更直接的机制。`vocoder2` 的谐波幅度近似为 `源谐波幅度 × E(h·目标f0) / E(h·源f0)`，所以 60 阶既能改变目标峰的采样，也能通过分母放大源端估计波纹。 [vocoder2.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:391) · [Laroche 与 Dolson 的相位声码器研究](https://doi.org/10.1109/89.759041)
+
+取舍上，**分析端按源 \(f_0\) 限阶，合成端只处理对目标谐波网格过敏的局部峰**。对当前矩形倒谱截断，可从 \(Q \lesssim f_s/(2f_{0,\mathrm{src}})\) 起步。你的扫参片段约 349 Hz、22.05 kHz，对应约 31 阶，60 阶已有跟随单条谐波的风险。先看峰附近实际输出的频带能量是否随目标 \(f_0\) 小扰动而剧烈变化，再决定是否适度展宽该峰。真实的窄峰应尽量保留。 [Röbel 与 Rodet 的阶数推导，式 6](https://www.dafx.de/paper-archive/2005/P_030.pdf)
+
+### 3. Y3 抓到的是元音频带能量变化
+
+Y3 的失败项比较整个可测元音段的 **2–6 kHz 能量占 0.3–10 kHz 的比例**，源端还按时间映射加权。max-lift 每轮都会重新拟合同一阶数的包络，因此平滑包络本身也会变。经过谐波取样和支路 RMS 归一化，某段元音的高频能量可以明显变化，而单帧、去均值、只算到 5 kHz 的 RMSE 变化很小。9.59 dB 指向这个字的元音频带失衡，单凭它无法定位到瞬态。 [check-onset.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-onset.mjs:347)
+
+还有一处测量漏洞。**当前 `renderSyllable` 漏传 `envIters`。** 我在同一片段做了只读复测。直接调用 `resynthesize2`，1、2、3 次的平均距离分别约为 **0.555、0.554、0.554**，三份波形不同。经 `renderSyllable` 传入同样的选项，三份输出逐样本一致。直接改引擎默认值会生效，通过 `ONSET_OPTS` 扫这个参数目前会落到同一个默认值。 [tune.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/tune.mjs:28)
+
+如果只选一个**提前停止**的线索，我会用相邻迭代在目标音高下的**短时频带能量变化**，先按现有支路增益计算，再看最差的有效帧或元音。阈值用 3 次迭代和已知失败样本标定。这个量直接回答“再迭代一次会让输出变多少”，适合省算力。上线仍以 Y3 和合成回归验收。
+
+### 4. 优先级
+
+1. **先修测量路径，锁住 26 阶、3 次基线。** 透传 `envIters`，固定源片段、目标音高和时长，先复测 Y3 最差字，再对 26/60 阶做等响盲听。保留 14 dB 门禁。基线还有一处需要修正，当前全局归一化会缩放伴奏。我核对了保存的伴奏文件，峰值从约 **0.465** 变成 **0.900**。若逐样本不动是硬约束，应只调人声总线，并直接对照混音前的伴奏。 [fill-notes.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:371)
+2. **把成功渲染纳入分配，顺带省掉重复试渲。** 现有回退只避开已落盘的片段，早到的字能占走后面字的首选，扩大搜索时也可能再试同一候选。先保留各字首选，按可用候选最少的字优先试渲，并缓存每个“源片段＋裁剪＋目标音高及时长＋引擎参数”的成败。失败时用增广路重排受影响的字，在满足音质和覆盖约束的可渲染候选中尽量维持一对一。必要复用时优先拉开距离，并对同录音中高度重叠的片段计惩罚。现有报告里，137 个成功位置共试了 **649 次候选**，渲染耗时约 **63 秒**。这比继续扩大候选池更值得先做。 [回退实现](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:249) · [整曲报告](/D:/timelydocument/hust_haikerson/jamroom-oneline/output/song/final.json)
+3. **重排之后再剖析剩余渲染耗时。** 分开计时重合成、输出音高复测和八度校正。优先复用同一源帧的 FFT、包络和噪声底，或去掉已证实多余的音高复测。逐字切分暂缓，等重排后仍缺可渲染候选的字集中出现，再针对那些字补候选或改边界。

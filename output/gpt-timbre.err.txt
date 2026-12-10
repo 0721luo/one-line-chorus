@@ -1,0 +1,2367 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0-alpha.17
+--------
+workdir: D:\timelydocument\hust_haikerson\jamroom-oneline
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a260d1-298e-7ba3-97d3-2d17fbd3bbcc
+--------
+user
+# 请审查：人声音高变换的音色保真改进与两个指标的矛盾
+
+## 背景
+
+项目是零依赖 Node.js 音频后端：把一首歌的原唱换成另一段人类语音（伴奏逐样本不动）。
+核心诉求：**只改音高，尽最大可能保持音色**。
+
+合成引擎 `vocoder2.mjs` 是源-滤波重合成：
+逐帧用倒谱"真包络"（max-lift 迭代）提取声道传递函数，再用按目标 f0 生成的谐波激励
+（逐样本连续相位）+ 按源谱塑形的噪声重新合成；清音/辅音段从原波形 1:1 拷贝。
+
+## 本轮实测
+
+### 1. 我新写的相位声码器引擎（formantvoc）失败了
+
+我按 audiojs/shift 的 shift-formant 思路（倒谱包络 → 峰值锁定相位声码器 → 包络重施加）
+写了第二个引擎，实测：
+
+| 引擎 | 变调增量（相对本引擎 ratio=1 输出的包络距离） | 音分误差 | 耗时 |
+|---|---|---|---|
+| vocoder2 | **0.14~0.18** | 0.5 | 123ms/1.5s |
+| formantvoc | 0.62~1.00 | 6.6 | 42ms/1.5s |
+
+结论：源-滤波重合成在"变调不伤音色"上远优于相位声码器，因为它的包络**根本不随音高移动**，
+而相位声码器要先移动再补偿，补偿必然有误差。这个结论对吗？
+
+### 2. 两个音色指标给出相反结论
+
+- **formant.mjs**（我新加的）：取中间一帧、Hann 窗、FFT、对数幅度、实倒谱低 quefrency
+  提升得平滑谱包络，再算两边包络在对数域的 RMSE（已去均值做增益不变，限 5kHz）。
+  → 倒谱阶数从 26 提到 60，该距离从 0.596 降到 0.517（更好）。
+- **timbre.mjs**（项目原有、已人工校准）：按谐波位置采样频谱，与已知真值的合成元音比较。
+  → 同一个改动（26→60 阶）让距离从 5~10dB 恶化到 15~22dB，直接使 `run-match`
+  的 14.0dB 门禁无候选可用（回归失败）。
+
+我的解释：26 阶过度平滑，反而更接近合成元音的平滑谐波包络；60 阶包络更锐，
+谐波填不满包络的峰谷，按谐波采样的指标就会惩罚它。
+
+**请判断：哪个指标更接近人耳对"音色是否保持"的感受？包络过锐是否真的会造成可闻的缺陷
+（频谱空洞/相位感）？如果是，如何在"包络分辨率"和"谐波可填充性"之间取舍？**
+
+### 3. 一个只看包络就漏掉的回归
+
+max-lift 迭代次数 1/2/3 在 formant.mjs 口径下完全一致（0.517/0.517/0.517），
+我据此把默认从 3 降到 1 想省时间。结果 `check-onset` 的 Y3（元音段单字最大偏差）
+从通过变成 9.59dB > 6 失败。改回 3 才恢复。
+
+请问：为什么迭代次数只影响瞬态/细节、不影响平滑包络？有没有比"跑两个指标"更可靠的
+单一线索来判断这类参数该取多少？
+
+### 4. 当前的分配与切分
+
+- 逐字扒谱：原曲人声跑 FunASR 强制对齐拿字级时间戳，音符按"最大重叠"独占分配给字；
+  没有浊音音符的字并入邻近字（不再丢弃）。单元数 114 → 137。
+- 每个单元从多个人声源（4 个 90 秒访谈片段）的候选池里挑音节：约束 |移调| ≤ 9 半音、
+  伸缩比 0.3~12。
+- 复制率（同一段源音频被多个位置复用）：68/137 → 38/137。
+
+**请判断：还有哪些结构性手段可以继续压低复用率？**（候选池 ~950 个，每音可行候选中位 16，
+计划阶段 138 个首选互不相同，但首选渲染失败后回退会撞车。）
+
+### 5. 请给出优先级
+
+目标排序：音色 > 速度 > 切分。当前单首 88.9 秒歌全流程 74 秒（约 1.2× 实时）。
+下一步该优先做什么？请给出不超过 3 条、按性价比排序的具体建议。
+
+不要复述背景，直接给判断和理由。
+
+ERROR: Reconnecting... 2/5
+ERROR: Reconnecting... 3/5
+ERROR: Reconnecting... 4/5
+ERROR: Reconnecting... 5/5
+warning: Falling back from WebSockets to HTTPS transport. request timed out
+codex
+我会核对仓库里的指标、渲染和回退逻辑，再把实测能支持的判断与仍需听测验证的推断分开。
+web search: 
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "rg --files --hidden -g '"'!node_modules'"' -g '"'!.git'"' -g 'AGENTS.md' -g '*vocoder*' -g '*formant*' -g '*timbre*' -g '*onset*' -g '*match*' -g 'package.json'" in D:\timelydocument\hust_haikerson\jamroom-oneline
+web search: true envelope spectral envelope high fundamental frequency cepstral order Roebel Rodet 2005 true envelope pitch formants sampling harmonics ...
+ exited 1 in 5791ms:
+rg : �޷�����rg����ʶ��Ϊ cmdlet���������ű��ļ�������г�������ơ��������Ƶ�ƴд���������·������ȷ��·����ȷ��Ȼ������
+һ�Ρ�
+����λ�� ��:2 �ַ�: 1
++ rg --files --hidden -g '!node_modules' -g '!.git' -g 'AGENTS.md' -g ' ...
++ ~~
+    + CategoryInfo          : ObjectNotFound: (rg:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+
+web search: 
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'git status --short' in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "git ls-files --cached --others --exclude-standard | Select-String -Pattern 'AGENTS\\.md|vocoder|formant|timbre|onset|match|package\\.json|assign'" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 203ms:
+?? docs/gpt-review-timbre.md
+?? output/gpt-timbre.err.txt
+?? output/gpt-timbre.txt
+
+ succeeded in 529ms:
+
+docs/gpt-review-timbre.md
+output/gpt-timbre.err.txt
+output/gpt-timbre.txt
+output/match-tune/final.wav
+output/match-tune/metrics.json
+output/match-tune/report.json
+output/sweep-vocoder.json
+output/web/onset-metrics.json
+package.json
+src/core/formant.mjs
+src/core/match.mjs
+src/core/timbre.mjs
+src/core/voice/formants.mjs
+src/core/voice/formantvoc.mjs
+src/core/voice/vocoder.mjs
+src/core/voice/vocoder2.mjs
+src/spike/check-onset.mjs
+src/spike/run-match.mjs
+src/spike/sweep-vocoder.mjs
+
+
+
+web search: Roebel Villavicencio Rodet unknown model order true envelope 0.5 fs f0 pdf ...
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Select-String -Encoding UTF8 -Path src/core/match.mjs,src/spike/run-match.mjs,src/spike/check-onset.mjs -Pattern 'function |Y3|14\\.0|reuse|fallback|candidate|profile|timing|timbre|assigned|used|render'" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 580ms:
+
+src\core\match.mjs:13:export function matchUnits(unitsByTake, notes, opts = {}) {
+src\core\match.mjs:28:    const candidates = [];
+src\core\match.mjs:48:      candidates.push({ s, noteIndex: k, takeId: entries[s][0], unitIndex: u.index, unit: u, hz, 
+duration,
+src\core\match.mjs:51:    candidates.sort((a, b) => a.cost - b.cost || a.s - b.s);
+src\core\match.mjs:54:    if (opts.timbreProbe) {
+src\core\match.mjs:56:      for (const c of candidates) {
+src\core\match.mjs:57:        const r = opts.timbreProbe(c.unit, c.hz, c.duration, k);
+src\core\match.mjs:60:        if (r.feasible) probed.push({ ...c, timbreDistanceDb: r.distance ?? null, timbreVerified:
+ r.distance !== null && r.distance !== undefined });
+src\core\match.mjs:64:      columns.push(candidates);
+src\core\match.mjs:74:  function visit(k, prev, total) {
+src\spike\run-match.mjs:10:import { makeTimbreProbe } from '../core/timbre.mjs';
+src\spike\run-match.mjs:11:import { renderSyllable } from '../core/tune.mjs';
+src\spike\run-match.mjs:12:import { renderSong } from '../core/render.mjs';
+src\spike\run-match.mjs:51:  timbreProbe: makeTimbreProbe({
+src\spike\run-match.mjs:54:    gateDb: 14.0,
+src\spike\run-match.mjs:55:    resynth: (unit, hz, durSec, sr) => renderSyllable(unit, hz, durSec, sr, { engine: 'vocod
+er2' }),
+src\spike\run-match.mjs:57:  timbreTopK: 4,
+src\spike\run-match.mjs:74:  const res = renderSyllable(unit, targetHz, durSec, SR, { engine: 'vocoder2' });
+src\spike\run-match.mjs:90:const rendered = renderSong(matched.assignments, stems, song, { sampleRate: SR });
+src\spike\run-match.mjs:92:writeWav(outFile, rendered.mix);
+src\spike\run-match.mjs:93:console.log(`  ��Ʒ ${path.relative(ROOT, outFile)}��${(rendered.mix.length / SR).toFixed(2)
+}s����ֵ ${peak(rendered.mix).toFixed(3)}`);
+src\spike\run-match.mjs:114:  score: rendered.score,
+src\spike\check-onset.mjs:1:// ְ���������Σ�Y3�����ּ������ȣ�Y4�������ƶ�λ��Y6����ר����ԣ���������/г��ȵķֶ�ͳ
+�ơ�
+src\spike\check-onset.mjs:3://   Y3 ��"�����ͷŶ�"��"�ȶ�Ԫ����"�ֿ����롢������Դ�Ƚϣ���������"�������Ԫ����ƽ"��
+src\spike\check-onset.mjs:9:// �÷���node src/spike/check-onset.mjs [--bands]��ONSET_OPTS='{"cepOrder":34}' �ɲ��� rend
+erSyllable �� opts��
+src\spike\check-onset.mjs:16:import { renderSyllable } from '../core/tune.mjs';
+src\spike\check-onset.mjs:17:import { renderSong } from '../core/render.mjs';
+src\spike\check-onset.mjs:33:function hfRatio(seg) {
+src\spike\check-onset.mjs:51:function hfRatioCentered(buf, a, b) {
+src\spike\check-onset.mjs:69:function weightedHfRatio(src, timeMap, outA, outB) {
+src\spike\check-onset.mjs:92:function weightedRms(src, timeMap, outA, outB) {
+src\spike\check-onset.mjs:113:function bandProfile(seg) {
+src\spike\check-onset.mjs:131:function positiveFlux(x) {
+src\spike\check-onset.mjs:159:function fluxPeaks(x) {
+src\spike\check-onset.mjs:169:function rmsWinDb(buf, t0, len) {
+src\spike\check-onset.mjs:176:function burstRelease(x) {
+src\spike\check-onset.mjs:189:function makeInverseMapper(timeMap, outLen, srcLen) {
+src\spike\check-onset.mjs:206:function hnrDb(x) {
+src\spike\check-onset.mjs:275:const stems = [], renders = [];
+src\spike\check-onset.mjs:280:  const res = renderSyllable(unit, midiToHz(note.midi), note.durBeat * beatSec, SR, { eng
+ine: 'vocoder2', ...EXTRA_OPTS });
+src\spike\check-onset.mjs:283:  renders.push({ ...res, unit, unitIndex: a.unitIndex, noteIndex: a.noteIndex });
+src\spike\check-onset.mjs:286:// ������ĸ�ߣ����� render.mjs addVoices �������뽻�浭�����򣬲����̵���������塣
+src\spike\check-onset.mjs:290:function voiceOnlyBus() {
+src\spike\check-onset.mjs:318:const rendered = renderSong(matched.assignments, stems, song, { sampleRate: SR, droneGain
+: 0, voiceGain: 0.8 });
+src\spike\check-onset.mjs:328:function sourceConsonantEnd(unit) {
+src\spike\check-onset.mjs:347:// ---------------- Y3�������ͷŶ� / �ȶ�Ԫ���ηֿ����� ----------------
+src\spike\check-onset.mjs:348:console.log('=== Y3 ������Ƶ�ȣ�2�C6kHz / 0.3�C10kHz���������ͷŶ����ȶ�Ԫ���ηֿ����� ==='
+);
+src\spike\check-onset.mjs:352:for (const r of renders) {
+src\spike\check-onset.mjs:389:    const a = bandProfile(y.subarray(0, cEnd)), b = bandProfile(u.subarray(0, Math.round(
+u.length * cEnd / L)));
+src\spike\check-onset.mjs:404:if (missedCopies.length) failures.push(`Y3 Դ�и�����δ�������� ${missedCopies.join('��')}
+ ��`);
+src\spike\check-onset.mjs:405:if (!(median(dC) <= 3)) failures.push(`Y3 ��������λ ${metrics.onsetConsonant.median}dB >
+ 3`);
+src\spike\check-onset.mjs:406:if (!(maxOf(dC) <= 6)) failures.push(`Y3 �����ε������ ${metrics.onsetConsonant.max}dB >
+ 6`);
+src\spike\check-onset.mjs:407:if (!(median(dV) <= 3)) failures.push(`Y3 Ԫ������λ ${metrics.onsetVowel.median}dB > 3`)
+;
+src\spike\check-onset.mjs:408:if (!(maxOf(dV) <= 6)) failures.push(`Y3 Ԫ���ε������ ${metrics.onsetVowel.max}dB > 6`)
+;
+src\spike\check-onset.mjs:440:for (const r of renders) {
+src\spike\check-onset.mjs:482:for (const r of renders) {
+src\spike\check-onset.mjs:521:for (const r of renders) {
+
+
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'Get-Content -Encoding UTF8 -LiteralPath src/core/formant.mjs,src/core/timbre.mjs' in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Select-String -Encoding UTF8 -Path src/core/voice/vocoder2.mjs,src/core/voice/formantvoc.mjs -Pattern 'function |order|iters|iterat|maxLift|rms|target|energy|phase|envelope'" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 466ms:
+// ְ����ɫ�����ָ�ꡪ������"�������ɫ�Ƿ���ԭ��"��
+//
+// ����ָ�� formantDistance�����߸�ȡ�м�һ֡��Hann �� �� FFT �� �������� �� ʵ���� ��
+// �� quefrency ������liftering����ƽ���װ��� �� ���߰����ڶ���������� RMSE��
+// ��ֵԽС˵���װ��磨�����λ�ã���������Խ�á�
+// �ھ��ο� audiojs/shift �� scripts/metrics.js��MIT�������ں͹������ݺ���Աȣ�
+// �ÿ�ʵ�� formant �㷨 0.765��psola 2.336��wsola 2.358��lola 2.342��
+
+import { fft } from './voice/dsp.js';
+
+const PI2 = Math.PI * 2;
+
+function activeRegion(data, thresh = 1e-4) {
+  const n = data.length;
+  let peak = 0;
+  for (let i = 0; i < n; i += 1) { const v = Math.abs(data[i]); if (v > peak) peak = v; }
+  if (peak < 1e-12) return { start: 0, end: n };
+  const floor = Math.max(thresh, peak * 1e-3);
+  let start = 0;
+  while (start < n && Math.abs(data[start]) < floor) start += 1;
+  let end = n;
+  while (end > start && Math.abs(data[end - 1]) < floor) end -= 1;
+  if (end - start < 16) return { start: 0, end: n };
+  return { start, end };
+}
+
+/**
+ * ʵ�����װ��磨���������򣩡�
+ * @param {Float32Array} buf
+ * @param {number} sampleRate
+ * @param {number} N ֡����2 ���ݣ�
+ * @param {number} lift ��������������ȱʡ max(8, N/64)
+ * @returns {Float64Array} ���� N/2+1 �Ķ�������
+ */
+export function cepstralLogEnvelope(buf, sampleRate, N = 2048, lift) {
+  const half = N >> 1;
+  const { start: a, end: b } = activeRegion(buf);
+  const len = b - a;
+  const pos = a + Math.max(0, Math.floor((len - N) / 2));
+  const re = new Float64Array(N), im = new Float64Array(N);
+  for (let i = 0; i < N; i += 1) {
+    const x = buf[pos + i] || 0;
+    re[i] = x * (0.5 - 0.5 * Math.cos((PI2 * i) / (N - 1)));
+  }
+  fft(re, im, false);
+  // ���������ף�ʵż�Գƣ�
+  const logMag = new Float64Array(N);
+  for (let k = 0; k <= half; k += 1) {
+    const m = Math.hypot(re[k], im[k]);
+    const v = Math.log(Math.max(1e-8, m));
+    logMag[k] = v;
+    if (k > 0 && k < half) logMag[N - k] = v;
+  }
+  // ��任 �� ʵ����
+  const cr = Float64Array.from(logMag), ci = new Float64Array(N);
+  fft(cr, ci, true);
+  // �� quefrency ����
+  const keep = lift ?? Math.max(8, Math.round(N / 64));
+  const lr = new Float64Array(N), li = new Float64Array(N);
+  lr[0] = cr[0];
+  const c = Math.min(keep, half - 1);
+  for (let n = 1; n < c; n += 1) { lr[n] = cr[n]; lr[N - n] = cr[N - n]; }
+  fft(lr, li, false);
+  const env = new Float64Array(half + 1);
+  for (let k = 0; k <= half; k += 1) env[k] = lr[k];
+  return env;
+}
+
+/**
+ * �װ�����루���������� RMSE����ԽСԽ�á�
+ *
+ * gainInvariant��Ĭ�� true�����ȸ��Լ�ȥ�����ֵ�ٱȡ�����������**��״**��
+ * ���������ƽӰ�졣���ܹؼ�������ȥ��ֵʱ��"ͬһ�źŷŴ� 2 ��"Ҳ��õ� 0.68 �ľ��룬
+ * ָ��ͱ���ڲ��ƽ��������ɫ��
+ * �� gainInvariant:false �ɸ��� audiojs/shift ��ԭʼ�ھ����乫��ֵ 0.765 �ȼ�Ϊ�˿ھ�����
+ * ���ں���Աȡ�
+ */
+export function formantDistance(inBuf, outBuf, sampleRate, N = 2048, opts = {}) {
+  const gainInvariant = opts.gainInvariant !== false;
+  // Ĭ��ֻ�� 5kHz ���ڣ������Ĺ���壨F1~F4�����������Χ�����ߵ�Ƶ���ڴ����ز���
+  // ֻ����ֵ�����ף�������������΢С�����Ѿ�������̧�ߣ�ʵ�� 2.7kHz ���ϵ� RMSE
+  // ռ�ܾ����һ�����ϣ����������û���źţ���
+  const maxHz = opts.maxHz ?? 5000;
+  const ea = cepstralLogEnvelope(inBuf, sampleRate, N);
+  const eb = cepstralLogEnvelope(outBuf, sampleRate, N);
+  const kMax = Math.min(ea.length, eb.length, Math.max(2, Math.floor((maxHz * N) / sampleRate) + 1));
+  let ma = 0, mb = 0;
+  if (gainInvariant) {
+    for (let k = 0; k < kMax; k += 1) { ma += ea[k]; mb += eb[k]; }
+    ma /= kMax; mb /= kMax;
+  }
+  let s = 0;
+  for (let k = 0; k < kMax; k += 1) {
+    const d = (ea[k] - ma) - (eb[k] - mb);
+    s += d * d;
+  }
+  return Math.sqrt(s / kMax);
+}
+
+/** RMS / ��ֵ / ��Ч�����ȣ����ڱ��档 */
+export function rmsOf(x) {
+  let s = 0;
+  for (let i = 0; i < x.length; i += 1) s += x[i] * x[i];
+  return Math.sqrt(s / Math.max(1, x.length));
+}
+
+export function peakOf(x) {
+  let p = 0;
+  for (let i = 0; i < x.length; i += 1) { const v = Math.abs(x[i]); if (v > p) p = v; }
+  return p;
+}
+
+/**
+ * �װ��������ԣ�0~1������ formantDistance ������
+ * ����Ծ��Ե�ƽ�����У����ϵ����������ƽ�ƣ�ֻ��������״��
+ */
+export function envelopeCorrelation(inBuf, outBuf, sampleRate, N = 2048) {
+  const a = cepstralLogEnvelope(inBuf, sampleRate, N);
+  const b = cepstralLogEnvelope(outBuf, sampleRate, N);
+  const n = Math.min(a.length, b.length);
+  let ma = 0, mb = 0;
+  for (let k = 0; k < n; k += 1) { ma += a[k]; mb += b[k]; }
+  ma /= n; mb /= n;
+  let sab = 0, sa = 0, sb = 0;
+  for (let k = 0; k < n; k += 1) {
+    const da = a[k] - ma, db = b[k] - mb;
+    sab += da * db; sa += da * da; sb += db * db;
+  }
+  return sab / Math.sqrt(sa * sb + 1e-30);
+}
+// ְ����ɫ����Ķ����������̽�롪����"�ο�����"�� spectral-check �鵽���Ĳ㣬
+// ��ƥ�����ڷ���׶ξ����޳���������ɫ�Ž��ĺ�ѡ�������ѡ��һ��ָ�겻�ϸ�ĵ�Ԫ����
+
+import { stft } from './voice/dsp.js';
+import { synthVowel } from './voice/synth.mjs';
+
+/** г�����磺�� h��f0 ��ȡ ��2 bin �����ͣ�dB������ 4500Hz�� */
+export function harmonicEnvelope(x, f0, sampleRate) {
+  if (!(f0 > 0) || !(x instanceof Float32Array) || !x.length) return null;
+  const frame = 2048;
+  const st = stft(x, { frame, hop: 1024 });
+  const mag = new Float64Array(frame / 2 + 1);
+  for (const { re, im } of st.frames) for (let k = 0; k <= frame / 2; k += 1) mag[k] += Math.hypot(re[k], im[k]);
+  for (let k = 0; k < mag.length; k += 1) mag[k] /= Math.max(1, st.frames.length);
+  const binHz = sampleRate / frame;
+  const pts = [];
+  for (let h = 1; h * f0 <= 4500; h += 1) {
+    const k = Math.round((h * f0) / binHz);
+    let e = 0;
+    for (let j = k - 2; j <= k + 2; j += 1) if (j > 0 && j < mag.length) e += mag[j] ** 2;
+    pts.push([Math.log2(h * f0), 10 * Math.log10(e + 1e-12)]);
+  }
+  return pts;
+}
+
+/** ����г�������ڹ���г���ϵľ��루ȥ��ֵ��� RMS��dB���� */
+export function harmonicDistance(a, b) {
+  if (!a || !b) return null;
+  const n = Math.min(a.length, b.length);
+  if (n < 3) return null;
+  const d = [];
+  for (let i = 0; i < n; i += 1) d.push(a[i][1] - b[i][1]);
+  const mean = d.reduce((s, v) => s + v, 0) / d.length;
+  return Math.sqrt(d.reduce((s, v) => s + (v - mean) ** 2, 0) / d.length);
+}
+
+/**
+ * ��"��ֵ�����ο�"�ľ��룺����֪Ԫ������尴�Ƶ��������ź���Ŀ�� f0 �ºϳɲο���
+ * @returns {number|null} dB
+ */
+export function referenceDistance(core, targetHz, durSec, formants, formantScale, sampleRate) {
+  if (!formants) return null;
+  const ref = synthVowel({ f0: targetHz, durSec, formants, formantScale, sr: sampleRate });
+  return harmonicDistance(harmonicEnvelope(core, targetHz, sampleRate), harmonicEnvelope(ref, targetHz, sampleRate));
+}
+
+/**
+ * ����ƥ�����õ���ɫ̽�롣
+ * @param {object} cfg { truth, sampleRate, gateDb, resynth(unit,hz,durSec,sr)��{ok,coreSamples}, topK }
+ * @returns {(unit, hz, durSec, noteIndex) => ({feasible:boolean, distance:number|null})}
+ */
+export function makeTimbreProbe(cfg) {
+  const { truth, sampleRate, gateDb, resynth } = cfg;
+  const takes = truth?.takes || [];
+  return (unit, hz, durSec, noteIndex) => {
+    const take = takes.find((t) => t.id === unit.takeId);
+    const scale = 2 ** (((take?.transposeSemitones) ?? 0) / 12);
+    const vowel = truth?.vowels?.[noteIndex];
+    const formants = truth?.formants?.[vowel];
+    if (!formants) return { feasible: true, distance: null };
+    const r = resynth(unit, hz, durSec, sampleRate);
+    if (r.ok === false) return { feasible: false, distance: null };
+    const d = referenceDistance(r.coreSamples, hz, durSec, formants, scale, sampleRate);
+    if (d === null) return { feasible: true, distance: null };
+    return { feasible: d <= gateDb, distance: d };
+  };
+}
+
+ succeeded in 581ms:
+
+src\core\voice\vocoder2.mjs:8://   4. ֧·���水���ʷ��䣨gainV=��p��Ŀ��/RMS��gainN=��(1?p)��Ŀ��/RMS���������� w �� 1?w 
+������ӣ�����֡��� 3dB����
+src\core\voice\vocoder2.mjs:20:const COPY_ENERGY_DB = -45;    // ������������ ?45dB ����������Ϊ����β�ͣ�������
+src\core\voice\vocoder2.mjs:25:function frameMag(x, off) {
+src\core\voice\vocoder2.mjs:38:function trueEnvelope(mag, order = 26, iters = 3) {
+src\core\voice\vocoder2.mjs:39:  let env = cepstralEnvelope(mag, order);
+src\core\voice\vocoder2.mjs:40:  for (let it = 0; it < iters; it += 1) {
+src\core\voice\vocoder2.mjs:43:    env = cepstralEnvelope(lifted, order);
+src\core\voice\vocoder2.mjs:56:function harmonicEnvelope(mag, srcF0) {
+src\core\voice\vocoder2.mjs:83:function sampleRateOf() { return _sr; }
+src\core\voice\vocoder2.mjs:85:function cepstralEnvelope(mag, order = 26) {
+src\core\voice\vocoder2.mjs:92:  for (let q = order + 1; q < FRAME - order; q += 1) { re[q] = 0; im[q] = 0; }
+src\core\voice\vocoder2.mjs:110:function classifyRuns(x, mask) {
+src\core\voice\vocoder2.mjs:132:function planTimeline(x, runs, length, sampleRate, allowCopy) {
+src\core\voice\vocoder2.mjs:138:  const enough = (r) => meanPow(x, r.start, r.end) >= total * 10 ** (COPY_ENERGY_DB / 1
+0);
+src\core\voice\vocoder2.mjs:189:function voicedMapper(segs, length, N) {
+src\core\voice\vocoder2.mjs:230:function medianFloor(mag, width, harmonicMask, stride = 1) {
+src\core\voice\vocoder2.mjs:262: * @param {number} targetHz Ŀ���Ƶ
+src\core\voice\vocoder2.mjs:263: * @param {number} targetDurSec Ŀ��ʱֵ
+src\core\voice\vocoder2.mjs:265: * @param {object} opts { cepOrder, vibratoCents, envMethod, copyConsonant, aperiodic }
+src\core\voice\vocoder2.mjs:268:export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
+src\core\voice\vocoder2.mjs:271:  if (!Number.isFinite(targetHz) || targetHz < 70 || targetHz > 1200) return { ok: fals
+e, code: 'PITCH_TRACK_FAILED', message: 'Ŀ������Խ��' };
+src\core\voice\vocoder2.mjs:273:  const stretch = targetDurSec / srcDur;
+src\core\voice\vocoder2.mjs:279:  // ���׽�����������ֱ��ʣ�Լ sr/order����
+src\core\voice\vocoder2.mjs:285:  // ��Ҫ�������ʱ�� opts.cepOrder ��ʽָ���������и����Ž���
+src\core\voice\vocoder2.mjs:286:  const cepOrder = opts.cepOrder ?? 26;
+src\core\voice\vocoder2.mjs:297:  const length = Math.round(targetDurSec * sampleRate);
+src\core\voice\vocoder2.mjs:300:  const maxH = Math.min(160, Math.floor(Math.min(8000, sampleRate / 2) / targetHz));
+src\core\voice\vocoder2.mjs:335:    for (let i = 0; i < nSrc; i += 1) if (!(f0Guess[i] > 0)) f0Guess[i] = targetHz;
+src\core\voice\vocoder2.mjs:340:  const srcRms = new Float32Array(frames);
+src\core\voice\vocoder2.mjs:350:    const env = envMethod === 'plain' ? cepstralEnvelope(mag, cepOrder)
+src\core\voice\vocoder2.mjs:351:      : envMethod === 'harmonic' ? harmonicEnvelope(mag, srcF0)
+src\core\voice\vocoder2.mjs:355:        : trueEnvelope(mag, cepOrder, opts.envIters ?? 3);
+src\core\voice\vocoder2.mjs:392:        const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
+src\core\voice\vocoder2.mjs:406:        const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
+src\core\voice\vocoder2.mjs:416:    srcRms[t] = Math.sqrt(e / FRAME);
+src\core\voice\vocoder2.mjs:448:    const f0 = targetHz * 2 ** ((vibDepthCents * Math.sin(TWO_PI * 5.5 * vib)) / 1200);
+src\core\voice\vocoder2.mjs:484:  // ֧·��ƽ�궨��Ŀ��ΪԴ֡ RMS��������ռ�������ʷ��䣨��·����֮�ͺ����Ŀ�깦�ʣ���
+src\core\voice\vocoder2.mjs:485:  const frameRms = (buf, t) => {
+src\core\voice\vocoder2.mjs:494:    const target = srcRms[t];
+src\core\voice\vocoder2.mjs:496:    const rv = frameRms(H, t), rn = frameRms(N, t);
+src\core\voice\vocoder2.mjs:497:    gainV[t] = rv > 1e-6 ? (Math.sqrt(p) * target) / rv : 0;
+src\core\voice\vocoder2.mjs:498:    gainN[t] = rn > 1e-6 ? (Math.sqrt(1 - p) * target) / rn : 0;
+src\core\voice\formantvoc.mjs:18:function wrapPhase(p) {
+src\core\voice\formantvoc.mjs:32:function frameEnvelope(logMag, N, lift) {
+src\core\voice\formantvoc.mjs:51:function findPeaks(mag, half) {
+src\core\voice\formantvoc.mjs:76: *   envelopeWidth: ��������������ȱʡ max(8, round(sr/1378))���빫��ʵ��ͬ�ھ�
+src\core\voice\formantvoc.mjs:77: *   phaseLock: �Ƿ��÷�ֵ������Ĭ�� true
+src\core\voice\formantvoc.mjs:80:export function formantShift(x, sampleRate, opts = {}) {
+src\core\voice\formantvoc.mjs:91:  const lift = opts.envelopeWidth ?? Math.min(N >> 2, Math.max(8, Math.round(sampleRat
+e / 1378.125)));
+src\core\voice\formantvoc.mjs:93:  const phaseLock = opts.phaseLock !== false;
+src\core\voice\formantvoc.mjs:104:  const prevPhase = new Float64Array(half + 1);
+src\core\voice\formantvoc.mjs:105:  const synPhase = new Float64Array(half + 1);
+src\core\voice\formantvoc.mjs:111:  const mag = new Float64Array(half + 1), phase = new Float64Array(half + 1);
+src\core\voice\formantvoc.mjs:112:  const newMag = new Float64Array(half + 1), newPhase = new Float64Array(half + 1);
+src\core\voice\formantvoc.mjs:126:      phase[k] = Math.atan2(im[k], re[k]);
+src\core\voice\formantvoc.mjs:139:      env = frameEnvelope(logMag, N, lift);
+src\core\voice\formantvoc.mjs:143:    newPhase.fill(0);
+src\core\voice\formantvoc.mjs:148:    const peaks = phaseLock ? findPeaks(mag, half) : [];
+src\core\voice\formantvoc.mjs:160:    if (phaseLock) {
+src\core\voice\formantvoc.mjs:165:        const dev = first ? 0 : wrapPhase(phase[peak] - prevPhase[peak] - expectedAdv
+);
+src\core\voice\formantvoc.mjs:171:        synPhase[destPeak] = first ? phase[peak] : wrapPhase(synPhase[destPeak] + des
+tAdv);
+src\core\voice\formantvoc.mjs:176:        // ��λ����������Թ�ϵ��identity phase locking���������ڲ�����״�Ų��ᱻĨ
+ƽ��
+src\core\voice\formantvoc.mjs:183:          synPhase[d] = wrapPhase(synPhase[destPeak] + wrapPhase(phase[k] - phase[pea
+k]));
+src\core\voice\formantvoc.mjs:195:    if (!phaseLock) {
+src\core\voice\formantvoc.mjs:207:        const dev = first ? 0 : wrapPhase(phase[i0] - prevPhase[i0] - srcExpected);
+src\core\voice\formantvoc.mjs:208:        synPhase[k] = first ? phase[i0] : wrapPhase(synPhase[k] + expectedAdv + dev);
+src\core\voice\formantvoc.mjs:215:    // �������ڷ�������ͬһ��Ŀ�� bin�����ص���һ����һ����������ʵ�� ratio=0.5 ʱ RMS
+ ���� 0.39 ������
+src\core\voice\formantvoc.mjs:242:    if (opts.preserveFrameEnergy !== false) {
+src\core\voice\formantvoc.mjs:255:      const p = synPhase[k];
+src\core\voice\formantvoc.mjs:274:    for (let k = 0; k <= half; k += 1) prevPhase[k] = phase[k];
+
+
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'Get-Content -Encoding UTF8 -LiteralPath package.json; Get-Item -ErrorAction SilentlyContinue -LiteralPath AGENTS.md,../AGENTS.md,../../AGENTS.md,D:/AGENTS.md; git log -6 --oneline' in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 429ms:
+{
+  "name": "jamroom-oneline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "һ�仰�ϳ�������ͬʱ˵ͬһ�仰�������߷��룬�ٰ�������ٶ��Ž�����",
+  "type": "module",
+  "scripts": {
+    "spike": "node src/spike/run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
+e50c4fe 切分与分配：逐字按最大重叠独占分配 + 无音符字并入邻近字（覆盖 114→137 个单元）；渲染回退优先未用片段（复制 68→38）；cepOrder/envIters 回退并记录指标分歧
+e1b6384 速度：medianFloor 步长抽样 + max-lift 1 次 + 惰性八度核对 + 复用已测误差（11.9ms，-22%）；变调增量指标证明 vocoder2 保音色优于相位声码器 4-6 倍
+c8873f4 音色保真：倒谱阶数 26→60（包络距离 -13%）+ 保音色变调引擎 formantvoc + 谱包络指标 formant.mjs + 两个基准脚本
+f417a83 修复对齐缓存同名冲突 + 难度优先贪心分配 + 候选池缓存 + 自适应电平与归一化 + 速度剖析
+4402eb8 单字跨度优先保留 + 八度按单字选 + 裁短保留元音 + 渲染失败兜底：填入 112/114、跳过 10→2、复制 90→59、多字 0
+fb5dcfc 多音源候选池：供需不平衡时用多个录音补足（多字音节 0、复制 102→90、音高中位 1.04 音分）；--candidates 可调扫描量
+
+web search: 
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $p='"'src/spike/check-onset.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (24..91 + 347..388)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }' in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $p='"'src/core/voice/vocoder2.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (33..48 + 268..297 + 343..418 + 425..523)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }' in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); git grep -n -i -e '"'fallback' -e 'reuse' -e 'formantDistance(' -e 'profile' -- src | Select-Object -First 180" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 494ms:
+�޷��������͡�������ģʽ��֧�ֺ������͡�
+����λ�� ��:2 �ַ�: 1
++ [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $p='src ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) []��RuntimeException
+    + FullyQualifiedErrorId : CannotCreateTypeConstrainedLanguage
+ 
+24: const MIN_SEG_DB = -45;        // �������ڸ��ַ�ֵ ?45dB �Ķβ��ɲ�
+25: const BANDS = process.argv.includes('--bands');
+26: 
+27: const load = (p) => decodeWav(new Uint8Array(fs.readFileSync(p))).channels[0];
+28: const pow = (x) => x.reduce((s, v) => s + v * v, 0) / Math.max(1, x.length);
+29: const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
+30: const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
+31: 
+32: /** 2�C6kHz ���� / 0.3�C10kHz ������dB������ check-articulation.mjs ͬ�㷨�� */
+33: function hfRatio(seg) {
+34:   if (!seg || seg.length < 1024) return NaN;
+35:   const st = stft(seg, { frame: 1024, hop: 512 });
+36:   let hf = 0, all = 0;
+37:   for (const { re, im } of st.frames) {
+38:     for (let k = 1; k < 512; k += 1) {
+39:       const hz = (k * SR) / 1024, p = re[k] * re[k] + im[k] * im[k];
+40:       if (hz >= 300 && hz <= 10000) all += p;
+41:       if (hz >= 2000 && hz <= 6000) hf += p;
+42:     }
+43:   }
+44:   return all > 0 ? 10 * Math.log10(hf / all) : NaN;
+45: }
+46: 
+47: /**
+48:  * �� weightedHfRatio ͬһ֡����ĸ�Ƶ�ȣ�ֻȡ֡�������� [a,b) �ڵ�֡��1024 �㴰��256 ��������
+49:  * ������������������ stft(seg) ��©����βԼ 23ms��֡���ǲ���������Դ���ǰ�֡����ѡ�ģ����߿ھ���һ�¡�
+50:  */
+51: function hfRatioCentered(buf, a, b) {
+52:   const st = stft(buf, { frame: 1024, hop: 256 });
+53:   let hf = 0, all = 0, n = 0;
+54:   for (let t = 0; t < st.frames.length; t += 1) {
+55:     const center = t * 256 + 512;
+56:     if (center < a || center >= b) continue;
+57:     n += 1;
+58:     const { re, im } = st.frames[t];
+59:     for (let k = 1; k < 512; k += 1) {
+60:       const hz = (k * SR) / 1024, p = re[k] * re[k] + im[k] * im[k];
+61:       if (hz >= 300 && hz <= 10000) all += p;
+62:       if (hz >= 2000 && hz <= 6000) hf += p;
+63:     }
+64:   }
+65:   return n > 0 && all > 0 ? 10 * Math.log10(hf / all) : NaN;
+66: }
+67: 
+68: /** ʱ�������ʱ����Ȩ��Դ��Ƶ�ȣ�ӳ�䵽������ڵ�Դ֡�����ֲ� dOut/dSrc ��Ȩ�� */
+69: function weightedHfRatio(src, timeMap, outA, outB) {
+70:   const st = stft(src, { frame: 1024, hop: 256 });
+71:   let hf = 0, all = 0;
+72:   for (let t = 0; t < st.frames.length; t += 1) {
+73:     const center = t * 256 + 512;
+74:     let seg = null;
+75:     for (const g of timeMap) if (center < g.srcEnd) { seg = g; break; }
+76:     if (!seg) seg = timeMap.at(-1);
+77:     const f = (center - seg.srcStart) / Math.max(1, seg.srcEnd - seg.srcStart);
+78:     const o = seg.outStart + f * (seg.outEnd - seg.outStart);
+79:     if (o < outA || o >= outB) continue;
+80:     const w = (seg.outEnd - seg.outStart) / Math.max(1, seg.srcEnd - seg.srcStart);
+81:     const { re, im } = st.frames[t];
+82:     for (let k = 1; k < 512; k += 1) {
+83:       const hz = (k * SR) / 1024, p = re[k] * re[k] + im[k] * im[k];
+84:       if (hz >= 300 && hz <= 10000) all += w * p;
+85:       if (hz >= 2000 && hz <= 6000) hf += w * p;
+86:     }
+87:   }
+88:   return all > 0 ? 10 * Math.log10(hf / all) : NaN;
+89: }
+90: 
+91: /** ͬ���ھ���ʱ����Ȩ RMS�����ԣ�������"�������Ԫ����ƽ"�� */
+347: // ---------------- Y3�������ͷŶ� / �ȶ�Ԫ���ηֿ����� ----------------
+348: console.log('=== Y3 ������Ƶ�ȣ�2�C6kHz / 0.3�C10kHz���������ͷŶ����ȶ�Ԫ���ηֿ����� ===');
+349: const dC = [], dV = [], dL = [];
+350: let shouldCopy = 0, didCopy = 0;
+351: const missedCopies = [];
+352: for (const r of renders) {
+353:   const y = r.coreSamples, u = r.unit.samples, L = y.length;
+354:   const tm = r.timeMap;
+355:   // ��ĸ��**Դ**����������ھ�������Ⱦ���� copied ��־ֻ����ͳ��"�ÿ�����û�п�"��
+356:   const srcCEnd = sourceConsonantEnd(r.unit);
+357:   let cEnd = 0;
+358:   if (tm && tm.length && tm[0].copied) cEnd = tm[0].outEnd;
+359:   if (srcCEnd > 0) {
+360:     shouldCopy += 1;
+361:     if (cEnd > 0) didCopy += 1;
+362:     else missedCopies.push(r.noteIndex);
+363:   }
+364:   let vEnd = L;
+365:   if (tm && tm.length && tm[tm.length - 1].copied) vEnd = tm[tm.length - 1].outStart;
+366:   const peakDb = 10 * Math.log10(Math.max(...Array.from({ length: Math.floor(L / 110) }, (_, i) => pow(y.subarray(i * 110, i * 110 + 220)))) + 1e-20);
+367:   const segDb = (a, b) => (b - a >= 1024 ? 10 * Math.log10(pow(y.subarray(a, b)) + 1e-20) : NaN);
+368:   const measurable = (a, b) => (b - a) / SR >= MIN_SEG_SEC && segDb(a, b) >= peakDb + MIN_SEG_DB;
+369:   const row = { note: r.noteIndex, cEndMs: +(cEnd / SR * 1000).toFixed(0), vEndMs: +(vEnd / SR * 1000).toFixed(0), srcHasConsonant: srcCEnd > 0, copied: cEnd > 0 };
+370:   if (measurable(0, cEnd)) {
+371:     const o = hfRatioCentered(y, 0, cEnd), s = weightedHfRatio(u, tm, 0, cEnd);
+372:     row.cDelta = +(o - s).toFixed(2); row.cOut = +o.toFixed(2); row.cSrc = +s.toFixed(2);
+373:     dC.push(Math.abs(o - s));
+374:   } else row.cDelta = srcCEnd > 0 && cEnd === 0 ? 'Դ�и�����δ����' : cEnd === 0 ? '����������' : '���ɲ�';
+375:   if (measurable(cEnd, vEnd)) {
+376:     const o = hfRatioCentered(y, cEnd, vEnd), s = weightedHfRatio(u, tm, cEnd, vEnd);
+377:     row.vDelta = +(o - s).toFixed(2); row.vOut = +o.toFixed(2); row.vSrc = +s.toFixed(2);
+378:     dV.push(Math.abs(o - s));
+379:   } else row.vDelta = '���ɲ�';
+380:   if (measurable(0, cEnd) && measurable(cEnd, vEnd)) {
+381:     const outL = 20 * Math.log10(Math.sqrt(pow(y.subarray(0, cEnd))) / Math.sqrt(pow(y.subarray(cEnd, vEnd))));
+382:     const srcL = 20 * Math.log10(weightedRms(u, tm, 0, cEnd) / weightedRms(u, tm, cEnd, vEnd));
+383:     row.levelDelta = +(outL - srcL).toFixed(2); row.levelOut = +outL.toFixed(2); row.levelSrc = +srcL.toFixed(2);
+384:     dL.push(Math.abs(outL - srcL));
+385:   } else row.levelDelta = '���ɲ�';
+386:   metrics.onset.push(row);
+387:   console.log(`  �� ${row.note} �֣������� 0~${row.cEndMs}ms �� ${row.cDelta}��Ԫ���� ${row.cEndMs}~${row.vEndMs}ms �� ${row.vDelta}���������Ԫ����ƽ �� ${row.levelDelta}dB`);
+388:   if (BANDS && measurable(0, cEnd)) {
+
+ succeeded in 531ms:
+�޷��������͡�������ģʽ��֧�ֺ������͡�
+����λ�� ��:2 �ַ�: 1
++ [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $p='src ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) []��RuntimeException
+    + FullyQualifiedErrorId : CannotCreateTypeConstrainedLanguage
+ 
+33:   for (let k = 0; k <= FRAME / 2; k += 1) mag[k] = Math.hypot(re[k], im[k]);
+34:   return mag;
+35: }
+36: 
+37: /** ����磺�Ե��װ���Ϊ��ֵ�������� max(����, ������) ̧��г���������ƽ���� */
+38: function trueEnvelope(mag, order = 26, iters = 3) {
+39:   let env = cepstralEnvelope(mag, order);
+40:   for (let it = 0; it < iters; it += 1) {
+41:     const lifted = new Float64Array(mag.length);
+42:     for (let k = 0; k < mag.length; k += 1) lifted[k] = Math.max(env[k], mag[k]);
+43:     env = cepstralEnvelope(lifted, order);
+44:   }
+45:   return env;
+46: }
+47: 
+48: /**
+268: export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
+269:   const x = unit?.samples, mask = unit?.voicedMask, f0Frames = unit?.f0Frames, transient = unit?.transientMask;
+270:   if (!(x instanceof Float32Array) || !x.length) return { ok: false, code: 'PITCH_TRACK_FAILED', message: 'ȱ�ٲ���' };
+271:   if (!Number.isFinite(targetHz) || targetHz < 70 || targetHz > 1200) return { ok: false, code: 'PITCH_TRACK_FAILED', message: 'Ŀ������Խ��' };
+272:   const srcDur = x.length / sampleRate;
+273:   const stretch = targetDurSec / srcDur;
+274:   // ����ʱһ�����ڱ�����Ҫ�ϳ��������ɴ� 2 �ģ������޷ſ��� 12��
+275:   // ���Ծܾ�����ֵ������˵��ѡ�������ڣ������Ǹ�Ӳ����
+276:   const sMax = opts.maxStretch ?? 12;
+277:   if (!(stretch >= 0.3 && stretch <= sMax)) return { ok: false, code: 'NO_FEASIBLE_MATCH', message: `ʱ����Խ�磨${stretch.toFixed(2)}������ 0.3~${sMax}��` };
+278: 
+279:   // ���׽�����������ֱ��ʣ�Լ sr/order����
+280:   // �Թ��ᵽ 60���ֱ��� 368Hz���װ�����״������ formant.mjs �ھ��´� 0.596 ���� 0.517����
+281:   // ����ͬʱ�� timbre.mjs ��"�ο�����"�� 5~10dB �Ƶ� 15~22dB��ֱ���� run-match ��
+282:   // 14.0dB ��ɫ�Ž��޺�ѡ���á�����ָ��ھ���ͬ��timbre.mjs �ǰ�г�������ȶԺϳ�Ԫ����
+283:   // �԰�������񻯣�г���������ķ�ȣ������У��� formant.mjs ֻ��ƽ�����籾����
+284:   // �����Ž��ǰ� 26 �ױ궨�ģ��Ľ����������ر궨�Ž���������Ĭ�ϱ��� 26��
+285:   // ��Ҫ�������ʱ�� opts.cepOrder ��ʽָ���������и����Ž���
+286:   const cepOrder = opts.cepOrder ?? 26;
+287:   const fineClampMax = opts.fineClampMax ?? 20;
+288:   const vibDepthCents = opts.vibratoCents ?? 0;
+289:   // �ᴦ������������f0 ���ס��װ�����֧·��ƽ����������������ʼ����ԭʼ���Ρ�
+290:   const xa = (unit?.analysisSamples instanceof Float32Array && unit.analysisSamples.length === x.length) ? unit.analysisSamples : x;
+291:   // �����Ŷȣ�����֡ռ�ȹ��ͣ�ʱ�������������������� max ̧��������������嵱�ɹ���塣
+292:   const voicedFrac = mask ? mask.reduce((s, v) => s + v, 0) / Math.max(1, mask.length) : 1;
+293:   const lowConfidence = voicedFrac < LOW_CONFIDENCE_VOICED;
+294:   const allowCopy = opts.copyConsonant !== false;
+295:   const aperiodic = opts.aperiodic !== false;
+296:   const envMethod = lowConfidence ? 'plain' : opts.envMethod;
+297:   const length = Math.round(targetDurSec * sampleRate);
+343:   for (let t = 0; t < frames; t += 1) {
+344:     const outCenter = t * HOP + HOP / 2;
+345:     const srcCenter = mapSrc(outCenter);
+346:     const srcStart = Math.round(srcCenter - FRAME / 2);
+347:     const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), nSrc - 1));
+348:     const mag = frameMag(xa, srcStart);
+349:     const srcF0 = f0Guess[si];
+350:     const env = envMethod === 'plain' ? cepstralEnvelope(mag, cepOrder)
+351:       : envMethod === 'harmonic' ? harmonicEnvelope(mag, srcF0)
+352:         // max-lift �����������뱣�� 3����Ȼ��������� 1/2/3 ������ȫһ�£�
+353:         // ������ 1 �λ��� check-onset �� Y3��Ԫ���ε������ƫ�� 9.59dB > 6��ʧ�ܡ���
+354:         // ��������Ӱ�����˲̬/г��ϸ�ڣ�ֻ��ƽ�������ǿ��������ġ�
+355:         : trueEnvelope(mag, cepOrder, opts.envIters ?? 3);
+356:     const a = new Float32Array(maxH + 1);
+357:     let noiseShape = env, p = 1;
+358:     if (aperiodic) {
+359:       // г��/�����ֽ⣺����ȡһ��г����࣬�޳�г�������ȡ��ֵ��Ϊ�����ס�
+360:       const width = Math.max(7, Math.min(64, Math.round(srcF0 / binHz)));
+361:       const srcMaxH = Math.min(mag.length - 2, Math.floor(Math.min(8000, sampleRate / 2) / srcF0));
+362:       const harmonicMask = new Uint8Array(mag.length);
+363:       for (let h = 1; h <= srcMaxH; h += 1) {
+364:         const k0 = Math.round((h * srcF0) / binHz);
+365:         for (let j = Math.max(0, k0 - 2); j <= Math.min(mag.length - 1, k0 + 2); j += 1) harmonicMask[j] = 1;
+366:       }
+367:       const floor = medianFloor(mag, width, harmonicMask, opts.medianStride ?? 4);
+368:       // г������ȡ���꣨��lobeHalf bin��֮���ټ�ȥͬ��Χ�������ף�ֻȡ��ֵ bin ��©�� Hann ����
+369:       // ���� bin ���������͹�Լ 6dB��������������ռ����͡�����֧·��ߡ�
+370:       const lobeHalf = Math.max(1, Math.min(2, (width >> 1) - 1));
+371:       const lobeAt = (k0) => {
+372:         let lobe = 0, base = 0;
+373:         for (let j = Math.max(1, k0 - lobeHalf); j <= Math.min(mag.length - 1, k0 + lobeHalf); j += 1) {
+374:           lobe += mag[j] * mag[j]; base += floor[j];
+375:         }
+376:         return { lobe, base, power: Math.max(0, lobe - base) };
+377:       };
+378:       let eHarm = 0, eNoise = 0;
+379:       // ָ���ֲ�����˹������ÿ bin ���ʣ�����ֵ�Ǿ�ֵ�� ln2 �����˻�ȥ������ƫ�������ܹ��ʡ�
+380:       for (let k = 1; k < mag.length; k += 1) eNoise += floor[k];
+381:       eNoise /= Math.LN2;
+382:       for (let h = 1; h <= srcMaxH; h += 1) {
+383:         const k0 = Math.min(mag.length - 2, Math.max(1, Math.round((h * srcF0) / binHz)));
+384:         const { lobe, base, power } = lobeAt(k0);
+385:         // 6dB ���ޣ�������������ֻ����ֵ�׸� 3dB ���ң����ᱻ���г�г����
+386:         if (lobe > 4 * base) eHarm += power;
+387:       }
+388:       p = eHarm + eNoise > 0 ? eHarm / (eHarm + eNoise) : 0;
+389:       noiseShape = new Float64Array(mag.length);
+390:       for (let k = 0; k < mag.length; k += 1) noiseShape[k] = Math.sqrt(floor[k]);
+391:       for (let h = 1; h <= maxH; h += 1) {
+392:         const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
+393:         const k0 = Math.min(mag.length - 2, Math.max(1, Math.round((h * srcF0) / binHz)));
+394:         const { lobe, base, power } = lobeAt(k0);
+395:         // Դ����һ��г�������ڣ�����û���������� 6dB���Ͳ��ϳɣ���������������������
+396:         // ����һ����֡������"αг��"����Ч�ڸ�г��֧·�ӷ��ȵ��ƣ��� HNR ���͡�
+397:         if (!(lobe > 4 * base)) { a[h] = 0; continue; }
+398:         const peak = Math.sqrt(power);
+399:         const srcEnv = env[Math.min(env.length - 1, k0)] + 1e-9;
+400:         // fine ��"г���� / �����"֮�ȣ��������խг���崦����ڷ屾�����������޷ſ��� 40dB��
+401:         const fine = Math.min(fineClampMax, Math.max(0.001, peak / srcEnv));
+402:         a[h] = env[outK] * fine;
+403:       }
+404:     } else {
+405:       for (let h = 1; h <= maxH; h += 1) {
+406:         const outK = Math.min(env.length - 1, Math.round((h * targetHz) / binHz));
+407:         const srcK = Math.min(mag.length - 1, Math.round((h * srcF0) / binHz));
+408:         const srcEnv = env[Math.min(env.length - 1, srcK)] + 1e-9;
+409:         const fine = Math.min(fineClampMax, Math.max(0.001, mag[srcK] / srcEnv));
+410:         a[h] = env[outK] * fine;
+411:       }
+412:       p = 1;
+413:     }
+414:     let e = 0;
+415:     for (let i = 0; i < FRAME; i += 1) { const v = xa[srcStart + i] || 0; e += v * v; }
+416:     srcRms[t] = Math.sqrt(e / FRAME);
+417:     voicedW[t] = mask ? (mask[si] === 1 ? 1 : 0) : 1;
+418:     transW[t] = transient ? (transient[si] === 1 ? 1 : 0) : 0;
+425:   {
+426:     const orig = amps.map((a) => Float32Array.from(a));
+427:     for (let t = 1; t + 1 < frames; t += 1) {
+428:       if (!(voicedW[t - 1] && voicedW[t] && voicedW[t + 1])) continue;
+429:       if (transW[t - 1] || transW[t] || transW[t + 1]) continue;
+430:       const a = amps[t], p = orig[t - 1], q = orig[t + 1];
+431:       for (let h = 1; h <= maxH; h += 1) a[h] = 0.25 * p[h] + 0.5 * a[h] + 0.25 * q[h];
+432:     }
+433:   }
+434: 
+435:   // ����ռ����֡ʵ���ֱ����Ϊ���ʷ���Ȩ�أ�֡�� 75% �ص����������㹻ƽ������
+436:   // ��������ֻ����"�Ƿ����� 3 ��г��ƽ��"���жϣ����ٲ����ƽ���䡣
+437:   const smoothP = new Float32Array(frames);
+438:   for (let t = 0; t < frames; t += 1) smoothP[t] = Math.min(1, Math.max(0, periodic[t]));
+439: 
+440:   // ֧· 1��г����������������λ��
+441:   const H = new Float32Array(length);
+442:   for (let n = 0; n < length; n += 1) {
+443:     const ft = n / HOP;
+444:     const t0 = Math.min(frames - 1, Math.floor(ft));
+445:     const fr = ft - t0;
+446:     const a0 = amps[t0], a1 = amps[Math.min(frames - 1, t0 + 1)];
+447:     const vib = n / sampleRate;
+448:     const f0 = targetHz * 2 ** ((vibDepthCents * Math.sin(TWO_PI * 5.5 * vib)) / 1200);
+449:     const st = (TWO_PI * f0) / sampleRate;
+450:     let s = 0;
+451:     for (let h = 1; h <= maxH; h += 1) {
+452:       const A = a0[h] * (1 - fr) + a1[h] * fr;
+453:       if (A > 1e-6) s += A * Math.sin(h * st * n);
+454:     }
+455:     H[n] = s;
+456:   }
+457: 
+458:   // ֧· 2������������֡�����������Ρ�����֡����������Σ���֡ IFFT + �ص���ӣ�
+459:   const N = new Float32Array(length);
+460:   const norm = new Float32Array(length);
+461:   let seed = 987654321;
+462:   const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff - 0.5; };
+463:   for (let t = 0; t < frames; t += 1) {
+464:     const pos = t * HOP;
+465:     if (pos >= length) break;
+466:     const re = new Float64Array(FRAME), im = new Float64Array(FRAME);
+467:     const shape = noiseOf[t];
+468:     for (let k = 1; k < FRAME / 2; k += 1) {
+469:       const mag = shape[Math.min(shape.length - 1, k)];
+470:       const ph = rand() * TWO_PI;
+471:       re[k] = mag * Math.cos(ph); im[k] = mag * Math.sin(ph);
+472:       re[FRAME - k] = re[k]; im[FRAME - k] = -im[k];
+473:     }
+474:     fft(re, im, true);
+475:     for (let i = 0; i < FRAME; i += 1) {
+476:       const d = pos + i;
+477:       if (d < 0 || d >= length) continue;
+478:       N[d] += re[i] * hann[i];
+479:       norm[d] += hann[i];
+480:     }
+481:   }
+482:   for (let i = 0; i < length; i += 1) N[i] = norm[i] > 1e-6 ? N[i] / norm[i] : 0;
+483: 
+484:   // ֧·��ƽ�궨��Ŀ��ΪԴ֡ RMS��������ռ�������ʷ��䣨��·����֮�ͺ����Ŀ�깦�ʣ���
+485:   const frameRms = (buf, t) => {
+486:     const a = Math.max(0, t * HOP), b = Math.min(length, a + HOP);
+487:     if (b <= a) return 0;
+488:     let e = 0;
+489:     for (let i = a; i < b; i += 1) e += buf[i] * buf[i];
+490:     return Math.sqrt(e / (b - a));
+491:   };
+492:   const gainV = new Float32Array(frames), gainN = new Float32Array(frames);
+493:   for (let t = 0; t < frames; t += 1) {
+494:     const target = srcRms[t];
+495:     const p = smoothP[t];
+496:     const rv = frameRms(H, t), rn = frameRms(N, t);
+497:     gainV[t] = rv > 1e-6 ? (Math.sqrt(p) * target) / rv : 0;
+498:     gainN[t] = rn > 1e-6 ? (Math.sqrt(1 - p) * target) / rn : 0;
+499:   }
+500:   const y = new Float32Array(length);
+501:   for (let n = 0; n < length; n += 1) {
+502:     const ft = n / HOP;
+503:     const t0 = Math.min(frames - 1, Math.floor(ft));
+504:     const fr = ft - t0;
+505:     const gv = gainV[t0] * (1 - fr) + gainV[Math.min(frames - 1, t0 + 1)] * fr;
+506:     const gn = gainN[t0] * (1 - fr) + gainN[Math.min(frames - 1, t0 + 1)] * fr;
+507:     y[n] = gv * H[n] + gn * N[n];
+508:   }
+509: 
+510:   // �����Σ�1:1 ԭ����������ԭʼ���Σ����ӷ������ 4ms ���Խ��浭����
+511:   const fade = Math.max(1, Math.round(SEAM_FADE_SEC * sampleRate));
+512:   let copiedSamples = 0;
+513:   if (plan.copied) {
+514:     for (const g of segs) {
+515:       if (!g.copied) continue;
+516:       const a = g.outStart, b = g.outEnd;
+517:       for (let n = Math.max(0, a - fade); n < Math.min(length, b + fade); n += 1) {
+518:         const srcPos = g.srcStart + (n - a);
+519:         if (srcPos < 0 || srcPos >= x.length) continue;
+520:         const w = n < a ? (n - (a - fade)) / fade : n >= b ? 1 - (n - b + 1) / fade : 1;
+521:         if (w <= 0) continue;
+522:         y[n] = w * x[srcPos] + (1 - w) * y[n];
+523:         if (w === 1) copiedSamples += 1;
+
+ succeeded in 592ms:
+�޷��������͡�������ģʽ��֧�ֺ������͡�
+����λ�� ��:2 �ַ�: 1
++ [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); git gre ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) []��RuntimeException
+    + FullyQualifiedErrorId : CannotCreateTypeConstrainedLanguage
+ 
+src/core/fill-notes.mjs:131:    ? { octaveShift: opts.vocalOctave, coverage: midis.length, freshFill: midis.length, reuse: 0 }
+src/core/fill-notes.mjs:185:    stats.multiCharFallback = before - missing;
+src/core/fill-notes.mjs:212:  // 这里按位置顺序限�?*同一段源音频最多用 maxReusePerSpan �?*—�?src/core/fill-notes.mjs:214:  const maxReuse = opts.maxReusePerSpan ?? 2;
+src/core/fill-notes.mjs:220:    const kept = list.filter((u) => (spanUse.get(key(u)) ?? 0) < maxReuse);
+src/core/fill-notes.mjs:413:      vocalOctave: { shift: oct.octaveShift, coverage: oct.coverage, freshFill: oct.freshFill, predictedReuse: oct.reuse },
+src/core/formant.mjs:78:export function formantDistance(inBuf, outBuf, sampleRate, N = 2048, opts = {}) {
+src/core/replace-vocal.mjs:247: * 所以这里按**模拟复用压力**打分：用贪心模拟"每个片段最多用 maxReuse �?�?src/core/replace-vocal.mjs:250: * @returns {{octaveShift:number, coverage:number, freshFill:number, reuse:number}}
+src/core/replace-vocal.mjs:254:  const maxReuse = opts.maxReusePerSpan ?? 2;
+src/core/replace-vocal.mjs:258:  if (!f0s.length) return { octaveShift: 0, coverage: 0, freshFill: 0, reuse: 0 };
+src/core/replace-vocal.mjs:281:    // 贪心模拟：按可行候选数从少到多分配，每个片段最多用 maxReuse �?src/core/replace-vocal.mjs:286:      const pick = feasible[i].find((k) => use[k] < maxReuse);
+src/core/replace-vocal.mjs:289:    const reuse = coverage - fresh;
+src/core/replace-vocal.mjs:291:    const val = fresh * 1000 + coverage * 10 - reuse;
+src/core/replace-vocal.mjs:292:    if (!best || val > best.val) best = { octaveShift: oct, coverage, freshFill: fresh, reuse, val };
+src/core/replace-vocal.mjs:537:  const reuseCost = opts.reuseCost ?? 0.5;
+src/core/replace-vocal.mjs:567:  const spanPenalty = opts.spanReuseCost ?? 25.0;
+src/core/replace-vocal.mjs:583:      const penalty = (out ? stretchCost * Math.abs(Math.log2(st)) : 0) + reuseCost * times;
+src/spike/bench-shift.mjs:68:const idF = formantDistance(seg, seg, SR);
+src/spike/bench-shift.mjs:99:      formantDist: formantDistance(seg, nv.signal, SR),
+src/spike/bench-shift.mjs:100:      shiftDelta: refs.formantvoc ? formantDistance(refs.formantvoc, nv.signal, SR) : NaN,
+src/spike/bench-shift.mjs:118:      formantDist: formantDistance(seg, v2.signal, SR),
+src/spike/bench-shift.mjs:119:      shiftDelta: refs.vocoder2 ? formantDistance(refs.vocoder2, v2.signal, SR) : NaN,
+src/spike/check-onset.mjs:113:function bandProfile(seg) {
+src/spike/check-onset.mjs:389:    const a = bandProfile(y.subarray(0, cEnd)), b = bandProfile(u.subarray(0, Math.round(u.length * cEnd / L)));
+src/spike/run-song.mjs:107:    ...(args.reuse ? { maxReusePerSpan: Number(args.reuse) } : {}),
+src/spike/sweep-vocoder.mjs:59:    fd += formantDistance(seg, r.signal, SR);
+
+web search: "On cepstral and all-pole" Roebel Villavicencio full pdf IRCAM estimation order alpha N T0 ...
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/core/voice/formantvoc.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (80..94 + 130..185 + 212..242)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }; $p='"'src/spike/check-onset.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (364..387)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }' in D:\timelydocument\hust_haikerson\jamroom-oneline
+web search: 
+ succeeded in 403ms:
+80: export function formantShift(x, sampleRate, opts = {}) {
+81:   if (!(x instanceof Float32Array) || !x.length) return { ok: false, code: 'BAD_INPUT', message: '���벨��Ϊ��' };
+82:   const ratio = opts.ratio ?? 1;
+83:   const stretch = opts.stretch ?? 1;
+84:   if (!Number.isFinite(ratio) || ratio <= 0) return { ok: false, code: 'BAD_RATIO', message: '���߱���Ч' };
+85:   if (!Number.isFinite(stretch) || stretch <= 0) return { ok: false, code: 'BAD_STRETCH', message: 'ʱ������Ч' };
+86: 
+87:   const N = opts.frame ?? 2048;
+88:   const half = N >> 1;
+89:   const Ha = opts.hop ?? (N >> 2);
+90:   const Hs = Math.max(1, Math.round(Ha * stretch));
+91:   const lift = opts.envelopeWidth ?? Math.min(N >> 2, Math.max(8, Math.round(sampleRate / 1378.125)));
+92:   const formantPreserve = opts.formantPreserve !== false;
+93:   const phaseLock = opts.phaseLock !== false;
+94: 
+130:     let env = null;
+131:     if (formantPreserve) {
+132:       const alpha = 0.6;
+133:       for (let k = 0; k <= half; k += 1) {
+134:         const lm = Math.log(Math.max(1e-8, mag[k]));
+135:         logMagAvg[k] = first ? lm : alpha * logMagAvg[k] + (1 - alpha) * lm;
+136:         logMag[k] = logMagAvg[k];
+137:         if (k > 0 && k < half) logMag[N - k] = logMagAvg[k];
+138:       }
+139:       env = frameEnvelope(logMag, N, lift);
+140:     }
+141: 
+142:     newMag.fill(0);
+143:     newPhase.fill(0);
+144:     acc.fill(0);
+145:     writes.fill(0);
+146: 
+147:     // ---- 2) ��ֵ�������� ----
+148:     const peaks = phaseLock ? findPeaks(mag, half) : [];
+149:     // ÿ�����"Ӱ������"�������ڷ���е㣬**�뿪����** [lo, hi) �����ص���
+150:     // ���ñ����䣬��������Ṳͬ�����е��Ǹ� bin����һ������ 2 ��Ѹ� bin �ķ��ȼ��롪��
+151:     // 268 ������� 268 �� bin ������ʵ����"�����Ϊ 1"�İ������� 0.04 �񻯵� 0.70��
+152:     const edges = [0];
+153:     for (let i = 1; i < peaks.length; i += 1) edges.push(Math.floor((peaks[i - 1] + peaks[i]) / 2));
+154:     edges.push(half + 1);
+155:     const bounds = [];
+156:     for (let i = 0; i < peaks.length; i += 1) {
+157:       bounds.push({ lo: edges[i], hi: edges[i + 1] - 1, peak: peaks[i] });
+158:     }
+159: 
+160:     if (phaseLock) {
+161:       for (const { lo, hi, peak } of bounds) {
+162:         if (!Number.isFinite(lo) || !Number.isFinite(hi)) continue;
+163:         // ���˲ʱƵ�ʣ�������֡��λ�
+164:         const expectedAdv = (PI2 * peak * Ha) / N;
+165:         const dev = first ? 0 : wrapPhase(phase[peak] - prevPhase[peak] - expectedAdv);
+166:         const instOmega = expectedAdv + dev;
+167:         const destPeak = Math.round(peak * ratio);
+168:         if (destPeak < 1 || destPeak > half) continue;
+169:         // Ŀ���������λ���Ƶ����˲ʱƵ���ƽ�
+170:         const destAdv = instOmega * ratio;
+171:         synPhase[destPeak] = first ? phase[peak] : wrapPhase(synPhase[destPeak] + destAdv);
+172:         // ���������� bin������**ƽ��**�� destPeak�����Ȳ��䣬���ǰ�������������
+173:         // г����������ɴ������������������޹أ�����ֻ��ƽ�Ʋ������ţ�
+174:         // �� k��ratio �� bin ӳ����ö��Դ bin �䵽ͬһĿ�� bin��
+175:         // ����ֱ����Ӻ�ͬ����ӣ�ʵ�� ratio=0.7 ʱ��ֵ�Ŵ� 124 ������
+176:         // ��λ����������Թ�ϵ��identity phase locking���������ڲ�����״�Ų��ᱻĨƽ��
+177:         for (let k = lo; k <= hi; k += 1) {
+178:           const d = destPeak + (k - peak);
+179:           if (d < 1 || d > half) continue;
+180:           newMag[d] += mag[k];
+181:           writes[d] += 1;
+182:           // ͬһĿ�� bin �����д��ʱ�����һ�ε���λΪ׼���ȵ��ȵû�����λȡ���ڱ���˳��
+183:           synPhase[d] = wrapPhase(synPhase[destPeak] + wrapPhase(phase[k] - phase[peak]));
+184:           acc[d] = 1;
+185:         }
+212: 
+213:     // ---- 3) ��ʩ��ԭ���� + ֡������һ�� ----
+214:     // �ȼ���ԭʼ֡���������ǰ�����Ӧ��һ�£�����ֵ���������ڵ����߱���
+215:     // �������ڷ�������ͬһ��Ŀ�� bin�����ص���һ����һ����������ʵ�� ratio=0.5 ʱ RMS ���� 0.39 ������
+216:     let eOrig = 0;
+217:     for (let k = 0; k <= half; k += 1) eOrig += mag[k] * mag[k];
+218:     if (formantPreserve && env) {
+219:       let eIn = 0;
+220:       for (let k = 0; k <= half; k += 1) eIn += newMag[k] * newMag[k];
+221:       let eOut = 0;
+222:       for (let k = 0; k <= half; k += 1) {
+223:         const src = k / ratio;
+224:         const i0 = Math.floor(src);
+225:         const f = src - i0;
+226:         const a = env[Math.min(i0, half)];
+227:         const b = env[Math.min(i0 + 1, half)];
+228:         const shiftedEnv = a * (1 - f) + b * f;
+229:         let corr = env[k] / Math.max(1e-8, shiftedEnv);
+230:         if (corr > 8) corr = 8;
+231:         if (corr < 0.125) corr = 0.125;
+232:         newMag[k] *= corr;
+233:         eOut += newMag[k] * newMag[k];
+234:       }
+235:       // ��״�����������������غ�ģ���֡����������������ϡ���׻�ϵͳ�Ա��ᣩ
+236:       if (eIn > 1e-24 && eOut > 1e-24) {
+237:         const g = Math.sqrt(eIn / eOut);
+238:         for (let k = 0; k <= half; k += 1) newMag[k] *= g;
+239:       }
+240:     }
+241:     // ֡������һ��ԭʼ֡��ֻ���������棬���İ�����״
+242:     if (opts.preserveFrameEnergy !== false) {
+364:   let vEnd = L;
+365:   if (tm && tm.length && tm[tm.length - 1].copied) vEnd = tm[tm.length - 1].outStart;
+366:   const peakDb = 10 * Math.log10(Math.max(...Array.from({ length: Math.floor(L / 110) }, (_, i) => pow(y.subarray(i * 110, i * 110 + 220)))) + 1e-20);
+367:   const segDb = (a, b) => (b - a >= 1024 ? 10 * Math.log10(pow(y.subarray(a, b)) + 1e-20) : NaN);
+368:   const measurable = (a, b) => (b - a) / SR >= MIN_SEG_SEC && segDb(a, b) >= peakDb + MIN_SEG_DB;
+369:   const row = { note: r.noteIndex, cEndMs: +(cEnd / SR * 1000).toFixed(0), vEndMs: +(vEnd / SR * 1000).toFixed(0), srcHasConsonant: srcCEnd > 0, copied: cEnd > 0 };
+370:   if (measurable(0, cEnd)) {
+371:     const o = hfRatioCentered(y, 0, cEnd), s = weightedHfRatio(u, tm, 0, cEnd);
+372:     row.cDelta = +(o - s).toFixed(2); row.cOut = +o.toFixed(2); row.cSrc = +s.toFixed(2);
+373:     dC.push(Math.abs(o - s));
+374:   } else row.cDelta = srcCEnd > 0 && cEnd === 0 ? 'Դ�и�����δ����' : cEnd === 0 ? '����������' : '���ɲ�';
+375:   if (measurable(cEnd, vEnd)) {
+376:     const o = hfRatioCentered(y, cEnd, vEnd), s = weightedHfRatio(u, tm, cEnd, vEnd);
+377:     row.vDelta = +(o - s).toFixed(2); row.vOut = +o.toFixed(2); row.vSrc = +s.toFixed(2);
+378:     dV.push(Math.abs(o - s));
+379:   } else row.vDelta = '���ɲ�';
+380:   if (measurable(0, cEnd) && measurable(cEnd, vEnd)) {
+381:     const outL = 20 * Math.log10(Math.sqrt(pow(y.subarray(0, cEnd))) / Math.sqrt(pow(y.subarray(cEnd, vEnd))));
+382:     const srcL = 20 * Math.log10(weightedRms(u, tm, 0, cEnd) / weightedRms(u, tm, cEnd, vEnd));
+383:     row.levelDelta = +(outL - srcL).toFixed(2); row.levelOut = +outL.toFixed(2); row.levelSrc = +srcL.toFixed(2);
+384:     dL.push(Math.abs(outL - srcL));
+385:   } else row.levelDelta = '���ɲ�';
+386:   metrics.onset.push(row);
+387:   console.log(`  �� ${row.note} �֣������� 0~${row.cEndMs}ms �� ${row.cDelta}��Ԫ���� ${row.cEndMs}~${row.vEndMs}ms �� ${row.vDelta}���������Ԫ����ƽ �� ${row.levelDelta}dB`);
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "git ls-files src/spike; git grep -n -i -e fallback -e 'formantDistance(' -e 'usedSpans' -e 'usedSource' -e 'profile' -- src/spike" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 219ms:
+src/spike/ask-kimi.mjs
+src/spike/bench-shift.mjs
+src/spike/bench.mjs
+src/spike/build-mix.mjs
+src/spike/build-test.mjs
+src/spike/check-articulation.mjs
+src/spike/check-branches.mjs
+src/spike/check-contract.mjs
+src/spike/check-denoise-calib.mjs
+src/spike/check-denoise-d4.mjs
+src/spike/check-denoise-harness.mjs
+src/spike/check-denoise-identity.mjs
+src/spike/check-denoise-params.json
+src/spike/check-denoise-probe.mjs
+src/spike/check-denoise-probe2.mjs
+src/spike/check-denoise-robust.mjs
+src/spike/check-denoise-sweep.mjs
+src/spike/check-denoise.mjs
+src/spike/check-intelligibility.mjs
+src/spike/check-onset.mjs
+src/spike/check-separate-s2.mjs
+src/spike/check-separate.mjs
+src/spike/check-transcribe.mjs
+src/spike/fetch-testset.mjs
+src/spike/melodies/liang-zhi-lao-hu.json
+src/spike/melodies/xiao-xing-xing.json
+src/spike/place.mjs
+src/spike/run-long.mjs
+src/spike/run-match.mjs
+src/spike/run-replace.mjs
+src/spike/run-song.mjs
+src/spike/run-testset.mjs
+src/spike/run-web-auto.mjs
+src/spike/run-web.mjs
+src/spike/run.mjs
+src/spike/separate.mjs
+src/spike/spectral-check.mjs
+src/spike/sweep-vocoder.mjs
+src/spike/transcribe.mjs
+src/spike/verify-algo.mjs
+src/spike/verify-contour.mjs
+src/spike/verify-web.mjs
+src/spike/bench-shift.mjs:68:const idF = formantDistance(seg, seg, SR);
+src/spike/bench-shift.mjs:99:      formantDist: formantDistance(seg, nv.signal, SR),
+src/spike/bench-shift.mjs:100:      shiftDelta: refs.formantvoc ? formantDistance(refs.formantvoc, nv.signal, SR) : NaN,
+src/spike/bench-shift.mjs:118:      formantDist: formantDistance(seg, v2.signal, SR),
+src/spike/bench-shift.mjs:119:      shiftDelta: refs.vocoder2 ? formantDistance(refs.vocoder2, v2.signal, SR) : NaN,
+src/spike/check-onset.mjs:113:function bandProfile(seg) {
+src/spike/check-onset.mjs:389:    const a = bandProfile(y.subarray(0, cEnd)), b = bandProfile(u.subarray(0, Math.round(u.length * cEnd / L)));
+src/spike/sweep-vocoder.mjs:59:    fd += formantDistance(seg, r.signal, SR);
+
+web search: https://www.dafx.de/paper-archive/2005/P_030.pdf
+web search: 
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "git show --stat --oneline HEAD; git grep -n -i -e 'fallback' -e 'reuseCount' -e 'usedKeys' -e 'reused' -e 'firstChoice' -e 'renderCache' -- src" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 663ms:
+e50c4fe 切分与分配：逐字按最大重叠独占分配 + 无音符字并入邻近字（覆盖 114→137 个单元）；渲染回退优先未用片段（复制 68→38）；cepOrder/envIters 回退并记录指标分歧
+ output/match-tune/final.wav     |  Bin 211724 -> 211724 bytes
+ output/match-tune/metrics.json  |   40 +-
+ output/match-tune/report.json   |   24 +-
+ output/song/diag-accomp.wav     |  Bin 0 -> 7844436 bytes
+ output/song/diag-baseline.wav   |  Bin 0 -> 3170924 bytes
+ output/song/diag-vocal.wav      |  Bin 0 -> 7844436 bytes
+ output/song/diag.json           | 7062 +++++++++++++++++++++++++++++++++++++++
+ output/song/diag.wav            |  Bin 0 -> 7844436 bytes
+ output/song/final-accomp.wav    |  Bin 0 -> 7844436 bytes
+ output/song/final-baseline.wav  |  Bin 0 -> 3170924 bytes
+ output/song/final-vocal.wav     |  Bin 0 -> 7844436 bytes
+ output/song/final.json          | 7062 +++++++++++++++++++++++++++++++++++++++
+ output/song/final.wav           |  Bin 0 -> 7844436 bytes
+ output/song/profil-accomp.wav   |  Bin 7844436 -> 7844436 bytes
+ output/song/profil-baseline.wav |  Bin 2623994 -> 3190504 bytes
+ output/song/profil-vocal.wav    |  Bin 7844436 -> 7844436 bytes
+ output/song/profil.json         | 3939 ++++++++++++++--------
+ output/song/profil.wav          |  Bin 7844436 -> 7844436 bytes
+ output/web/onset-metrics.json   |   42 +-
+ src/core/fill-notes.mjs         |   59 +-
+ src/core/replace-vocal.mjs      |   33 +-
+ src/core/voice/vocoder2.mjs     |   20 +-
+ src/spike/transcribe.mjs        |   66 +-
+ 23 files changed, 16810 insertions(+), 1537 deletions(-)
+src/core/fill-notes.mjs:185:    stats.multiCharFallback = before - missing;
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/spike/sweep-vocoder.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; for($i=1;$i -le $l.Length;$i++) { '"'{0}: {1}' -f "'$i,$l[$i-1] }; $p='"'src/spike/bench-shift.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (64..126)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }' in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 348ms:
+1: // ְ��ɨ�� vocoder2 �ĺϳɲ������ҳ�"��ɫ��������"����ϡ�
+2: // ÿ���������ʵ�������ܶ�����߱ȣ�ָ�꣺
+3: //   - formantDist���װ�����루ԽСԽ����ɫ����Ŀ�꣩
+4: //   - envCorr��������أ�Խ�ӽ� 1 Խ�ã�
+5: //   - cents������������С��������ɫ�ٺ�Ҳû�ã�
+6: // �÷���node src/spike/sweep-vocoder.mjs [����.wav]
+7: 
+8: import fs from 'node:fs';
+9: import path from 'node:path';
+10: import { fileURLToPath } from 'node:url';
+11: import { decodeWav, resample } from '../core/voice/dsp.js';
+12: import { unitFeatures } from '../core/analyze.mjs';
+13: import { formantDistance, envelopeCorrelation } from '../core/formant.mjs';
+14: import { resynthesize2 } from '../core/voice/vocoder2.mjs';
+15: 
+16: const HERE = path.dirname(fileURLToPath(import.meta.url));
+17: const ROOT = path.resolve(HERE, '../..');
+18: const SR = 22050;
+19: const src = process.argv[2] ?? 'output/stems/BV1BUCwz8Ee6/vocal.wav';
+20: 
+21: const w = decodeWav(new Uint8Array(fs.readFileSync(path.join(ROOT, src))));
+22: let x = w.channels[0];
+23: if (w.sampleRate !== SR) x = resample(x, w.sampleRate, SR);
+24: 
+25: // ȡһ�� 1.5 �롢f0 �ڳ��������������
+26: const segLen = Math.round(1.5 * SR);
+27: let best = null;
+28: for (let off = 0; off + segLen <= x.length; off += Math.round(0.5 * SR)) {
+29:   const u = unitFeatures({ samples: x.subarray(off, off + segLen) }, SR);
+30:   if (u.ok === false) continue;
+31:   if (!(u.f0Median >= 100 && u.f0Median <= 350)) continue;
+32:   const vr = u.voicedMask.reduce((s, v) => s + v, 0) / u.voicedMask.length;
+33:   if (!best || vr > best.vr) best = { off, vr, f0: u.f0Median };
+34: }
+35: const seg = Float32Array.from(x.subarray(best.off, best.off + segLen));
+36: const unit = unitFeatures({ samples: seg }, SR);
+37: const baseF0 = best.f0;
+38: console.log(`�ز� ${src} | Ƭ�� ${(best.off / SR).toFixed(1)}s | f0 ${baseF0.toFixed(1)}Hz | ���� ${(best.vr * 100).toFixed(0)}%`);
+39: 
+40: const RATIOS = [0.7, 1.33, 1.5, 2.0];
+41: const configs = [];
+42: // ���׽������ֱ��� �� sr/order��26 ��ֻ�� 848Hz����ѹ����Ĩƽ������ 40~120��
+43: for (const cepOrder of [26, 40, 60, 80, 120]) configs.push({ cepOrder });
+44: for (const envMethod of ['true', 'harmonic']) configs.push({ cepOrder: 60, envMethod });
+45: for (const aperiodic of [true, false]) configs.push({ cepOrder: 60, aperiodic });
+46: 
+47: const rows = [];
+48: for (const cfg of configs) {
+49:   const o = { cepOrder: 60, ...cfg };
+50:   let fd = 0, ec = 0, ce = 0, n = 0, ms = 0, fail = 0;
+51:   for (const ratio of RATIOS) {
+52:     const target = baseF0 * ratio;
+53:     const t0 = Date.now();
+54:     const r = resynthesize2(unit, target, seg.length / SR, SR, o);
+55:     ms += Date.now() - t0;
+56:     if (r.ok === false) { fail += 1; continue; }
+57:     const u = unitFeatures({ samples: r.signal }, SR);
+58:     const cents = u.ok !== false && u.f0Median > 0 ? 1200 * Math.log2(u.f0Median / target) : NaN;
+59:     fd += formantDistance(seg, r.signal, SR);
+60:     ec += envelopeCorrelation(seg, r.signal, SR);
+61:     ce += Math.abs(cents);
+62:     n += 1;
+63:   }
+64:   rows.push({ cfg: JSON.stringify(o), formantDist: fd / Math.max(1, n), envCorr: ec / Math.max(1, n), cents: ce / Math.max(1, n), ms: ms / RATIOS.length, fail });
+65: }
+66: rows.sort((a, b) => a.formantDist - b.formantDist);
+67: console.log('\n  ����                                                formantDist  envCorr  ����   ��ʱ   ʧ��');
+68: for (const r of rows) {
+69:   console.log(`  ${r.cfg.padEnd(50)} ${r.formantDist.toFixed(3).padStart(11)} ${r.envCorr.toFixed(3).padStart(8)} ${r.cents.toFixed(1).padStart(6)} ${String(Math.round(r.ms)).padStart(5)}ms ${String(r.fail).padStart(4)}`);
+70: }
+71: fs.writeFileSync(path.join(ROOT, 'output', 'sweep-vocoder.json'), JSON.stringify({ src, baseF0, rows }, null, 2), 'utf8');
+72: console.log('\n  �����output/sweep-vocoder.json');
+64: 
+65: const fmt = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d) : '��');
+66: 
+67: // ��Ȼ��ߣ�ָ���ڸ��ز��ϵ�����
+68: const idF = formantDistance(seg, seg, SR);
+69: const idC = envelopeCorrelation(seg, seg, SR);
+70: console.log(`  ��Ȼ��ߣ�formantDist ${fmt(idF)}��ָ�����ޣ���envCorr ${fmt(idC)}`);
+71: 
+72: // ���ղ������������ ratio=1 ʱ�������
+73: // ֱ����"�����Դ"�ľ���ᱻ�غϳɵĹ��д���������ʵ�� ratio=1 ʱ���� 0.53����
+74: // ���������Ӱ�췴�����������������ٱ�һ��"�������"����
+75: // ���������**ͬ���� ratio=1 ���**�İ�����룬�����������"����Ƿ�������ɫ"��
+76: const refs = {};
+77: {
+78:   const u0 = unitFeatures({ samples: seg }, SR);
+79:   const r1 = resynthesize2(u0, baseF0, seg.length / SR, SR, {});
+80:   if (r1.ok !== false) refs.vocoder2 = r1.signal;
+81:   const f1 = formantShift(seg, SR, { ratio: 1 });
+82:   if (f1.ok) refs.formantvoc = f1.signal;
+83: }
+84: 
+85: const rows = [];
+86: for (const ratio of ratios) {
+87:   const target = baseF0 * ratio;
+88:   const label = ratio.toFixed(2);
+89: 
+90:   // ������
+91:   let t0 = Date.now();
+92:   const nv = formantShift(seg, SR, { ratio });
+93:   const nvMs = Date.now() - t0;
+94:   if (nv.ok) {
+95:     const u = unitFeatures({ samples: nv.signal }, SR);
+96:     const cents = u.ok !== false && u.f0Median > 0 ? 1200 * Math.log2(u.f0Median / target) : NaN;
+97:     rows.push({
+98:       engine: 'formantvoc', ratio: label, ms: nvMs,
+99:       formantDist: formantDistance(seg, nv.signal, SR),
+100:       shiftDelta: refs.formantvoc ? formantDistance(refs.formantvoc, nv.signal, SR) : NaN,
+101:       envCorr: envelopeCorrelation(seg, nv.signal, SR),
+102:       cents, rmsRatio: rmsOf(nv.signal) / segRms,
+103:     });
+104:   } else {
+105:     rows.push({ engine: 'formantvoc', ratio: label, ms: nvMs, err: nv.code });
+106:   }
+107: 
+108:   // �������棨vocoder2 ��Ҫ��Ԫ������
+109:   t0 = Date.now();
+110:   const u0 = unitFeatures({ samples: seg }, SR);
+111:   const v2 = resynthesize2(u0, target, seg.length / SR, SR, {});
+112:   const v2Ms = Date.now() - t0;
+113:   if (v2.ok) {
+114:     const u = unitFeatures({ samples: v2.signal }, SR);
+115:     const cents = u.ok !== false && u.f0Median > 0 ? 1200 * Math.log2(u.f0Median / target) : NaN;
+116:     rows.push({
+117:       engine: 'vocoder2', ratio: label, ms: v2Ms,
+118:       formantDist: formantDistance(seg, v2.signal, SR),
+119:       shiftDelta: refs.vocoder2 ? formantDistance(refs.vocoder2, v2.signal, SR) : NaN,
+120:       envCorr: envelopeCorrelation(seg, v2.signal, SR),
+121:       cents, rmsRatio: rmsOf(v2.signal) / segRms,
+122:     });
+123:   } else {
+124:     rows.push({ engine: 'vocoder2', ratio: label, ms: v2Ms, err: v2.code });
+125:   }
+126: }
+
+web search: 'half the period'
+codex
+代码里有两个关键细节。Y3 的失败项测的是整段元音的高频能量占比，而包络分数只看中间一帧。我会继续核对回退如何占用源片段，以及实际耗时集中在哪一步。
+web search: 
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "node --version; git ls-files output | Select-String -Pattern 'bench|sweep|profil|final.json|metrics|testset' | Select-Object -First 40; Get-Content -Encoding UTF8 -LiteralPath output/sweep-vocoder.json -TotalCount 27" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 552ms:
+v26.12.1
+
+output/bench-shift.json
+output/bench.json
+output/match-tune/metrics.json
+output/song/final.json
+output/song/profil-accomp.wav
+output/song/profil-baseline.wav
+output/song/profil-vocal.wav
+output/song/profil.json
+output/song/profil.wav
+output/sweep-vocoder.json
+output/web/onset-metrics.json
+{
+  "src": "output/stems/BV1BUCwz8Ee6/vocal.wav",
+  "baseF0": 349.1075134277344,
+  "rows": [
+    {
+      "cfg": "{\"cepOrder\":60,\"aperiodic\":false}",
+      "formantDist": 0.4788292034276917,
+      "envCorr": 0.9798897359642867,
+      "cents": 0.44887418523848444,
+      "ms": 98.25,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":60}",
+      "formantDist": 0.5172589074688833,
+      "envCorr": 0.9773426485362826,
+      "cents": 0.5230848188123977,
+      "ms": 96,
+      "fail": 0
+    },
+    {
+      "cfg": "{\"cepOrder\":60,\"envMethod\":\"true\"}",
+      "formantDist": 0.5172589074688833,
+      "envCorr": 0.9773426485362826,
+      "cents": 0.5230848188123977,
+      "ms": 106.5,
+      "fail": 0
+
+
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Select-String -Path src/core/replace-vocal.mjs -Encoding UTF8 -Pattern 'function |used|assign|render|cache|timing|stats|candidates|for \\(' | Select-Object -Last 125" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 478ms:
+
+src\core\replace-vocal.mjs:44:  for (let t = 0; t < flux.length; t += 1) flux[t] /= m;
+src\core\replace-vocal.mjs:55:export function estimatePassPeriod(track, sampleRate, opts = {}) {
+src\core\replace-vocal.mjs:60:    for (let k = 1; k < frame / 2; k += 1) {
+src\core\replace-vocal.mjs:66:    for (let i = 0; i < 12; i += 1) c[i] /= s;
+src\core\replace-vocal.mjs:72:    for (let i = 0; i + lagFrames < seq.length; i += 1) {
+src\core\replace-vocal.mjs:75:      for (let k = 0; k < 12; k += 1) { dot += a[k] * b[k]; na += a[k] * a[k]; nb += b[k]
+ * b[k]; }
+src\core\replace-vocal.mjs:82:  for (let lagSec = minSec; lagSec <= maxSec; lagSec += 0.25) {
+src\core\replace-vocal.mjs:91:  return { periodSec: chosen.periodSec, similarity: chosen.similarity, peakSimilarity: pe
+ak, candidates: cands.length };
+src\core\replace-vocal.mjs:107:export function alignMelody(track, sampleRate, melody, opts = {}) {
+src\core\replace-vocal.mjs:119:    for (const [, beats] of melody.degrees) {
+src\core\replace-vocal.mjs:122:      for (let d = -1; d <= 1; d += 1) { const v = flux[fi + d] ?? 0; if (v > m) m = v; 
+}
+src\core\replace-vocal.mjs:130:  for (let bpm = bpmMin; bpm <= bpmMax; bpm += bpmStep) {
+src\core\replace-vocal.mjs:134:    for (let ph = 0; ph < beatSec; ph += phaseStep) {
+src\core\replace-vocal.mjs:140:  for (let db = -1; db <= 1; db += bpmStep / 10) {
+src\core\replace-vocal.mjs:141:    for (let dp = -3 * phaseStep; dp <= 3 * phaseStep; dp += phaseStep / 2) {
+src\core\replace-vocal.mjs:160:export function alignmentHitRate(track, sampleRate, alignment, opts = {}) {
+src\core\replace-vocal.mjs:165:  for (const t of alignment.timeline) {
+src\core\replace-vocal.mjs:167:    for (let d = -win; d <= win; d += 1) {
+src\core\replace-vocal.mjs:179:export function chromaOf(x, sampleRate, a, b) {
+src\core\replace-vocal.mjs:183:  for (const { re, im } of st.frames) {
+src\core\replace-vocal.mjs:184:    for (let k = 1; k < frame / 2; k += 1) {
+src\core\replace-vocal.mjs:192:  for (let i = 0; i < 12; i += 1) c[i] /= s;
+src\core\replace-vocal.mjs:202:export function detectKey(track, sampleRate, opts = {}) {
+src\core\replace-vocal.mjs:206:  for (const { re, im } of st.frames) {
+src\core\replace-vocal.mjs:207:    for (let k = 1; k < frame / 2; k += 1) {
+src\core\replace-vocal.mjs:214:  for (let i = 0; i < 12; i += 1) c[i] /= s;
+src\core\replace-vocal.mjs:223:    for (let i = 0; i < n; i += 1) { const dx = a[i] - ma, dy = b[i] - mb; sab += dx * d
+y; sa += dx * dx; sb += dy * dy; }
+src\core\replace-vocal.mjs:228:  for (let tonic = 0; tonic < 12; tonic += 1) {
+src\core\replace-vocal.mjs:229:    for (const [mode, prof] of [['major', MAJOR], ['minor', MINOR]]) {
+src\core\replace-vocal.mjs:252:export function chooseVocalOctave(targetsMidi, units, opts = {}) {
+src\core\replace-vocal.mjs:261:  for (let oct = -2; oct <= 2; oct += 1) {
+src\core\replace-vocal.mjs:267:      for (let k = 0; k < units.length; k += 1) {
+src\core\replace-vocal.mjs:285:    for (const { i } of order) {
+src\core\replace-vocal.mjs:306: * @param {string} cacheKey Դ��ʶ����·�������������ͬ������Ҫ����
+src\core\replace-vocal.mjs:307: * @returns {{src: Float32Array, analysis: Float32Array, stats: object, cached: boolean}
+}
+src\core\replace-vocal.mjs:309:export function processedVoice(voice, sampleRate, cacheKey, opts = {}) {
+src\core\replace-vocal.mjs:310:  const dir = opts.cacheDir ?? '.cache';
+src\core\replace-vocal.mjs:311:  const file = cacheKey ? `${dir}/voice-${hashKey(cacheKey)}.bin` : null;
+src\core\replace-vocal.mjs:312:  if (file && !opts.noCache) {
+src\core\replace-vocal.mjs:322:        return { src, analysis, stats: head.stats, cached: true };
+src\core\replace-vocal.mjs:328:  if (d.ok === false) return { src: null, analysis: null, stats: { error: d.message }, c
+ached: false };
+src\core\replace-vocal.mjs:330:  if (sp.ok === false) return { src: null, analysis: null, stats: { error: sp.message },
+ cached: false };
+src\core\replace-vocal.mjs:332:  // ע�⣺presence ����ܴ󣬲��ܷŽ� stats���ᱻд������ JSON��
+src\core\replace-vocal.mjs:333:  const stats = { denoiseNsrDb: d.stats.globalNsrDb, separateStrength: sp.stats.strength
+, presenceHopSec: d.stats.presenceHopSec };
+src\core\replace-vocal.mjs:338:      const head = Buffer.from(JSON.stringify({ sampleRate, length: voice.length, stats 
+}), 'utf8');
+src\core\replace-vocal.mjs:345:  return { src, analysis, stats, cached: false };
+src\core\replace-vocal.mjs:348:function hashKey(s) {
+src\core\replace-vocal.mjs:350:  for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 1677761
+9); }
+src\core\replace-vocal.mjs:360:function loadUnitCache(key) {
+src\core\replace-vocal.mjs:368:function saveUnitCache(key, units) {
+src\core\replace-vocal.mjs:370:    fs.mkdirSync('.cache', { recursive: true });
+src\core\replace-vocal.mjs:378: * @returns {{units: object[], stats: object}}
+src\core\replace-vocal.mjs:380:export function collectSyllables(voice, sampleRate, opts = {}) {
+src\core\replace-vocal.mjs:386:  const pv = processedVoice(voice, sampleRate, opts.cacheKey, opts);
+src\core\replace-vocal.mjs:387:  if (!pv.src) return { units: [], stats: pv.stats };
+src\core\replace-vocal.mjs:390:  // ������� stats ���ܴ��� presence ���飬ȥ���ٷ���
+src\core\replace-vocal.mjs:391:  const baseStats = { ...pv.stats };
+src\core\replace-vocal.mjs:392:  delete baseStats.presence;
+src\core\replace-vocal.mjs:402:    for (let j = 0; j < u.f0Frames.length; j += 1) {
+src\core\replace-vocal.mjs:422:    for (let i = 0; i < f0.length; i += 1) if (f0[i] > 0) { voiced += 1; vals.push(f0[i]
+); }
+src\core\replace-vocal.mjs:430:  const stats = { ...baseStats, prepMs, prepCached: pv.cached };
+src\core\replace-vocal.mjs:450:      maxCandidates: opts.maxCandidates ?? 600,
+src\core\replace-vocal.mjs:453:    const cacheKey = opts.cacheKey
+src\core\replace-vocal.mjs:454:      ? `.cache/units-${hashKey(`${opts.cacheKey}|${sampleRate}|${spanMin.toFixed(2)}|${
+spanMax.toFixed(2)}|${spans.length}|${minVoiced}`)}.bin`
+src\core\replace-vocal.mjs:456:    if (cacheKey && !opts.noCache) {
+src\core\replace-vocal.mjs:457:      const hit = loadUnitCache(cacheKey);
+src\core\replace-vocal.mjs:459:        stats.source = 'forced-alignment';
+src\core\replace-vocal.mjs:460:        stats.alignedChars = opts.aligned.units.length;
+src\core\replace-vocal.mjs:461:        stats.spans = spans.length;
+src\core\replace-vocal.mjs:462:        stats.candidates = hit.length;
+src\core\replace-vocal.mjs:463:        stats.scanMs = Date.now() - t1;
+src\core\replace-vocal.mjs:464:        stats.scanCached = true;
+src\core\replace-vocal.mjs:465:        return { units: hit, stats };
+src\core\replace-vocal.mjs:469:    for (const s of spans) {
+src\core\replace-vocal.mjs:475:    stats.source = 'forced-alignment';
+src\core\replace-vocal.mjs:476:    stats.alignedChars = opts.aligned.units.length;
+src\core\replace-vocal.mjs:477:    stats.spans = spans.length;
+src\core\replace-vocal.mjs:478:    stats.quickRejected = rejected;
+src\core\replace-vocal.mjs:479:    stats.candidates = units.length;
+src\core\replace-vocal.mjs:480:    stats.scanMs = Date.now() - t1;
+src\core\replace-vocal.mjs:481:    if (cacheKey && !opts.noCache && units.length) saveUnitCache(cacheKey, units);
+src\core\replace-vocal.mjs:482:    return { units, stats };
+src\core\replace-vocal.mjs:486:  const hopSec = d.stats.presenceHopSec, pres = d.presence;
+src\core\replace-vocal.mjs:490:  for (let i = 0; i < pres.length; i += 1) {
+src\core\replace-vocal.mjs:496:  for (const sylSec of sylSecs) {
+src\core\replace-vocal.mjs:497:    for (const [a, b] of regions) {
+src\core\replace-vocal.mjs:499:      for (let i = 0; i < n; i += 1) {
+src\core\replace-vocal.mjs:505:  stats.source = 'heuristic';
+src\core\replace-vocal.mjs:506:  stats.regions = regions.length;
+src\core\replace-vocal.mjs:507:  stats.candidates = units.length;
+src\core\replace-vocal.mjs:508:  return { units, stats };
+src\core\replace-vocal.mjs:517:export function planUnits(targets, units, opts = {}) {
+src\core\replace-vocal.mjs:540:  const used = opts.usedTexts ?? new Map();
+src\core\replace-vocal.mjs:545:    for (let i = 0; i < pool.length; i += 1) {
+src\core\replace-vocal.mjs:569:  for (const { i } of order) {
+src\core\replace-vocal.mjs:572:    for (const { i: ui, st } of all[i]) {
+src\core\replace-vocal.mjs:579:      const times = t ? (used.get(t) ?? 0) : 0;
+src\core\replace-vocal.mjs:594:        used.set(key, (used.get(key) ?? 0) + 1);
+src\core\replace-vocal.mjs:603:function sampleRateOf(u) { return u.sampleRate ?? 22050; }
+src\core\replace-vocal.mjs:617:export function replaceVocal(cfg) {
+src\core\replace-vocal.mjs:641:  const { units, stats } = collectSyllables(voice, sampleRate, {
+src\core\replace-vocal.mjs:659:    const wider = collectSyllables(voice, sampleRate, { ...opts, maxCandidates: (opts.ma
+xCandidates ?? 600) * 3, quickScreen: false });
+src\core\replace-vocal.mjs:662:      if (r2.filter((l) => !l.length).length < missing) { ranked = r2; missing = r2.filt
+er((l) => !l.length).length; stats.candidates = wider.units.length; stats.widened = true; }
+src\core\replace-vocal.mjs:668:    for (const limit of [relaxed + 3, relaxed + 6]) {
+src\core\replace-vocal.mjs:671:      if (m3 < missing) { ranked = r3; missing = m3; stats.relaxedShiftLimit = limit; }
+src\core\replace-vocal.mjs:675:  if (missing) return { ok: false, code: 'NO_FEASIBLE_UNIT', message: `${missing} ������
+�����������ڣ���ѡ ${stats.candidates} ����` };
+src\core\replace-vocal.mjs:678:  const usedSamples = [];
+src\core\replace-vocal.mjs:682:  for (let k = 0; k < alignment.timeline.length; k += 1) {
+src\core\replace-vocal.mjs:686:    for (const unit of ranked[k]) {
+src\core\replace-vocal.mjs:688:      const res = renderSyllable(unit, hz, durSec, sampleRate, { engine: opts.engine ?? 
+'vocoder2' });
+src\core\replace-vocal.mjs:693:    if (!done) return { ok: false, code: 'RENDER_FAILED', message: `�� ${k} ����${tried}
+ ����ѡȫ��ʧ�ܣ�${lastErr}��` };
+src\core\replace-vocal.mjs:695:    usedSamples.push(done.unit.samples);
+src\core\replace-vocal.mjs:698:    for (let i = 0; i < sig.length; i += 1) {
+src\core\replace-vocal.mjs:710:      errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
+src\core\replace-vocal.mjs:719:  for (let i = 0; i < vocal.length; i += 1) vocal[i] *= vGain;
+src\core\replace-vocal.mjs:723:  for (let i = 0; i < Math.min(vOut.length, accompaniment.length); i += 1) vocalBus[i] =
+ vOut[i];
+src\core\replace-vocal.mjs:728:  for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalBus
+[i];
+src\core\replace-vocal.mjs:734:    for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
+src\core\replace-vocal.mjs:735:    for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalB
+us[i];
+src\core\replace-vocal.mjs:740:  for (let i = 0; i < accompaniment.length; i += 1) maxDiff = Math.max(maxDiff, Math.abs
+((mix[i] - vocalBus[i]) - accompaniment[i]));
+src\core\replace-vocal.mjs:748:  const stretchStats = {
+src\core\replace-vocal.mjs:756:  const baseLen = usedSamples.reduce((s, x) => s + x.length + gap, 0);
+src\core\replace-vocal.mjs:759:  for (const x of usedSamples) { baseline.set(x, bo); bo += x.length + gap; }
+src\core\replace-vocal.mjs:769:      voice: stats,
+src\core\replace-vocal.mjs:771:      stretch: stretchStats,
+
+
+
+web search: 
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+const fs = require('fs');
+for (const p of ['output/song/final.json','output/song/profil.json','output/song/diag.json','output/web/onset-metrics.json']) {
+ const x=JSON.parse(fs.readFileSync(p));
+ console.log(p,Object.keys(x));
+ for (const [k,v] of Object.entries(x)) if ("'!Array.isArray(v) && typeof v !== '"'string') console.log(k, JSON.stringify(v)?.slice(0,700));
+}
+'@ | node" in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "git grep -n -E 'planUnits\\(|usedUnits|renderCache|candidatesTried|firstChoices|planned|renderMs|tryMs|copyRate' -- src; Get-Content -LiteralPath output/bench-shift.json -TotalCount 95" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 439ms:
+output/song/final.json [
+  'generatedAt',
+  'song',
+  'voice',
+  'stems',
+  'transcription',
+  'timelineKind',
+  'charNotes',
+  'baselinePath',
+  'timings',
+  'notes',
+  'filled',
+  'skipped',
+  'retried',
+  'skipReasons',
+  'duplicatedSyllables',
+  'highpassHz',
+  'vocalOctave',
+  'stretch',
+  'peakGain',
+  'overallScaled',
+  'normScale',
+  'levels',
+  'peak',
+  'accompanimentMaxSampleDiff',
+  'pitch',
+  'rows'
+]
+voice {"candidates":946,"sources":4,"perSource":[{"source":0,"candidates":291,"stats":{"denoiseNsrDb":-27.27921322311612,"separateStrength":0.9034276058112537,"presenceHopSec":0.005804988662131519,"prepMs":10,"prepCached":true,"source":"forced-alignment","alignedChars":385,"spans":800,"candidates":291,"scanMs":68,"scanCached":true}},{"source":1,"candidates":81,"stats":{"denoiseNsrDb":-45.361103777263175,"separateStrength":0,"presenceHopSec":0.005804988662131519,"prepMs":12,"prepCached":true,"source":"forced-alignment","alignedChars":363,"spans":800,"candidates":81,"scanMs":17,"scanCached":true}},{"source":2,"candidates":294,"stats":{"denoiseNsrDb":-21.198688605926087,"separateStrength":1,"presence
+stems {"vocal":"D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\vocal.wav","accomp":"D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\accomp.wav","cached":true}
+transcription {"notes":[{"startSec":1.66,"durSec":0.09,"f0":115.28,"midi":45.81,"midiRounded":46,"cents":-19,"voicedRatio":1,"stabilityCents":0.3},{"startSec":2.83,"durSec":0.06,"f0":248.7,"midi":59.12,"midiRounded":59,"cents":12,"voicedRatio":1,"stabilityCents":0.1,"octaveFixed":true},{"startSec":3.49,"durSec":0.06,"f0":576.96,"midi":73.69,"midiRounded":74,"cents":-31,"voicedRatio":1,"stabilityCents":3.5},{"startSec":3.66,"durSec":0.23,"f0":416.7691304347826,"midi":68.06,"midiRounded":68,"cents":6,"voicedRatio":1,"stabilityCents":1.3,"merged":2},{"startSec":4.37,"durSec":0.11,"f0":257.82,"midi":59.75,"midiRounded":60,"cents":-25,"voicedRatio":1,"stabilityCents":1.3},{"startSec":4.48,"durSec":0.06,"f0":27
+timings {"scanMs":247,"planMs":42,"renderMs":63035,"postMs":2267}
+notes 138
+filled 137
+skipped 1
+retried 72
+duplicatedSyllables 38
+highpassHz 63
+vocalOctave {"shift":-1,"coverage":137,"freshFill":137,"predictedReuse":0}
+stretch {"inRange":102,"sustained":35,"overCompressed":0,"total":137}
+peakGain 1
+overallScaled true
+normScale 1.9366
+levels {"vocalRms":0.0932,"accompRms":0.0289,"vocalOverAccompDb":6}
+peak 0.9
+accompanimentMaxSampleDiff 7.746085373128153e-8
+pitch {"medianCents":2.27,"maxCents":24.88,"measured":137}
+output/song/profil.json [
+  'generatedAt',
+  'song',
+  'voice',
+  'stems',
+  'transcription',
+  'timelineKind',
+  'charNotes',
+  'baselinePath',
+  'timings',
+  'notes',
+  'filled',
+  'skipped',
+  'retried',
+  'skipReasons',
+  'duplicatedSyllables',
+  'highpassHz',
+  'vocalOctave',
+  'stretch',
+  'peakGain',
+  'overallScaled',
+  'normScale',
+  'levels',
+  'peak',
+  'accompanimentMaxSampleDiff',
+  'pitch',
+  'rows'
+]
+voice {"candidates":946,"sources":4,"perSource":[{"source":0,"candidates":291,"stats":{"denoiseNsrDb":-27.27921322311612,"separateStrength":0.9034276058112537,"presenceHopSec":0.005804988662131519,"prepMs":10,"prepCached":true,"source":"forced-alignment","alignedChars":385,"spans":800,"candidates":291,"scanMs":51,"scanCached":true}},{"source":1,"candidates":81,"stats":{"denoiseNsrDb":-45.361103777263175,"separateStrength":0,"presenceHopSec":0.005804988662131519,"prepMs":12,"prepCached":true,"source":"forced-alignment","alignedChars":363,"spans":800,"candidates":81,"scanMs":13,"scanCached":true}},{"source":2,"candidates":294,"stats":{"denoiseNsrDb":-21.198688605926087,"separateStrength":1,"presence
+stems {"vocal":"D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\vocal.wav","accomp":"D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\accomp.wav","cached":true}
+transcription {"notes":[{"startSec":1.66,"durSec":0.09,"f0":115.28,"midi":45.81,"midiRounded":46,"cents":-19,"voicedRatio":1,"stabilityCents":0.3},{"startSec":2.83,"durSec":0.06,"f0":248.7,"midi":59.12,"midiRounded":59,"cents":12,"voicedRatio":1,"stabilityCents":0.1,"octaveFixed":true},{"startSec":3.49,"durSec":0.06,"f0":576.96,"midi":73.69,"midiRounded":74,"cents":-31,"voicedRatio":1,"stabilityCents":3.5},{"startSec":3.66,"durSec":0.23,"f0":416.7691304347826,"midi":68.06,"midiRounded":68,"cents":6,"voicedRatio":1,"stabilityCents":1.3,"merged":2},{"startSec":4.37,"durSec":0.11,"f0":257.82,"midi":59.75,"midiRounded":60,"cents":-25,"voicedRatio":1,"stabilityCents":1.3},{"startSec":4.48,"durSec":0.06,"f0":27
+timings {"scanMs":214,"planMs":53,"renderMs":23461,"postMs":2122}
+notes 138
+filled 137
+skipped 1
+retried 48
+duplicatedSyllables 65
+highpassHz 63
+vocalOctave {"shift":-1,"coverage":137,"freshFill":137,"predictedReuse":0}
+stretch {"inRange":104,"sustained":33,"overCompressed":0,"total":137}
+peakGain 1
+overallScaled true
+normScale 1.9366
+levels {"vocalRms":0.0918,"accompRms":0.0289,"vocalOverAccompDb":6}
+peak 0.9
+accompanimentMaxSampleDiff 8.523871741772382e-8
+pitch {"medianCents":2.74,"maxCents":22.21,"measured":137}
+output/song/diag.json [
+  'generatedAt',
+  'song',
+  'voice',
+  'stems',
+  'transcription',
+  'timelineKind',
+  'charNotes',
+  'baselinePath',
+  'timings',
+  'notes',
+  'filled',
+  'skipped',
+  'retried',
+  'skipReasons',
+  'duplicatedSyllables',
+  'highpassHz',
+  'vocalOctave',
+  'stretch',
+  'peakGain',
+  'overallScaled',
+  'normScale',
+  'levels',
+  'peak',
+  'accompanimentMaxSampleDiff',
+  'pitch',
+  'rows'
+]
+voice {"candidates":946,"sources":4,"perSource":[{"source":0,"candidates":291,"stats":{"denoiseNsrDb":-27.27921322311612,"separateStrength":0.9034276058112537,"presenceHopSec":0.005804988662131519,"prepMs":12,"prepCached":true,"source":"forced-alignment","alignedChars":385,"spans":800,"candidates":291,"scanMs":55,"scanCached":true}},{"source":1,"candidates":81,"stats":{"denoiseNsrDb":-45.361103777263175,"separateStrength":0,"presenceHopSec":0.005804988662131519,"prepMs":13,"prepCached":true,"source":"forced-alignment","alignedChars":363,"spans":800,"candidates":81,"scanMs":18,"scanCached":true}},{"source":2,"candidates":294,"stats":{"denoiseNsrDb":-21.198688605926087,"separateStrength":1,"presence
+stems {"vocal":"D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\vocal.wav","accomp":"D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\tigers\\.stems-1bb22906\\accomp.wav","cached":true}
+transcription {"notes":[{"startSec":1.66,"durSec":0.09,"f0":115.28,"midi":45.81,"midiRounded":46,"cents":-19,"voicedRatio":1,"stabilityCents":0.3},{"startSec":2.83,"durSec":0.06,"f0":248.7,"midi":59.12,"midiRounded":59,"cents":12,"voicedRatio":1,"stabilityCents":0.1,"octaveFixed":true},{"startSec":3.49,"durSec":0.06,"f0":576.96,"midi":73.69,"midiRounded":74,"cents":-31,"voicedRatio":1,"stabilityCents":3.5},{"startSec":3.66,"durSec":0.23,"f0":416.7691304347826,"midi":68.06,"midiRounded":68,"cents":6,"voicedRatio":1,"stabilityCents":1.3,"merged":2},{"startSec":4.37,"durSec":0.11,"f0":257.82,"midi":59.75,"midiRounded":60,"cents":-25,"voicedRatio":1,"stabilityCents":1.3},{"startSec":4.48,"durSec":0.06,"f0":27
+timings {"scanMs":224,"planMs":42,"renderMs":60466,"postMs":2202}
+notes 138
+filled 137
+skipped 1
+retried 72
+duplicatedSyllables 38
+highpassHz 63
+vocalOctave {"shift":-1,"coverage":137,"freshFill":137,"predictedReuse":0}
+stretch {"inRange":102,"sustained":35,"overCompressed":0,"total":137}
+peakGain 1
+overallScaled true
+normScale 1.9366
+levels {"vocalRms":0.0932,"accompRms":0.0289,"vocalOverAccompDb":6}
+peak 0.9
+accompanimentMaxSampleDiff 7.746085373128153e-8
+pitch {"medianCents":2.27,"maxCents":24.88,"measured":137}
+output/web/onset-metrics.json [
+  'generatedAt',        'onset',
+  'valley',             'burst',
+  'pitch',              'onsetConsonant',
+  'onsetVowel',         'consonantLevel',
+  'copyCoverage',       'valleyWorstRunMs',
+  'pitchWorstP95',      'pitchWorstCoverage',
+  'pitchWorstOctave',   'pitchWorstMedian',
+  'hnrVowelMin',        'hnrVowelSrcMedian',
+  'hnrVowelDropMedian', 'hnrConsonantMedian',
+  'failures',           'pass'
+]
+burst {"withBurst":7,"miss":0,"falseAlarm":0,"worstErrMs":1.4}
+onsetConsonant {"n":1,"median":0.07,"max":0.07}
+onsetVowel {"n":8,"median":1.25,"max":4.82}
+consonantLevel {"n":1,"median":3.05,"max":3.05}
+copyCoverage {"shouldCopy":1,"didCopy":1,"missed":[]}
+valleyWorstRunMs 150
+pitchWorstP95 95.5
+pitchWorstCoverage 0.813
+pitchWorstOctave 0
+pitchWorstMedian 0.9
+hnrVowelMin 18.15
+hnrVowelSrcMedian 19.46
+hnrVowelDropMedian 3.77
+hnrConsonantMedian -6.53
+pass true
+
+ succeeded in 456ms:
+src/core/fill-notes.mjs:177:  let ranked = planUnits(targets, singles.length ? singles : units, { ...opts, usedTexts });
+src/core/fill-notes.mjs:181:    const all = planUnits(targets, units, { ...opts, usedTexts });
+src/core/fill-notes.mjs:190:      const r = planUnits(targets, units, { ...opts, maxShiftSemitones: limit, usedTexts });
+src/core/fill-notes.mjs:204:        const r = planUnits([alt], units, { ...opts, usedTexts });
+src/core/fill-notes.mjs:241:    stats.plannedDistinctSpans = tops.size;
+src/core/fill-notes.mjs:276:      const extra = planUnits([{ hz, durSec }], units, { ...opts, keep: 40 });
+src/core/fill-notes.mjs:318:      errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
+src/core/fill-notes.mjs:407:      timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
+src/core/replace-vocal.mjs:517:export function planUnits(targets, units, opts = {}) {
+src/core/replace-vocal.mjs:655:  let ranked = planUnits(targets, units, opts);
+src/core/replace-vocal.mjs:661:      const r2 = planUnits(targets, wider.units, opts);
+src/core/replace-vocal.mjs:669:      const r3 = planUnits(targets, units, { ...opts, maxShiftSemitones: limit });
+src/core/replace-vocal.mjs:710:      errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
+src/spike/run-long.mjs:177:const usedUnits = new Array(need).fill(null);
+src/spike/run-long.mjs:192:  usedUnits[k] = done.unit;
+src/spike/run-long.mjs:200:    errCents: Number.isFinite(e) ? +e.toFixed(1) : null, durSec: +dur.toFixed(3), candidatesTried: triedUnits,
+src/spike/run-long.mjs:204:const assignments = usedUnits.map((u, k) => ({ noteIndex: k, takeId: tag, unitIndex: k }));
+{
+  "src": "samples/tigers/voice-c.wav",
+  "baseF0": 142.42962646484375,
+  "segRms": 0.1107614498852557,
+  "identity": {
+    "formantDist": 0,
+    "envCorr": 1
+  },
+  "rows": [
+    {
+      "engine": "formantvoc",
+      "ratio": "0.70",
+      "ms": 54,
+      "formantDist": 0.7077042217170814,
+      "shiftDelta": 0.6956433494665616,
+      "envCorr": 0.5097031690028708,
+      "cents": 19.687015057897085,
+      "rmsRatio": 0.8202197729374203
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "0.70",
+      "ms": 135,
+      "formantDist": 0.28248815217316475,
+      "shiftDelta": 0.08789126182782306,
+      "envCorr": 0.9766672671705452,
+      "cents": 0.25577181887408984,
+      "rmsRatio": 0.9975331307283374
+    },
+    {
+      "engine": "formantvoc",
+      "ratio": "1.00",
+      "ms": 37,
+      "formantDist": 0.09595715478983931,
+      "shiftDelta": 0,
+      "envCorr": 0.9967069092567384,
+      "cents": 0,
+      "rmsRatio": 0.9929280322633224
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "1.00",
+      "ms": 195,
+      "formantDist": 0.22673005028380466,
+      "shiftDelta": 0,
+      "envCorr": 0.9819560898903651,
+      "cents": 0.49124241731296614,
+      "rmsRatio": 0.9959874975528937
+    },
+    {
+      "engine": "formantvoc",
+      "ratio": "1.33",
+      "ms": 37,
+      "formantDist": 0.7710396099687804,
+      "shiftDelta": 0.7832290554974982,
+      "envCorr": 0.8309432948084334,
+      "cents": -8.104412131602759,
+      "rmsRatio": 0.9139586985176108
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "1.33",
+      "ms": 107,
+      "formantDist": 0.22151125684333492,
+      "shiftDelta": 0.06484140810292427,
+      "envCorr": 0.9820890012588446,
+      "cents": 1.4380646101434134,
+      "rmsRatio": 0.9983167704789481
+    },
+    {
+      "engine": "formantvoc",
+      "ratio": "1.50",
+      "ms": 42,
+      "formantDist": 0.7567085361986898,
+      "shiftDelta": 0.7837809573445269,
+      "envCorr": 0.8172558521145211,
+      "cents": -11.527217465165599,
+      "rmsRatio": 0.8933720508161166
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "1.50",
+      "ms": 112,
+      "formantDist": 0.24101942547169727,
+      "shiftDelta": 0.08137263707570991,
+      "envCorr": 0.9807564166363639,
+      "cents": 1.5253814501549112,
+      "rmsRatio": 1.000262597727415
+    },
+    {
+      "engine": "formantvoc",
+      "ratio": "2.00",
+      "ms": 33,
+      "formantDist": 0.9709484321270155,
+      "shiftDelta": 0.9815488108982915,
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/core/fill-notes.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (215..324 + 370..407)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }; git grep -n -E '"'PITCH_|measure|validate|octave|function renderSyllable' -- src/core/tune.mjs" in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+const x=JSON.parse(require('fs').readFileSync('output/song/final.json'));
+console.log(x.rows.slice(0,2)); console.log(x.skipReasons,x.voice.candidatePerNote,x.voice.plannedDistinctSpans);
+const tries=x.rows.map(r=>r.candidatesTried).filter(Number.isFinite); console.log(tries.length,tries.reduce((s,t)=>s+t,0),Math.max(...tries));
+'@ | node; git grep -n -E 'function (cepstralEnvelope|formantDistance|harmonicEnvelope|referenceDistance|makeTimbreProbe)|timbreTopK|const FRAME|const HOP' -- src/core src/spike/run-match.mjs" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 470ms:
+215:   const spanUse = new Map();
+216:   let overflow = 0;
+217:   ranked = ranked.map((list) => {
+218:     // ����ԴҲҪȥ�أ���ͬ¼����Ƭ��������ײ�ţ����Լ��������Դ���
+219:     const key = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
+220:     const kept = list.filter((u) => (spanUse.get(key(u)) ?? 0) < maxReuse);
+221:     const use = kept.length ? kept : list; // ȫ�����˾��˻�ԭ�б������ɶิ��һ�Σ�Ҳ��Ҫ©�������
+222:     if (!kept.length && list.length) overflow += 1;
+223:     if (use.length) spanUse.set(key(use[0]), (spanUse.get(key(use[0])) ?? 0) + 1);
+224:     return use;
+225:   });
+226:   if (overflow) stats.spanBudgetOverflow = overflow;
+227:   // ����λ���Ҳ�����������ʱ**����**����������ʧ�ܡ��������ټ����֣�Ҳ���ܲ�����Ʒ��
+228:   // �ſ��Ƶ����ޣ�Ŀ��Ƶ�ʲ��䣬ֻ����ɫ�����½����ܾȻ�һ���֡�
+229:   const unfillable = ranked.map((l, i) => (l.length ? -1 : i)).filter((i) => i >= 0);
+230:   if (unfillable.length) stats.unfillable = unfillable.length;
+231:   // ÿ��λ��ʵ���ж��ٸ���ѡ���á��������ж�"�����ʸ�"����Ϊ��ѡ���������Ƿ����������
+232:   if (ranked.length) {
+233:     const lens = ranked.map((l) => l.length).sort((a, b) => a - b);
+234:     stats.feasiblePerNote = {
+235:       min: lens[0], median: lens[lens.length >> 1], max: lens.at(-1),
+236:       zero: lens.filter((v) => v === 0).length, below3: lens.filter((v) => v > 0 && v < 3).length,
+237:     };
+238:     // �ƻ��׶ε�"��ѡ"�ж����ǻ�����ͬ�ġ��������ж��ظ��Ƿ���׶���ɵģ�
+239:     // ������Ⱦ���ˣ���ѡ��Ⱦʧ�ܡ��˵���ѡ����ɵ�
+240:     const tops = new Set(ranked.map((l) => (l.length ? `${l[0].sourceIndex ?? 0}:${l[0].startSample}-${l[0].endSample}` : 'none')));
+241:     stats.plannedDistinctSpans = tops.size;
+242:   }
+243:   ranked = ranked.map((l) => (l.length ? l : []));
+244: 
+245:   const vocal = new Float32Array(accompaniment.length);
+246:   const usedSamples = [];
+247:   const rows = [], errs = [];
+248:   const skipReasons = [];
+249:   const renderedSpans = new Set();
+250:   let retried = 0, skipped = 0;
+251:   const pre = Math.round(0.01 * sampleRate);
+252: 
+253:   for (let k = 0; k < notes.length; k += 1) {
+254:     const n = notes[k];
+255:     const { hz, durSec } = targets[k];
+256:     if (!ranked[k].length) { skipped += 1; continue; }
+257:     let done = null, tried = 0, lastErr = null;
+258:     // ��Ⱦ����ʱ������**��û��ռ�õ�Ƭ��**���ƻ��׶ε� 138 ����ѡ����������ͬ��
+259:     // ����ѡ��Ⱦʧ�ܺ���˵���ѡ����ѡ�ﳣ�����ű�����Ѿ��ù���Ƭ�Σ�
+260:     // ���ǳ�Ʒ�ﷴ������ͬһ������ʵ�� 138 ��λ��ֻ�õ� 97 ����ͬƬ�Σ���
+261:     const spanOf = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
+262:     const unusedFirst = [...ranked[k].filter((u) => !renderedSpans.has(spanOf(u))), ...ranked[k].filter((u) => renderedSpans.has(spanOf(u)))];
+263:     for (const unit of unusedFirst) {
+264:       tried += 1;
+265:       // Ŀ������ڶ̺ܶ�ʱ���Ȳö�Ԫ��β���������٣�������������ѹ��
+266:       const srcDur = (unit.endSample - unit.startSample) / sampleRate;
+267:       const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+268:       const res = renderSyllable(use, hz, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2' });
+269:       if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
+270:       done = { unit, use, res };
+271:       break;
+272:     }
+273:     // ���ף�������ǰ�ĺ�ѡȫ����Ⱦʧ��ʱ���Ӹ�λ�õ�**ȫ�����к�ѡ**������һ����
+274:     // ���ϲ�����Դ��������䣬ǰ 5 ������ǡ�ö�����Ⱦ�����������֡���
+275:     if (!done) {
+276:       const extra = planUnits([{ hz, durSec }], units, { ...opts, keep: 40 });
+277:       for (const unit of extra[0] ?? []) {
+278:         tried += 1;
+279:         const srcDur = (unit.endSample - unit.startSample) / sampleRate;
+280:         const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+281:         const res = renderSyllable(use, hz, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2' });
+282:         if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
+283:         done = { unit, use, res };
+284:         break;
+285:       }
+286:     }
+287:     if (!done) { skipped += 1; skipReasons.push({ note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1), candidates: ranked[k].length, reason: lastErr ?? '�޺�ѡ' }); continue; } // ��������ʧ�ܲ��������ף����뱨��
+288:     if (tried > 1) retried += 1;
+289:     // ��**ԭʼ��Ԫ**����ʶ��trimUnit ��ƽ����㣬�òö̺�������ͺ�ѡ�б����
+290:     // ���Բ��ϣ�ȥ�ؾ���ԶʧЧ��
+291:     renderedSpans.add(`${done.unit.sourceIndex ?? 0}:${done.unit.startSample}-${done.unit.endSample}`);
+292:     usedSamples.push(done.use.samples);
+293: 
+294:     // Ԫ�������룺���������һ��"�ǿ���"�����غϳɣ���������Ԫ����㣬
+295:     // Ҫ��������ԭ������������ϡ���������Ȼ��������֮ǰ��
+296:     const tm = done.res.timeMap;
+297:     const vowelOnset = tm && tm.length ? tm.find((g) => !g.copied)?.outStart ?? pre : pre;
+298:     const at = Math.round(n.startSec * sampleRate) - vowelOnset;
+299:     const sig = done.res.signal;
+300:     for (let i = 0; i < sig.length; i += 1) {
+301:       const d2 = at + i;
+302:       if (d2 >= 0 && d2 < vocal.length) vocal[d2] += sig[i];
+303:     }
+304: 
+305:     // ֱ���úϳ����Ѳ⵽������������һ�� unitFeatures��Լ 8ms/�Σ�����Ⱦ�׶ε���Ҫ���ࣩ
+306:     const e = Number.isFinite(done.res.pitchErrorCents) ? done.res.pitchErrorCents : NaN;
+307:     if (Number.isFinite(e)) errs.push(Math.abs(e));
+308:     const srcDur = (done.use.endSample - done.use.startSample) / sampleRate;
+309:     rows.push({
+310:       note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1),
+311:       srcF0: +done.use.f0Median.toFixed(1), shift: +(12 * Math.log2(hz / done.use.f0Median)).toFixed(1),
+312:       srcDurSec: +srcDur.toFixed(3), stretch: +(durSec / srcDur).toFixed(2),
+313:       srcStartSample: done.unit.startSample,
+314:       srcEndSample: done.unit.endSample,
+315:       sourceIndex: done.unit.sourceIndex ?? 0,
+316:       trimmed: !!done.use.trimmed,
+317:       vowelOnsetMs: +(vowelOnset / sampleRate * 1000).toFixed(1),
+318:       errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
+319:       text: done.unit.text ?? null,
+320:     });
+321:   }
+322: 
+323:   tPhase.render += Date.now() - _t; _t = Date.now();
+324:   // ��������ֻ�������������ߡ�
+370: 
+371:   // �����һ����Ŀ���ֵ������/�����**��������**��ֻ�ǰѳ�Ʒ��ƽ�����������С�
+372:   // ������һ��ʱ���������ƽ��ñ������Ʒ��ֵ����ֻ�� 0.47������������ƫ�ᡣ
+373:   const normTarget = opts.normalizePeak ?? 0.9;
+374:   const mixPeak = mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+375:   if (mixPeak > 0 && (opts.normalize !== false)) {
+376:     const s = normTarget / mixPeak;
+377:     if (Math.abs(s - 1) > 1e-6) {
+378:       for (let i = 0; i < mix.length; i += 1) mix[i] *= s;
+379:       for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= s;
+380:       for (let i = 0; i < accompaniment.length; i += 1) accompaniment[i] *= s;
+381:       overallScaled = true;
+382:       normScale = s;
+383:     }
+384:   }
+385: 
+386:   let maxDiff = 0;
+387:   for (let i = 0; i < accompaniment.length; i += 1) maxDiff = Math.max(maxDiff, Math.abs((mix[i] - vocalBus[i]) - accompaniment[i]));
+388: 
+389:   errs.sort((a, b) => a - b);
+390:   // ��������ͳ�ƣ���**Դ��Ƶ����**�㡪��ͬһ��Դ��Ƶ�����λ�ø��ã���ѡ����ʱ��ȡ�ᣩ��
+391:   // ע�ⲻ����"���"����������1 �ֿ���� 2 �ֿ�������ͬ������ͬһ����Ƶ��
+392:   // �����ڱ���������������"��������С"�ᱻ�����"ÿ�����ڸ��Ա��"������"ͬһ�β��η������"��
+393:   const srcKey = (r) => `${r.sourceIndex ?? 0}:${r.srcStartSample}-${r.srcEndSample}`;
+394:   const srcCount = new Map();
+395:   for (const r of rows) srcCount.set(srcKey(r), (srcCount.get(srcKey(r)) ?? 0) + 1);
+396:   const duplicated = rows.filter((r) => srcCount.get(srcKey(r)) > 1).length;
+397:   const sustained = rows.filter((r) => r.stretch > 1.2).length;
+398:   const overCompressed = rows.filter((r) => r.stretch < 0.8).length;
+399:   const gap = Math.round(0.05 * sampleRate);
+400:   const baseline = new Float32Array(usedSamples.reduce((s, x) => s + x.length + gap, 0));
+401:   let bo = 0;
+402:   for (const x of usedSamples) { baseline.set(x, bo); bo += x.length + gap; }
+403: 
+404:   return {
+405:     ok: true, mix, vocalBus, accompaniment, baseline,
+406:     report: {
+407:       timings: { scanMs: tPhase.scan, planMs: tPhase.plan, renderMs: tPhase.render, postMs: Date.now() - _t },
+src/core/tune.mjs:28:export function renderSyllable(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
+src/core/tune.mjs:35:  let commanded = targetHz, result, measured, error = Infinity, corrections = 0;
+src/core/tune.mjs:46:    measured = unitFeatures({ samples: result.signal }, sampleRate);
+src/core/tune.mjs:48:    const yinF0 = measured.f0Median;
+src/core/tune.mjs:49:    if (measured.ok === false || !(yinF0 > 0)) return fail('PITCH_TRACK_FAILED', '渲染后无有效浊音帧');
+src/core/tune.mjs:57:    const octave = Math.abs(altF0) > 0 && Math.abs(Math.abs(1200 * Math.log2(altF0 / yinF0)) - 1200) < 60;
+src/core/tune.mjs:58:    commanded *= targetHz / (octave ? altF0 : yinF0);
+src/core/tune.mjs:80:    voicedMask: measured.voicedMask, transientMask: measured.transientMask };
+
+ succeeded in 512ms:
+[
+  {
+    note: 0,
+    startSec: 0.23,
+    durSec: 3.183,
+    target: 288.5,
+    srcF0: 249.7,
+    shift: 2.5,
+    srcDurSec: 0.325,
+    stretch: 9.79,
+    srcStartSample: 1356075,
+    srcEndSample: 1370408,
+    sourceIndex: 2,
+    trimmed: false,
+    vowelOnsetMs: 0,
+    errCents: 23.3,
+    candidatesTried: 1,
+    text: '火'
+  },
+  {
+    note: 1,
+    startSec: 3.58,
+    durSec: 0.57,
+    target: 208.4,
+    srcF0: 269.4,
+    shift: -4.4,
+    srcDurSec: 0.24,
+    stretch: 2.38,
+    srcStartSample: 1355634,
+    srcEndSample: 1366218,
+    sourceIndex: 3,
+    trimmed: false,
+    vowelOnsetMs: 0,
+    errCents: -20.8,
+    candidatesTried: 1,
+    text: '间'
+  }
+]
+[
+  {
+    note: 20,
+    startSec: 17.94,
+    durSec: 1.05,
+    target: 83.9,
+    candidates: 11,
+    reason: 'CORRECTION_FAILED 校正指令超出分析音域'
+  }
+] undefined 138
+137 649 31
+src/core/formant.mjs:78:export function formantDistance(inBuf, outBuf, sampleRate, N = 2048, opts = {}) {
+src/core/timbre.mjs:8:export function harmonicEnvelope(x, f0, sampleRate) {
+src/core/timbre.mjs:41:export function referenceDistance(core, targetHz, durSec, formants, formantScale, sampleRate) {
+src/core/timbre.mjs:52:export function makeTimbreProbe(cfg) {
+src/core/voice/vocoder.mjs:5:const FRAME = 1024;
+src/core/voice/vocoder.mjs:6:const HOP = 256;
+src/core/voice/vocoder.mjs:11:function cepstralEnvelope(mag, frame, order = CEP_ORDER) {
+src/core/voice/vocoder2.mjs:15:const FRAME = 1024;
+src/core/voice/vocoder2.mjs:16:const HOP = 256;
+src/core/voice/vocoder2.mjs:56:function harmonicEnvelope(mag, srcF0) {
+src/core/voice/vocoder2.mjs:85:function cepstralEnvelope(mag, order = 26) {
+src/spike/run-match.mjs:57:  timbreTopK: 4,
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "Get-Item -ErrorAction SilentlyContinue -LiteralPath output/stems/BV1BUCwz8Ee6/vocal.wav,samples/tigers/voice-c.wav; @'
+const x=JSON.parse(require('fs').readFileSync('output/song/final.json'));
+const counts=new Map(); for(const r of x.rows){const k=[r.sourceIndex,r.srcStartSample,r.srcEndSample].join(':');counts.set(k,(counts.get(k)||0)+1)};
+console.log({distinct:counts.size,excess:x.rows.length-counts.size,duplicated:x.duplicatedSyllables,feasible:x.voice.feasiblePerNote,coverage:x.filled});
+'@ | node; git grep -n -e 'overallScaled' -e 'normalize' -- src/spike/run-song.mjs src/core/fill-notes.mjs" in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/core/tune.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (1..82)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }; $p='"'src/core/fill-notes.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (345..370)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }' in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 458ms:
+1: // ְ�����ڸ������Ρ�������η���У�����Լ�������Ʒ����������ƴװʱ���ᡣ
+2: // ���ߣ�A �ν����ظ�������Ʒ EQ/����ͨ�� tuneStem ��ʽ���ã��������������ʱֵ��
+3: import { rms } from './voice/dsp.js';
+4: import { unitFeatures } from './analyze.mjs';
+5: import { psola2 } from './voice/psola2.mjs';
+6: import { resynthesize as vocode } from './voice/vocoder.mjs';
+7: import { resynthesize2 as vocode2 } from './voice/vocoder2.mjs';
+8: import { estimateF0ByPeriod } from './voice/pitch2.mjs';
+9: export const CONTRACT_VERSION = 'v2';
+10: const fail = (code, message) => ({ ok: false, code, message });
+11: 
+12: /** �� -18dBFS ��һ�����������޷�����������ڸ�����֤����ѹ���� */
+13: function normalize(x) {
+14:   const gain = 10 ** (-18 / 20) / Math.max(1e-20, rms(x));
+15:   const y = Float32Array.from(x, v => v * gain);
+16:   let p = 0;
+17:   for (const v of y) p = Math.max(p, Math.abs(v));
+18:   if (p > 0.95) for (let i = 0; i < y.length; i += 1) y[i] *= 0.95 / p;
+19:   return y;
+20: }
+21: 
+22: /**
+23:  * ���� {ok,signal,coreSamples,coreStartSample,coreEndSample,preSec,postSec,
+24:  * targetHz,targetDurSec,corrections,pitchErrorCents,voicedMask,transientMask}��
+25:  * signal ��ǰ 10ms/�� 20ms ������coreSamples ǡΪĿ��ʱֵ����������֤��
+26:  * ���κϳɺ��������У����ÿ�δ�ԭʼ unit ����Ⱦ�����⴮�б������ˡ�
+27:  */
+28: export function renderSyllable(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
+29:   const engine = opts.engine ?? 'vocoder2'; // ������������λΪĬ�ϣ����л� 'vocoder' / 'psola'
+30:   let source = unit;
+31:   if (!unit?.f0Frames || !unit?.voicedMask) {
+32:     source = unitFeatures(unit, sampleRate);
+33:     if (source.ok === false) return source;
+34:   }
+35:   let commanded = targetHz, result, measured, error = Infinity, corrections = 0;
+36:   for (let attempt = 0; attempt <= 2; attempt++) {
+37:     result = engine === 'vocoder2'
+38:       ? vocode2(source, commanded, targetDurSec, sampleRate, {
+39:         envMethod: opts.envMethod, copyConsonant: opts.copyConsonant, aperiodic: opts.aperiodic,
+40:         cepOrder: opts.cepOrder, vibratoCents: opts.vibratoCents,
+41:       })
+42:       : engine === 'vocoder'
+43:         ? vocode(source, commanded, targetDurSec, sampleRate)
+44:         : psola2(source, commanded, targetDurSec, sampleRate);
+45:     if (!result.ok) return result;
+46:     measured = unitFeatures({ samples: result.signal }, sampleRate);
+47:     // �� YIN Ϊ������ƥ��ͬһ�ھ�����pitch2 ֻ���ڱ�����Ľ���˶ԡ�
+48:     const yinF0 = measured.f0Median;
+49:     if (measured.ok === false || !(yinF0 > 0)) return fail('PITCH_TRACK_FAILED', '��Ⱦ������Ч����֡');
+50:     error = 1200 * Math.log2(yinF0 / targetHz);
+51:     if (Math.abs(error) <= 25) break;
+52:     if (attempt === 2) return fail('CORRECTION_FAILED', `����У������ƫ�� ${error.toFixed(2)} ����`);
+53:     // ֻ��ƫ��ӽ�һ���˶�ʱ�������ڹ���������˶ԡ�����Ҫ 4.8ms��
+54:     // �������������ƫ��� 25 �����ڡ�������������һ����
+55:     const altF0 = Math.abs(Math.abs(error) - 1200) < 200 ? estimateF0ByPeriod(result.signal, sampleRate) : 0;
+56:     // �� YIN �����ڹ������Լһ���˶ȣ������ڹ���Ϊ׼��YIN ż����г����
+57:     const octave = Math.abs(altF0) > 0 && Math.abs(Math.abs(1200 * Math.log2(altF0 / yinF0)) - 1200) < 60;
+58:     commanded *= targetHz / (octave ? altF0 : yinF0);
+59:     if (commanded < 70 || commanded > 1200) return fail('CORRECTION_FAILED', 'У��ָ�����������');
+60:     corrections++;
+61:   }
+62:   const coreSamples = normalize(result.signal);
+63:   const pre = Math.round(0.01 * sampleRate), post = Math.round(0.02 * sampleRate); // �� �� �ڲ�����������
+64:   const signal = new Float32Array(pre + coreSamples.length + post);
+65:   signal.set(coreSamples, pre);
+66:   // ����β�����������������뵭�������������������Ĳ��˰��硣
+67:   const period = Math.max(1, Math.round(sampleRate / targetHz));
+68:   const fadeIn = Math.max(1, Math.round(0.005 * sampleRate)), fadeOut = Math.max(1, Math.round(0.015 * sampleRate));
+69:   for (let i = 0; i < pre; i++) {
+70:     const index = ((i - pre) % period + period) % period;
+71:     signal[i] = coreSamples[Math.min(coreSamples.length - 1, index)] * Math.min(1, i / fadeIn);
+72:   }
+73:   for (let i = 0; i < post; i++) {
+74:     const index = Math.max(0, coreSamples.length - period) + i % period;
+75:     signal[pre + coreSamples.length + i] = coreSamples[Math.min(coreSamples.length - 1, index)] * Math.min(1, (post - 1 - i) / fadeOut);
+76:   }
+77:   return { ok: true, contractVersion: CONTRACT_VERSION, signal, coreSamples, coreStartSample: pre, coreEndSample: pre + coreSamples.length,
+78:     preSec: pre / sampleRate, postSec: post / sampleRate, targetHz, targetDurSec, corrections, pitchErrorCents: error,
+79:     timeMap: result.timeMap ?? null, plan: result.plan ?? null,
+80:     voicedMask: measured.voicedMask, transientMask: measured.transientMask };
+81: }
+82: 
+345:   const vGain = targetRms / vRms;
+346:   for (let i = 0; i < vocal.length; i += 1) vocal[i] *= vGain;
+347:   // ���йյ㰴���������ȡ 0.75 ����Ĭ�ϵ� 200Hz ��� E3~C4 �Ļ�Ƶ����һ��
+348:   const minTargetHz = Math.min(...targets.map((t) => t.hz));
+349:   const highpassHz = Math.max(20, Math.min(600, minTargetHz * 0.75));
+350:   const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true, highpassHz });
+351:   const vOut = polished.ok ? polished.signal : vocal;
+352:   const vocalBus = new Float32Array(accompaniment.length);
+353:   for (let i = 0; i < Math.min(vOut.length, accompaniment.length); i += 1) vocalBus[i] = vOut[i];
+354: 
+355:   // ��ֵԼ���������������ȫ���棬ֻ������
+356:   const limit = opts.peakLimit ?? 0.98;
+357:   const g = maxSafeGain(accompaniment, vocalBus, limit);
+358:   let overallScaled = false;
+359:   let normScale = 1;
+360:   if (g >= (opts.minVocalGain ?? 0.05)) {
+361:     if (g < 1) for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
+362:   } else {
+363:     // ���౾���Ѿ��ӽ�������ʵ��ڶ��װ����ֵ 0.994�����κε��Ӷ���������
+364:     // ��ʱ"ֻ������"���������ѹ��������������ֻ�ܿ�����������һ��������
+365:     overallScaled = true;
+366:   }
+367: 
+368:   const mix = new Float32Array(accompaniment.length);
+369:   for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalBus[i];
+370: 
+
+ succeeded in 682ms:
+
+
+    Ŀ¼: D:\timelydocument\hust_haikerson\jamroom-oneline\output\stems\BV1BUCwz8Ee6
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        2026/12/10     20:15        7844436 vocal.wav                                                            
+
+
+    Ŀ¼: D:\timelydocument\hust_haikerson\jamroom-oneline\samples\tigers
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        2026/12/10     21:09        3969078 voice-c.wav                                                          
+{
+  distinct: 116,
+  excess: 21,
+  duplicated: 38,
+  feasible: { min: 1, median: 32, max: 32, zero: 0, below3: 1 },
+  coverage: 137
+}
+src/core/fill-notes.mjs:358:  let overallScaled = false;
+src/core/fill-notes.mjs:365:    overallScaled = true;
+src/core/fill-notes.mjs:373:  const normTarget = opts.normalizePeak ?? 0.9;
+src/core/fill-notes.mjs:375:  if (mixPeak > 0 && (opts.normalize !== false)) {
+src/core/fill-notes.mjs:381:      overallScaled = true;
+src/core/fill-notes.mjs:416:      overallScaled,
+
+
+
+2026-12-10T16:42:08.269793Z ERROR codex_models_manager::manager: failed to refresh available models: request timed out
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav,resample} from './src/core/voice/dsp.js';
+import {unitFeatures} from './src/core/analyze.mjs';
+import {resynthesize2} from './src/core/voice/vocoder2.mjs';
+import {renderSyllable} from './src/core/tune.mjs';
+import {formantDistance} from './src/core/formant.mjs';
+import {createHash} from 'node:crypto';
+const sr=22050;
+const w=decodeWav(new Uint8Array(fs.readFileSync('output/stems/BV1BUCwz8Ee6/vocal.wav')));
+const x=w.sampleRate===sr?w.channels[0]:resample(w.channels[0],w.sampleRate,sr);
+const len=Math.round(1.5*sr);let best;
+for(let off=0;off+len<=x.length;off+=Math.round(.5*sr)){
+ const unit=unitFeatures({samples:x.subarray(off,off+len)},sr);
+ if("'!unit.ok||unit.f0Median<100||unit.f0Median>350)continue;
+ const v=unit.voicedMask.reduce((a,b)=>a+b,0)/unit.voicedMask.length;
+ if(!best||v>best.v) best={unit,v,off};
+}
+const {unit,off}=best;
+const hash=y=>createHash('"'sha256').update(new Uint8Array(y.buffer,y.byteOffset,y.byteLength)).digest('hex').slice(0,12);
+console.log({sec:off/sr,f0:unit.f0Median});
+for(let envIters=1;envIters<=3;envIters++){
+ const opts={cepOrder:60,envIters}; const vals=[];
+ for (const ratio of [.7,1.33,1.5,2]) {
+ const r=resynthesize2(unit,ratio*unit.f0Median,len/sr,sr,opts);vals.push(formantDistance(unit.samples,r.signal,sr)); }
+ const f=unit.f0Median*1.33;
+ const a=resynthesize2(unit,f,len/sr,sr,opts);const b=renderSyllable(unit,f,len/sr,sr,opts);
+ console.log({envIters,avg:vals.reduce((a,b)=>a+b,0)/vals.length,ratio133:vals[1],direct:hash(a.signal),wrapper:b.ok?hash(b.coreSamples):b.code});
+}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "git grep -n -E 'EXTRA_OPTS|normalize|renderSong|done\\.report' -- src/spike/check-onset.mjs src/spike/run-song.mjs; git status --short" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 233ms:
+src/spike/check-onset.mjs:17:import { renderSong } from '../core/render.mjs';
+src/spike/check-onset.mjs:276:const EXTRA_OPTS = process.env.ONSET_OPTS ? JSON.parse(process.env.ONSET_OPTS) : {};
+src/spike/check-onset.mjs:280:  const res = renderSyllable(unit, midiToHz(note.midi), note.durBeat * beatSec, SR, { engine: 'vocoder2', ...EXTRA_OPTS });
+src/spike/check-onset.mjs:318:const rendered = renderSong(matched.assignments, stems, song, { sampleRate: SR, droneGain: 0, voiceGain: 0.8 });
+?? docs/gpt-review-timbre.md
+?? output/gpt-timbre.err.txt
+?? output/gpt-timbre.txt
+
+ exited 1 in 9049ms:
+file:///D:/timelydocument/hust_haikerson/jamroom-oneline/[eval1]:18
+const {unit,off}=best;
+       ^
+
+TypeError: Cannot destructure property 'unit' of 'best' as it is undefined.
+    at file:///D:/timelydocument/hust_haikerson/jamroom-oneline/[eval1]:18:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async node:internal/modules/esm/loader:226:26
+    at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:223:20)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.12.1
+
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav,resample} from './src/core/voice/dsp.js';
+import {unitFeatures} from './src/core/analyze.mjs';
+import {resynthesize2} from './src/core/voice/vocoder2.mjs';
+import {renderSyllable} from './src/core/tune.mjs';
+import {formantDistance} from './src/core/formant.mjs';
+import {createHash} from 'node:crypto';
+const sr=22050;
+const w=decodeWav(new Uint8Array(fs.readFileSync('output/stems/BV1BUCwz8Ee6/vocal.wav')));
+const x=w.sampleRate===sr?w.channels[0]:resample(w.channels[0],w.sampleRate,sr);
+const len=Math.round(1.5*sr);let best;
+for(let off=0;off+len<=x.length;off+=Math.round(.5*sr)){
+ const unit=unitFeatures({samples:x.subarray(off,off+len)},sr);
+ if(unit.ok===false||"'!(unit.f0Median>=100&&unit.f0Median<=350))continue;
+ const v=unit.voicedMask.reduce((a,b)=>a+b,0)/unit.voicedMask.length;
+ if(!best||v>best.v) best={unit,v,off};
+}
+const {unit,off}=best;
+const hash=y=>createHash('"'sha256').update(new Uint8Array(y.buffer,y.byteOffset,y.byteLength)).digest('hex').slice(0,12);
+console.log({sec:off/sr,f0:unit.f0Median});
+for(let envIters=1;envIters<=3;envIters++){
+ const opts={cepOrder:60,envIters}; const vals=[];
+ for (const ratio of [.7,1.33,1.5,2]) {
+ const r=resynthesize2(unit,ratio*unit.f0Median,len/sr,sr,opts);vals.push(formantDistance(unit.samples,r.signal,sr)); }
+ const f=unit.f0Median*1.33;
+ const a=resynthesize2(unit,f,len/sr,sr,opts);const b=renderSyllable(unit,f,len/sr,sr,opts);
+ console.log({envIters,avg:vals.reduce((a,b)=>a+b,0)/vals.length,ratio133:vals[1],direct:hash(a.signal),wrapper:b.ok?hash(b.coreSamples):b.code});
+}
+'@ | node --input-type=module" in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 11258ms:
+{ sec: 67.5, f0: 349.1075134277344 }
+{
+  envIters: 1,
+  avg: 0.5548965997917604,
+  ratio133: 0.5464503684260291,
+  direct: 'd67fc474fb03',
+  wrapper: 'd7ea1e3f9ea5'
+}
+{
+  envIters: 2,
+  avg: 0.5543187717087247,
+  ratio133: 0.5462244587359338,
+  direct: 'da7692993e26',
+  wrapper: 'd7ea1e3f9ea5'
+}
+{
+  envIters: 3,
+  avg: 0.5535310609804002,
+  ratio133: 0.5433526912098803,
+  direct: '77dd29611998',
+  wrapper: 'd7ea1e3f9ea5'
+}
+
+codex
+我用同一片段做了只读复测。直接调用 `resynthesize2` 时，1、2、3 次迭代会产生不同波形，包络分数也略有变化。经 `renderSyllable` 调用时，三份输出逐样本相同，因为包装层漏传了 `envIters`。
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "@'
+import fs from 'node:fs';
+import {decodeWav} from './src/core/voice/dsp.js';
+const r=JSON.parse(fs.readFileSync('output/song/final.json'));
+for (const p of [r.stems.accomp,'output/song/final-accomp.wav']) {
+ if("'!fs.existsSync(p)){ console.log(false,p); continue; }
+ const d=decodeWav(new Uint8Array(fs.readFileSync(p))); let peak=0; for(const v of d.channels[0])peak=Math.max(peak,Math.abs(v)); console.log(p,d.sampleRate,d.channels[0].length,peak);
+}
+'"'@ | node --input-type=module; git grep -n 'maxSafeGain\\|fillNotes(' -- src/core/fill-notes.mjs src/spike/run-song.mjs" in D:\timelydocument\hust_haikerson\jamroom-oneline
+exec
+"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '$p='"'src/core/match.mjs'; "'$l=Get-Content -Encoding UTF8 -LiteralPath $p; foreach($i in (48..69)) { '"'{0}: {1}' -f "'$i,$l[$i-1] }; Get-Content -LiteralPath output/bench-shift.json -Tail 21' in D:\timelydocument\hust_haikerson\jamroom-oneline
+ succeeded in 388ms:
+48:       candidates.push({ s, noteIndex: k, takeId: entries[s][0], unitIndex: u.index, unit: u, hz, duration,
+49:         cost: 3 * Math.abs(shift) + Math.abs(Math.log2(stretch)), shiftSemitones: shift, stretchRatio: stretch, feasible: true });
+50:     }
+51:     candidates.sort((a, b) => a.cost - b.cost || a.s - b.s);
+52:     // ��ɫ�����ԣ�**ȫ����ѡ��Ҫ��̽��**��ֻ̽ topK ����δ̽��ĺ�ѡ����� feasible
+53:     // ��ֱ����ѡ��©�飩����ѡ�����٣���6 �ˣ���ȫ̽�Ĵ��ۿ��Խ��ܡ�
+54:     if (opts.timbreProbe) {
+55:       const probed = [];
+56:       for (const c of candidates) {
+57:         const r = opts.timbreProbe(c.unit, c.hz, c.duration, k);
+58:         // distance Ϊ null ��ʾ"û�вο����޷�����"�������е���ʽ���Ϊδ��֤��
+59:         // ��"����ͨ��"���ֿ���
+60:         if (r.feasible) probed.push({ ...c, timbreDistanceDb: r.distance ?? null, timbreVerified: r.distance !== null && r.distance !== undefined });
+61:       }
+62:       columns.push(probed);
+63:     } else {
+64:       columns.push(candidates);
+65:     }
+66:   }
+67:   const empty = columns.flatMap((c, i) => c.length ? [] : [i]);
+68:   if (empty.length) return fail(`�������޿��к�ѡ��${empty.join(',')}`);
+69:   const usable = [...new Set(columns.flatMap(c => c.map(v => v.s)))], n = columns.length, coverage = usable.length <= n;
+      "engine": "formantvoc",
+      "ratio": "2.00",
+      "ms": 33,
+      "formantDist": 0.9709484321270155,
+      "shiftDelta": 0.9815488108982915,
+      "envCorr": 0.7490596540809299,
+      "cents": -11.736220633380876,
+      "rmsRatio": 0.8813080731202657
+    },
+    {
+      "engine": "vocoder2",
+      "ratio": "2.00",
+      "ms": 128,
+      "formantDist": 0.2596403313059324,
+      "shiftDelta": 0.11090112015520075,
+      "envCorr": 0.9786266087084089,
+      "cents": -1.1211629361789315,
+      "rmsRatio": 1.0010803531862038
+    }
+  ]
+}
+
+ succeeded in 671ms:
+D:\timelydocument\hust_haikerson\jamroom-oneline\samples\tigers\.stems-1bb22906\accomp.wav 44100 3922196 0.4647216796875
+output/song/final-accomp.wav 44100 3922196 0.899993896484375
+src/core/fill-notes.mjs:66:export function maxSafeGain(accomp, vocal, limit = 0.98) {
+src/core/fill-notes.mjs:88:export function fillNotes(cfg) {
+src/core/fill-notes.mjs:357:  const g = maxSafeGain(accompaniment, vocalBus, limit);
+src/spike/run-song.mjs:94:const res = fillNotes({
+
+codex
+**保留 `vocoder2` 的 26 阶、3 次迭代作为当前默认。** 这轮实测足以支持引擎选择。60 阶是否更保真，关键要看真实人声在相同目标音高下的听感，以及低阶谐波和各频带的能量变化。
+
+### 1. 这两版实现里，`vocoder2` 胜出
+
+`vocoder2` 在同一来源帧上估计包络，再在目标谐波频率取样。固定的是估计包络，输出的谐波能量、谱倾斜和听感仍会随目标 \(f_0\) 变化。理论上，如果频率映射和包络已知，先移频再做包络比值补偿，可以在已映射的谱线上得到同样的幅度。你这版 `formantvoc` 有整数 bin 映射、多源 bin 写到同一位置，以及补偿增益限幅，这些都是实测误差的具体来源。结论应落在这两版实现和这批素材上。 [formantvoc.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/formantvoc.mjs:160) · [Röbel 与 Rodet 的包络补偿研究](https://www.dafx.de/paper-archive/2005/P_030.pdf)
+
+相对各自 `ratio=1` 的距离适合衡量**变调额外引入的变化**。绝对保真还要一起看 `ratio=1` 和各变调输出相对原声的距离。仓库里的测速也把 `unitFeatures` 算进了 `vocoder2` 耗时，纯合成耗时需要单独比较。 [bench-shift.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/bench-shift.mjs:72)
+
+### 2. 合成回归更信 `timbre`，真人音色用同音高盲听裁决
+
+在**同目标 \(f_0\)、且参考元音确有真值**的测试上，我更信 `timbre.mjs` 对这次回归的报警。它比较实际发出来的谐波，`formant.mjs` 则只比较中间一帧的平滑谱形。低阶谐波在人耳可分辨时，强度变化确实能改变共振峰和元音的听感。不过 `timbre.mjs` 在固定谐波位置取窄频带，对各谐波的 dB 误差等权，也会对弱谐波、音高波动和合成参考的激励模型敏感。**14 dB 可以继续作为这套合成夹具的回归门槛。** 真人换唱的裁决，宜用同目标音高、同响度的盲听，分别问“还像不像同一个人”和“有没有发空、变薄或忽明忽暗”。 [timbre.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/timbre.mjs:8) · [不同基频下的共振峰听辨实验](https://users.sussex.ac.uk/~cjd/papers/2000DD.pdf)
+
+**包络过锐确实可能可闻。** 当峰宽小于目标谐波间距，峰顶可能落在两条谐波之间，附近频带失去能量。若 \(f_0\) 或峰位稍动就改变哪条谐波最强，还可能听到亮度摆动。谐波间的空隙本身是正常的。典型相位感则要查相位一致性和重叠相加，两个幅度指标都无法判定。这里还有一个更直接的机制。`vocoder2` 的谐波幅度近似为 `源谐波幅度 × E(h·目标f0) / E(h·源f0)`，所以 60 阶既能改变目标峰的采样，也能通过分母放大源端估计波纹。 [vocoder2.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/voice/vocoder2.mjs:391) · [Laroche 与 Dolson 的相位声码器研究](https://doi.org/10.1109/89.759041)
+
+取舍上，**分析端按源 \(f_0\) 限阶，合成端只处理对目标谐波网格过敏的局部峰**。对当前矩形倒谱截断，可从 \(Q \lesssim f_s/(2f_{0,\mathrm{src}})\) 起步。你的扫参片段约 349 Hz、22.05 kHz，对应约 31 阶，60 阶已有跟随单条谐波的风险。先看峰附近实际输出的频带能量是否随目标 \(f_0\) 小扰动而剧烈变化，再决定是否适度展宽该峰。真实的窄峰应尽量保留。 [Röbel 与 Rodet 的阶数推导，式 6](https://www.dafx.de/paper-archive/2005/P_030.pdf)
+
+### 3. Y3 抓到的是元音频带能量变化
+
+Y3 的失败项比较整个可测元音段的 **2–6 kHz 能量占 0.3–10 kHz 的比例**，源端还按时间映射加权。max-lift 每轮都会重新拟合同一阶数的包络，因此平滑包络本身也会变。经过谐波取样和支路 RMS 归一化，某段元音的高频能量可以明显变化，而单帧、去均值、只算到 5 kHz 的 RMSE 变化很小。9.59 dB 指向这个字的元音频带失衡，单凭它无法定位到瞬态。 [check-onset.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-onset.mjs:347)
+
+还有一处测量漏洞。**当前 `renderSyllable` 漏传 `envIters`。** 我在同一片段做了只读复测。直接调用 `resynthesize2`，1、2、3 次的平均距离分别约为 **0.555、0.554、0.554**，三份波形不同。经 `renderSyllable` 传入同样的选项，三份输出逐样本一致。直接改引擎默认值会生效，通过 `ONSET_OPTS` 扫这个参数目前会落到同一个默认值。 [tune.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/tune.mjs:28)
+
+如果只选一个**提前停止**的线索，我会用相邻迭代在目标音高下的**短时频带能量变化**，先按现有支路增益计算，再看最差的有效帧或元音。阈值用 3 次迭代和已知失败样本标定。这个量直接回答“再迭代一次会让输出变多少”，适合省算力。上线仍以 Y3 和合成回归验收。
+
+### 4. 优先级
+
+1. **先修测量路径，锁住 26 阶、3 次基线。** 透传 `envIters`，固定源片段、目标音高和时长，先复测 Y3 最差字，再对 26/60 阶做等响盲听。保留 14 dB 门禁。基线还有一处需要修正，当前全局归一化会缩放伴奏。我核对了保存的伴奏文件，峰值从约 **0.465** 变成 **0.900**。若逐样本不动是硬约束，应只调人声总线，并直接对照混音前的伴奏。 [fill-notes.mjs](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:371)
+2. **把成功渲染纳入分配，顺带省掉重复试渲。** 现有回退只避开已落盘的片段，早到的字能占走后面字的首选，扩大搜索时也可能再试同一候选。先保留各字首选，按可用候选最少的字优先试渲，并缓存每个“源片段＋裁剪＋目标音高及时长＋引擎参数”的成败。失败时用增广路重排受影响的字，在满足音质和覆盖约束的可渲染候选中尽量维持一对一。必要复用时优先拉开距离，并对同录音中高度重叠的片段计惩罚。现有报告里，137 个成功位置共试了 **649 次候选**，渲染耗时约 **63 秒**。这比继续扩大候选池更值得先做。 [回退实现](/D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:249) · [整曲报告](/D:/timelydocument/hust_haikerson/jamroom-oneline/output/song/final.json)
+3. **重排之后再剖析剩余渲染耗时。** 分开计时重合成、输出音高复测和八度校正。优先复用同一源帧的 FFT、包络和噪声底，或去掉已证实多余的音高复测。逐字切分暂缓，等重排后仍缺可渲染候选的字集中出现，再针对那些字补候选或改边界。
+tokens used
+87,153
