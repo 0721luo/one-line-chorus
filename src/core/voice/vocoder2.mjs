@@ -12,8 +12,27 @@
 
 import { fft } from './dsp.js';
 
-const FRAME = 1024;
-const HOP = 256;
+// 分析窗的"基准"尺寸是按 22050Hz 定的：1024 点 ≈ 46ms，hop 为 1/4。
+// 采样率变了必须等比缩放，否则会出现两个问题：
+//   - 44.1kHz 下 1024 点只有 23ms，频率分辨率减半（倒谱包络的分辨率也跟着减半）；
+//   - hop 不做缩放的��，同样时长的帧数是 22.05k 的 4 倍，渲染耗时直接翻两倍多。
+// 这里沿用本文件已有的"模块级当前采样率"写法（见 sampleRateOf），
+// 在 resynthesize2 入口按调用设置，函数内所有 FRAME/HOP 引用自动跟随。
+const FRAME0 = 1024;
+const HOP0 = 256;
+const BASE_SR = 22050;
+let FRAME = FRAME0;
+let HOP = HOP0;
+
+function setFrameForRate(sampleRate) {
+  const scale = sampleRate / BASE_SR;
+  // 取 2 的幂，FFT 才高效；下限 512、上限 4096 防止极端采样率
+  let f = FRAME0;
+  while (f * 2 <= FRAME0 * scale * 1.5 && f < 4096) f *= 2;
+  while (f > 512 && f / 2 >= FRAME0 * scale * 0.75) f /= 2;
+  FRAME = f;
+  HOP = f >> 2;
+}
 const TWO_PI = 2 * Math.PI;
 const SEAM_FADE_SEC = 0.004;   // 接缝两侧各 4ms 交叉淡化（合计 8ms，落在 3–8ms 区间）
 const MIN_COPY_SEC = 0.01;     // 句中清音段短于 10ms 的不拷贝（多为闭塞或抖动）；首段起音不受此限
@@ -22,15 +41,15 @@ const STRETCH_MIN = 0.3, STRETCH_MAX = 12;
 const LOW_CONFIDENCE_VOICED = 0.35;
 
 /** 从 off 开始的 1024 点 Hann 窗幅度谱。 */
-function frameMag(x, off) {
-  const re = new Float64Array(FRAME), im = new Float64Array(FRAME);
-  for (let i = 0; i < FRAME; i += 1) {
+function frameMag(x, off, frame = FRAME) {
+  const re = new Float64Array(frame), im = new Float64Array(frame);
+  for (let i = 0; i < frame; i += 1) {
     const s = off + i >= 0 && off + i < x.length ? x[off + i] : 0;
-    re[i] = s * (0.5 - 0.5 * Math.cos(TWO_PI * i / (FRAME - 1)));
+    re[i] = s * (0.5 - 0.5 * Math.cos(TWO_PI * i / (frame - 1)));
   }
   fft(re, im, false);
-  const mag = new Float64Array(FRAME / 2 + 1);
-  for (let k = 0; k <= FRAME / 2; k += 1) mag[k] = Math.hypot(re[k], im[k]);
+  const mag = new Float64Array(frame / 2 + 1);
+  for (let k = 0; k <= frame / 2; k += 1) mag[k] = Math.hypot(re[k], im[k]);
   return mag;
 }
 
@@ -81,15 +100,16 @@ function harmonicEnvelope(mag, srcF0) {
 /** 由 mag 长度反推 bin 宽度所需的采样率（模块内 FRAME 固定，采样率由调用方记录）。 */
 let _sr = 22050;
 function sampleRateOf() { return _sr; }
-/** 倒谱平滑包络（线性幅度）。 */
+/** 倒谱平滑包络（线性幅度）。帧长从 mag 长度反推：mag 有 frame/2+1 个点。 */
 function cepstralEnvelope(mag, order = 26) {
-  const half = FRAME / 2;
-  const logMag = new Float64Array(FRAME);
+  const frame = (mag.length - 1) * 2;
+  const half = frame / 2;
+  const logMag = new Float64Array(frame);
   for (let k = 0; k <= half; k += 1) logMag[k] = Math.log(mag[k] + 1e-9);
-  for (let k = half + 1; k < FRAME; k += 1) logMag[k] = logMag[FRAME - k];
-  const re = Float64Array.from(logMag), im = new Float64Array(FRAME);
+  for (let k = half + 1; k < frame; k += 1) logMag[k] = logMag[frame - k];
+  const re = Float64Array.from(logMag), im = new Float64Array(frame);
   fft(re, im, false);
-  for (let q = order + 1; q < FRAME - order; q += 1) { re[q] = 0; im[q] = 0; }
+  for (let q = order + 1; q < frame - order; q += 1) { re[q] = 0; im[q] = 0; }
   fft(re, im, true);
   const env = new Float64Array(half + 1);
   for (let k = 0; k <= half; k += 1) env[k] = Math.exp(Math.max(-30, Math.min(30, re[k])));
@@ -303,6 +323,8 @@ function medianFloor(mag, width, harmonicMask, stride = 1) {
 export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {}) {
   const x = unit?.samples, mask = unit?.voicedMask, f0Frames = unit?.f0Frames, transient = unit?.transientMask;
   if (!(x instanceof Float32Array) || !x.length) return { ok: false, code: 'PITCH_TRACK_FAILED', message: '缺少波形' };
+  // 分析窗按采样率缩放（见顶部 setFrameForRate 的说明）。必须在任何 FRAME/HOP 使用之前设置。
+  if (Number.isFinite(sampleRate) && sampleRate > 0) setFrameForRate(sampleRate);
   // 至少要有两个分析帧，否则下面算出的 nSrc 会是 0/1，读 f0Guess 会拿到 undefined，
   // 进而把 NaN 带进噪声底、最后返回 ok:true 但输出全是非有限值
   // （实测 200 个样本的输入返回成功，其中 199 个输出是 NaN）。
