@@ -585,7 +585,13 @@ export function fillNotes(cfg) {
   // 实测开压缩时这一层的距离和干声本身的重合成代价同量级甚至更大。
   let polishDelta = null;
   try {
-    if (polished.ok && vOut.length === vocal.length) polishDelta = +formantDistance(vocal, vOut, sampleRate).toFixed(3);
+    // 不能要求两段等长：开混响时 `tuneStem` 会在尾部接一段混响尾音，长度就不等了，
+    // 早前用 `vOut.length === vocal.length` 做前提，结果默认配置下这一项永远是 null
+    // （GPT 代码审查指出）。这里改成只在**共同区间**上比——尾音那段本来也没有对应的干声可比。
+    if (polished.ok && vocal.length > 2048) {
+      const m = Math.min(vocal.length, vOut.length);
+      polishDelta = +formantDistance(vocal.subarray(0, m), vOut.subarray(0, m), sampleRate).toFixed(3);
+    }
   } catch { /* 度量失败不影响主流程 */ }
   const vocalBus = new Float32Array(accompaniment.length);
   for (let i = 0; i < Math.min(vOut.length, accompaniment.length); i += 1) vocalBus[i] = vOut[i];
