@@ -426,8 +426,11 @@ export function fillNotes(cfg) {
     if (Number.isFinite(e)) errs.push(Math.abs(e));
     const srcDur = (done.use.endSample - done.use.startSample) / sampleRate;
     rows.push({
-      note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1),
-      srcF0: +done.use.f0Median.toFixed(1), shift: +(12 * Math.log2(hz / done.use.f0Median)).toFixed(1),
+      note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3),
+      // 用**要求的目标频率**（不是 done.res.targetHz——那是校正后的指令，含估计偏差补偿）。
+      // 八度救援会把 targets[k] 改写，所以要重新读一次，否则 contour 统计的是救援前的值。
+      target: +(targets[k]?.hz ?? hz).toFixed(1),
+      srcF0: +done.use.f0Median.toFixed(1), shift: +(12 * Math.log2((targets[k]?.hz ?? hz) / done.use.f0Median)).toFixed(1),
       srcDurSec: +srcDur.toFixed(3), stretch: +(durSec / srcDur).toFixed(2),
       srcStartSample: done.unit.startSample,
       srcEndSample: done.unit.endSample,
@@ -540,7 +543,7 @@ export function fillNotes(cfg) {
   // 旋律轮廓：相邻位置的输出音程与原曲音程的偏差。
   // 逐音独立折叠八度会把旋律切成一段段八度跳进，这个数会立刻爆掉——
   // 而且它必须在**原始音程**上算，不能先取模 12（取模会把八度跳进掩盖掉）。
-  let contourBad = 0, contourWorst = 0, contourPairs = 0;
+  let contourBad = 0, contourWorst = 0, contourPairs = 0, contourOctave = 0;
   for (let i = 1; i < notes.length; i += 1) {
     const a = rows.find((x) => x.note === i), b = rows.find((x) => x.note === i - 1);
     if (!a || !b) continue;
@@ -548,9 +551,17 @@ export function fillNotes(cfg) {
     const dOut = 12 * Math.log2(a.target / b.target);
     const dOrig = notes[i].midi - notes[i - 1].midi;
     const d = Math.abs(dOut - dOrig);
-    if (d > 2) { contourBad += 1; if (d > contourWorst) contourWorst = d; }
+    // 最大值要**无条件**更新：只在 d>2 时更新会让"全部偏差都在 2 半音内"时报 worst=0，
+    // 那是把"最好情况"和"没有测量"混为一谈。
+    if (d > contourWorst) contourWorst = d;
+    if (d > 2) {
+      contourBad += 1;
+      // 偏差接近 12 的整数倍的是**刻意的八度折叠**（原曲那个音超出人声音域，
+      // 只能整体挪一个八度），不是算法把音程弄乱了。分开计数，报告才读得懂。
+      if (Math.abs(d - 12) < 1.5 || Math.abs(d - 24) < 1.5) contourOctave += 1;
+    }
   }
-  const contour = { pairs: contourPairs, distorted: contourBad, worstSemitones: +contourWorst.toFixed(1) };
+  const contour = { pairs: contourPairs, distorted: contourBad, octaveJumps: contourOctave, worstSemitones: +contourWorst.toFixed(1) };
 
   errs.sort((a, b) => a - b);
   // 复制音节统计：按**源音频区间**算——同一段源音频被多个位置复用（候选不够时的取舍）。
