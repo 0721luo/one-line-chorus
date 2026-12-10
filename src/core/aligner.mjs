@@ -19,6 +19,18 @@ export function alignerAvailable(opts = {}) {
 }
 
 /**
+ * 缓存路径必须基于**完整绝对路径**的哈希，不能只用文件名：
+ * 分离出来的多个干声都叫 vocal.wav，用文件名做键会让两首歌的对齐结果互相覆盖
+ * （实测第二首的结果被第一首当成自己的，逐字时间线从 114 字变成 71 字）。
+ */
+function defaultCachePath(wavPath) {
+  const abs = path.resolve(wavPath);
+  let h = 2166136261;
+  for (let i = 0; i < abs.length; i += 1) { h ^= abs.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return path.join(os.tmpdir(), `dsh-align-${(h >>> 0).toString(16)}.json`);
+}
+
+/**
  * 对一个 WAV 做强制对齐，返回字级时间戳。
  * @param {string} wavPath
  * @param {object} opts { python, script, model, cachePath, timeoutMs }
@@ -27,7 +39,7 @@ export function alignerAvailable(opts = {}) {
 export function runAligner(wavPath, opts = {}) {
   const py = opts.python ?? DEFAULT_PYTHON, sc = opts.script ?? DEFAULT_SCRIPT;
   if (!alignerAvailable(opts)) return null;
-  const cache = opts.cachePath ?? path.join(os.tmpdir(), `align-${path.basename(wavPath)}.json`);
+  const cache = opts.cachePath ?? defaultCachePath(wavPath);
   if (!opts.force && fs.existsSync(cache) && fs.statSync(cache).mtimeMs >= fs.statSync(wavPath).mtimeMs) {
     try { return JSON.parse(fs.readFileSync(cache, 'utf8')); } catch { /* 缓存损坏则重跑 */ }
   }

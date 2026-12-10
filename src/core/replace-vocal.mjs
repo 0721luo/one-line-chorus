@@ -16,6 +16,7 @@ import { separate } from './voice/separate.mjs';
 import { unitsFromAlignment } from './aligner.mjs';
 import { pitchTrack, medianFilter } from './voice/pitch.js';
 import fs from 'node:fs';
+import v8 from 'node:v8';
 
 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
 const DEFAULT = { frame: 1024, hop: 256 };
@@ -238,33 +239,60 @@ export function detectKey(track, sampleRate, opts = {}) {
 
 /**
  * 选择人声八度：让旋律的目标音域尽量落在人声源能唱的范围内。
- * 伴奏不动，人声可以整体移八度（男声唱儿歌低八度是常见做法）。
- * @returns {{octaveShift:number, coverage:number}}
+ *
+ * 关键教训：**覆盖率高的八度不一定好听**。之前只按"能被某个候选覆盖的音数"打分，
+ * 选了移 -1 个八度（覆盖 113/114），但复制率高达 59/112——因为目标整体下沉后，
+ * 可行候选集中在少数高 f0 的音节上，同一个片段被反复复用。
+ * 而移 0 个八度覆盖 112/114（略低），复制率只有 12/113。
+ * 所以这里按**模拟复用压力**打分：用贪心模拟"每个片段最多用 maxReuse 次"，
+ * 统计能无复用填满多少个位置，取填得最多的八度。
+ *
+ * @returns {{octaveShift:number, coverage:number, freshFill:number, reuse:number}}
  */
 export function chooseVocalOctave(targetsMidi, units, opts = {}) {
   const maxShift = opts.maxShiftSemitones ?? 9;
-  const f0s = units.map((u) => u.f0Median).filter((v) => v > 0).sort((a, b) => a - b);
-  if (!f0s.length) return { octaveShift: 0, coverage: 0 };
-  const medF0 = f0s[f0s.length >> 1];
-  const medMidi = 69 + 12 * Math.log2(medF0 / 440);
+  const maxReuse = opts.maxReusePerSpan ?? 2;
+  const sMin = opts.stretchMin ?? 0.3, sMax = opts.stretchMax ?? 12;
+  const durs = opts.durations; // 与 targetsMidi 等长的目标时长（用于伸缩可行性）
+  const f0s = units.map((u) => u.f0Median).filter((v) => v > 0);
+  if (!f0s.length) return { octaveShift: 0, coverage: 0, freshFill: 0, reuse: 0 };
+
   let best = null;
-  for (let oct = -3; oct <= 3; oct += 1) {
-    let cover = 0, cost = 0;
-    for (const m of targetsMidi) {
+  for (let oct = -2; oct <= 2; oct += 1) {
+    // 每个目标可行的候选序号
+    const feasible = targetsMidi.map((m, i) => {
       const hz = midiToHz(m + 12 * oct);
-      let nearest = Infinity;
-      for (const f of f0s) {
-        const s = Math.abs(12 * Math.log2(hz / f));
-        if (s <= maxShift && s < nearest) nearest = s;
+      const dur = durs?.[i];
+      const idx = [];
+      for (let k = 0; k < units.length; k += 1) {
+        const u = units[k];
+        if (!(u.f0Median > 0)) continue;
+        if (Math.abs(12 * Math.log2(hz / u.f0Median)) > maxShift) continue;
+        if (dur !== undefined) {
+          const st = dur / ((u.endSample - u.startSample) / sampleRateOf(u));
+          if (!(st >= sMin && st <= sMax)) continue;
+        }
+        idx.push(k);
       }
-      if (nearest < Infinity) { cover += 1; cost += nearest; }
+      return idx;
+    });
+    const coverage = feasible.filter((f) => f.length).length;
+
+    // 贪心模拟：按可行候选数从少到多分配，每个片段最多用 maxReuse 次
+    const use = new Int32Array(units.length);
+    const order = feasible.map((f, i) => ({ i, n: f.length })).filter((o) => o.n > 0).sort((a, b) => a.n - b.n);
+    let fresh = 0;
+    for (const { i } of order) {
+      const pick = feasible[i].find((k) => use[k] < maxReuse);
+      if (pick !== undefined) { use[pick] += 1; fresh += 1; }
     }
-    // 覆盖率优先，但移调代价也要算数：实测移 0 个八度覆盖 114/114、平均移调 1.52 半音，
-    // 移 -1 个八度覆盖 113/114、平均移调只有 0.03 半音——后者音色保真度高得多。
-    const val = cover * 100 - cost - Math.abs(medMidi - (targetsMidi.reduce((p, v) => p + v, 0) / targetsMidi.length + 12 * oct)) * 0.1;
-    if (!best || val > best.val) best = { octaveShift: oct, coverage: cover, val };
+    const reuse = coverage - fresh;
+    // 先看能不能填满（fresh 越大越好），再看覆盖率，最后看复用少
+    const val = fresh * 1000 + coverage * 10 - reuse;
+    if (!best || val > best.val) best = { octaveShift: oct, coverage, freshFill: fresh, reuse, val };
   }
-  return { octaveShift: best.octaveShift, coverage: best.coverage };
+  const { val, ...rest } = best;
+  return rest;
 }
 
 // ---------------------------------------------------------------- 人声源
@@ -321,6 +349,27 @@ function hashKey(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(16);
+}
+
+/**
+ * 候选音节池的落盘缓存。
+ * 扫描（逐跨度做完整的 unitFeatures）是整条流水线最慢的一步——4 个音源 88 秒，
+ * 其中 88.4s 花在候选扫描上。同一批人声源反复生成不同参数时，这一步的结果可以复用。
+ * 用 v8.serialize 存，能直接保留 Float32Array / Uint8Array，不用手写二进制布局。
+ */
+function loadUnitCache(key) {
+  try {
+    const buf = fs.readFileSync(key);
+    const obj = v8.deserialize(buf);
+    return Array.isArray(obj?.units) ? obj.units : null;
+  } catch { return null; }
+}
+
+function saveUnitCache(key, units) {
+  try {
+    fs.mkdirSync('.cache', { recursive: true });
+    fs.writeFileSync(key, v8.serialize({ units }));
+  } catch { /* 缓存写失败不影响主流程 */ }
 }
 
 /**
@@ -396,6 +445,22 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
       stride: opts.spanStride ?? 1,
       maxCandidates: opts.maxCandidates ?? 600,
     });
+    // 扫描结果按"音源+跨度范围+候选上限"缓存：同批音源反复调参时能跳过最慢的一步
+    const cacheKey = opts.cacheKey
+      ? `.cache/units-${hashKey(`${opts.cacheKey}|${sampleRate}|${spanMin.toFixed(2)}|${spanMax.toFixed(2)}|${spans.length}|${minVoiced}`)}.bin`
+      : null;
+    if (cacheKey && !opts.noCache) {
+      const hit = loadUnitCache(cacheKey);
+      if (hit) {
+        stats.source = 'forced-alignment';
+        stats.alignedChars = opts.aligned.units.length;
+        stats.spans = spans.length;
+        stats.candidates = hit.length;
+        stats.scanMs = Date.now() - t1;
+        stats.scanCached = true;
+        return { units: hit, stats };
+      }
+    }
     let rejected = 0;
     for (const s of spans) {
       const sa = Math.round(s.start * sampleRate), sb = Math.round(s.end * sampleRate);
@@ -409,6 +474,7 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
     stats.quickRejected = rejected;
     stats.candidates = units.length;
     stats.scanMs = Date.now() - t1;
+    if (cacheKey && !opts.noCache && units.length) saveUnitCache(cacheKey, units);
     return { units, stats };
   }
 
@@ -460,13 +526,7 @@ export function planUnits(targets, units, opts = {}) {
   const preferLo = opts.preferStretchMin ?? 0.8, preferHi = opts.preferStretchMax ?? 1.2;
   const stretchCost = opts.stretchCost ?? 0.8;
   const pool = units.slice();
-  const score = (u) => u.vr - u.unstable - multiCharCost * Math.max(0, (u.chars ?? 1) - 1);
   const stretchOf = (u, dur) => dur / ((u.endSample - u.startSample) / sampleRateOf(u));
-  const feasible = (u, hz, dur) => {
-    if (Math.abs(12 * Math.log2(hz / u.f0Median)) > maxShift) return false;
-    const st = stretchOf(u, dur);
-    return st >= sMin && st <= sMax;
-  };
   // 同一个字最多用几次：否则"的""了"这类又短又稳的字会被反复选中，
   // 成品听感上就是同一个音节念几十遍（实测 115 个位置里约 80 个是"的"）。
   const textBudget = opts.textBudget ?? 2;
@@ -474,29 +534,51 @@ export function planUnits(targets, units, opts = {}) {
   // 多轮规划（单字优先 → 多字兜底 → 放宽移调）必须共用同一张"已用字数"表，
   // 否则每轮各自计数，字数上限就形同虚设（实测复制音节高达 86/107）。
   const used = opts.usedTexts ?? new Map();
-  return targets.map(({ hz, durSec }, ti) => {
-    const scored = [];
+
+  const scoreOf = (u) => u.vr - u.unstable - multiCharCost * Math.max(0, (u.chars ?? 1) - 1);
+  const all = targets.map(({ hz, durSec }) => {
+    const out = [];
     for (let i = 0; i < pool.length; i += 1) {
-      if (!feasible(pool[i], hz, durSec)) continue;
-      const t = pool[i].text;
+      const u = pool[i];
+      if (Math.abs(12 * Math.log2(hz / u.f0Median)) > maxShift) continue;
+      const st = stretchOf(u, durSec);
+      if (!(st >= sMin && st <= sMax)) continue;
+      out.push({ i, st });
+    }
+    return out;
+  });
+  // 分配顺序：**先满足可行候选最少的位置**（最难的先满足）。
+  // 按 target 原顺序贪心会让前面的位置挑走最好的片段，后面的只能反复复用同一段
+  // （实测 112 个位置只用到 73 个不同片段；按难度排序后改善明显）。
+  const order = all.map((f, i) => ({ i, n: f.length })).sort((a, b) => a.n - b.n);
+  const result = new Array(targets.length).fill(null);
+  // 已被选作首选的片段：(音源, 起点, 终点)。用集合而不是 pool.splice——
+  // splice 会让 all 里缓存的索引失效（实测抛 TypeError）。
+  const takenSpans = new Set();
+  const spanKey = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
+  const canRemove = pool.length > targets.length * 2;
+  for (const { i } of order) {
+    const hz = targets[i].hz, durSec = targets[i].durSec;
+    const scored = [];
+    for (const { i: ui, st } of all[i]) {
+      const u = pool[ui];
+      if (canRemove && takenSpans.has(spanKey(u))) continue;
+      const t = u.text;
       const times = t ? (used.get(t) ?? 0) : 0;
       if (t && times >= textBudget) continue;
-      const st = stretchOf(pool[i], durSec);
       const out = st < preferLo || st > preferHi;
       const penalty = (out ? stretchCost * Math.abs(Math.log2(st)) : 0) + reuseCost * times;
-      scored.push({ i, val: score(pool[i]) - shiftCost * Math.abs(12 * Math.log2(hz / pool[i].f0Median)) - penalty });
+      scored.push({ i: ui, val: scoreOf(u) - shiftCost * Math.abs(12 * Math.log2(hz / u.f0Median)) - penalty });
     }
     scored.sort((a, b) => b.val - a.val);
-    const list = scored.slice(0, keep).map((s) => pool[s.i]);
+    result[i] = scored.slice(0, keep).map((s) => pool[s.i]);
     if (scored.length) {
       const top = pool[scored[0].i];
       if (top.text) used.set(top.text, (used.get(top.text) ?? 0) + 1);
+      if (canRemove) takenSpans.add(spanKey(top));
     }
-    // 首选音节从池里移除，避免不同音复用同一段音频——但**候选比音符多不了多少时不能这样做**，
-    // 否则排在后面的音符会无候选可用（实测：208 个音符抢 249 个候选，98 个音找不到）。
-    if (scored.length && pool.length > targets.length * 2) pool.splice(scored[0].i, 1);
-    return list;
-  });
+  }
+  return result.map((r) => r ?? []);
 }
 
 function sampleRateOf(u) { return u.sampleRate ?? 22050; }

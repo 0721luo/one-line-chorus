@@ -1,0 +1,48 @@
+{
+  "songPath": "samples/tigers/BV1BUCwz8Ee6-22k.wav",
+  "voices": [
+    "samples/tigers/voice-a.wav",
+    "samples/tigers/voice-b.wav",
+    "samples/tigers/voice-c.wav",
+    "samples/tigers/voice-d.wav"
+  ],
+  "audioSec": 88.93868480725624,
+  "totalMs": 24494,
+  "marks": [
+    {
+      "name": "开始",
+      "ms": 0,
+      "extra": ""
+    },
+    {
+      "name": "S1 分离",
+      "ms": 1,
+      "extra": "命中缓存"
+    },
+    {
+      "name": "解码 WAV",
+      "ms": 42,
+      "extra": ""
+    },
+    {
+      "name": "S2 扒谱",
+      "ms": 7983,
+      "extra": "192 音符"
+    },
+    {
+      "name": "S3 分词+解码（4 个音源）",
+      "ms": 8069,
+      "extra": ""
+    },
+    {
+      "name": "S2b 逐字对齐",
+      "ms": 8072,
+      "extra": "114 字"
+    },
+    {
+      "name": "S4+S5 填入与合成",
+      "ms": 24494,
+      "extra": "113/114"
+    }
+  ]
+}

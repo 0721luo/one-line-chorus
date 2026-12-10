@@ -99,8 +99,12 @@ const res = fillNotes({
   opts: {
     ...(args.nocache ? { noCache: true } : {}),
     ...(args.noreverb ? { reverb: false } : {}),
-    // 每个音源的候选扫描上限：越大越少复用同一段音频，但越慢（800≈131s，1500≈396s）
+    // 每个音源的候选扫描上限：越大越少复用同一段音频，但越慢（800≈90s，1500≈250s）
     ...(args.candidates ? { maxCandidates: Number(args.candidates) } : {}),
+    // 人声八度：默认自动；也可强制指定（0 = 不移动，-1 = 降一个八度）
+    ...(args.octave !== undefined ? { vocalOctave: Number(args.octave) } : {}),
+    // 同一段源音频最多复用几次
+    ...(args.reuse ? { maxReusePerSpan: Number(args.reuse) } : {}),
   },
 });
 if (res.ok === false) { console.error(`\nS4 失败：${res.code} ${res.message}`); process.exit(1); }

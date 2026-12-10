@@ -119,14 +119,17 @@ export function fillNotes(cfg) {
     return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于音符数 ${notes.length}` };
   }
 
-  // 人声八度：按**实际会用到的单字**候选来选，而不是全部候选——
-  // 多字跨度的音域分布和单字不同，用它选八度会选偏（实测选成移 0 个八度，
-  // 而按单字算应该移 -1：前者每目标中位只有 5 个可行候选，后者有 34 个）。
+  // 人声八度：按**模拟复用压力**选，而不是只看覆盖率——
+  // 覆盖率高但候选集中会导致同一片段被反复复用（实测移 -1 覆盖 113 但复制 59/112，
+  // 移 0 覆盖 112 但复制只有 12/113）。时长也要传进去，否则伸缩不可行的候选会被算进来。
   const singlesForOctave = units.filter((u) => !u.chars || u.chars === 1);
   const midis = notes.map((n) => n.midi);
   const oct = opts.vocalOctave !== undefined
-    ? { octaveShift: opts.vocalOctave, coverage: midis.length }
-    : chooseVocalOctave(midis, singlesForOctave.length ? singlesForOctave : units, opts);
+    ? { octaveShift: opts.vocalOctave, coverage: midis.length, freshFill: midis.length, reuse: 0 }
+    : chooseVocalOctave(midis, singlesForOctave.length ? singlesForOctave : units, {
+      ...opts,
+      durations: notes.map((n) => n.durSec * fill),
+    });
   const targets = notes.map((n) => ({ hz: midiToHz(n.midi + 12 * oct.octaveShift), durSec: n.durSec * fill }));
 
   // 两轮规划：先用**单字**音节（一个字 = 一个音，吐字才清楚），
@@ -257,9 +260,28 @@ export function fillNotes(cfg) {
     });
   }
 
-  // 人声后处理只作用于人声总线
-  const vRms = Math.sqrt(vocal.reduce((s, v) => s + v * v, 0) / vocal.length) || 1e-9;
-  const vGain = (10 ** ((opts.vocalTargetDb ?? -18) / 20)) / vRms;
+  // 人声后处理只作用于人声总线。
+  // 电平要**跟着伴奏走**，不能固定 -18dBFS：不同原曲的伴奏电平差很多
+  // （实测第一首伴奏 RMS 0.0165、第二首 0.0759），固定值会让一首人声盖过伴奏、
+  // 另一首人声听不见。默认人声比伴奏响 6dB（常见流行歌的比例）。
+  //
+  // 人声 RMS 只统计**有声段**：人声总线在字与字之间是静音，用全段平均会被稀释，
+  // 导致音符稀疏的歌人声偏轻（实测第二首人声与伴奏只差 0.1dB）。
+  const activeRms = (x) => {
+    const p = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    const thr = p * 0.01;
+    let sum = 0, n = 0;
+    for (let i = 0; i < x.length; i += 1) { const a = Math.abs(x[i]); if (a > thr) { sum += x[i] * x[i]; n += 1; } }
+    return n ? Math.sqrt(sum / n) : 0;
+  };
+  const vRms = activeRms(vocal) || 1e-9;
+  // 伴奏也按同一口径（有声段）取，两边才可比
+  const accRms = activeRms(accompaniment) || 1e-4;
+  const overDb = opts.vocalOverAccompDb ?? 6;
+  const targetRms = opts.vocalTargetDb !== undefined
+    ? 10 ** (opts.vocalTargetDb / 20)
+    : accRms * 10 ** (overDb / 20);
+  const vGain = targetRms / vRms;
   for (let i = 0; i < vocal.length; i += 1) vocal[i] *= vGain;
   // 低切拐点按最低旋律音取 0.75 倍：默认的 200Hz 会把 E3~C4 的基频削掉一半
   const minTargetHz = Math.min(...targets.map((t) => t.hz));
@@ -272,10 +294,33 @@ export function fillNotes(cfg) {
   // 峰值约束：逐样本求最大安全增益，只降人声
   const limit = opts.peakLimit ?? 0.98;
   const g = maxSafeGain(accompaniment, vocalBus, limit);
-  if (g < 1) for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
+  let overallScaled = false;
+  let normScale = 1;
+  if (g >= (opts.minVocalGain ?? 0.05)) {
+    if (g < 1) for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
+  } else {
+    // 伴奏本身已经接近满幅（实测第二首伴奏峰值 0.994），任何叠加都会削顶。
+    // 此时"只降人声"会把新人声压到几乎听不见，只能靠下面的整体归一来处理。
+    overallScaled = true;
+  }
 
   const mix = new Float32Array(accompaniment.length);
   for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalBus[i];
+
+  // 整体归一化到目标峰值：人声/伴奏的**比例不变**，只是把成品电平调到正常听感。
+  // 不做这一步时，按伴奏电平配好比例后成品峰值可能只有 0.47，听起来整体偏轻。
+  const normTarget = opts.normalizePeak ?? 0.9;
+  const mixPeak = mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  if (mixPeak > 0 && (opts.normalize !== false)) {
+    const s = normTarget / mixPeak;
+    if (Math.abs(s - 1) > 1e-6) {
+      for (let i = 0; i < mix.length; i += 1) mix[i] *= s;
+      for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= s;
+      for (let i = 0; i < accompaniment.length; i += 1) accompaniment[i] *= s;
+      overallScaled = true;
+      normScale = s;
+    }
+  }
 
   let maxDiff = 0;
   for (let i = 0; i < accompaniment.length; i += 1) maxDiff = Math.max(maxDiff, Math.abs((mix[i] - vocalBus[i]) - accompaniment[i]));
@@ -303,9 +348,12 @@ export function fillNotes(cfg) {
       duplicatedSyllables: duplicated,
       highpassHz: +highpassHz.toFixed(1),
       voice: stats,
-      vocalOctave: { shift: oct.octaveShift, coverage: oct.coverage },
+      vocalOctave: { shift: oct.octaveShift, coverage: oct.coverage, freshFill: oct.freshFill, predictedReuse: oct.reuse },
       stretch: { inRange: rows.length - sustained - overCompressed, sustained, overCompressed, total: rows.length },
       peakGain: +g.toFixed(4),
+      overallScaled,
+      normScale: +normScale.toFixed(4),
+      levels: { vocalRms: +activeRms(vocalBus).toFixed(4), accompRms: +accRms.toFixed(4), vocalOverAccompDb: +overDb.toFixed(1) },
       peak: +mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0).toFixed(3),
       accompanimentMaxSampleDiff: maxDiff,
       pitch: errs.length ? { medianCents: +errs[errs.length >> 1].toFixed(2), maxCents: +errs.at(-1).toFixed(2), measured: errs.length } : null,
