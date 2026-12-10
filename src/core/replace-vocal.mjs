@@ -1,4 +1,4 @@
-﻿// 职责：通用的人声替换——保留原曲伴奏（逐样本不动），只把人声按对齐后的时间叠上去。
+// 职责：通用的人声替换——保留原曲伴奏（逐样本不动），只把人声按对齐后的时间叠上去。
 //
 // 三个通用步骤，都与具体曲目无关：
 //   1. alignMelody  ：用谱通量起音包络估计伴奏的速度与相位，把旋律的音符边界对到伴奏上；
@@ -9,6 +9,8 @@
 // 旋律以数据形式传入（见 src/spike/melodies/*.json），不写死在代码里。
 
 import { stft } from './voice/dsp.js';
+// safeVocalGain 与 fill-notes.mjs 共用同一份实现：两个入口的"只降人声、不动伴奏"必须是同一套逻辑。
+import { safeVocalGain } from './voice/levels.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
 import { denoise } from './voice/denoise.mjs';
@@ -726,12 +728,15 @@ export function replaceVocal(cfg) {
   const mix = new Float32Array(accompaniment.length);
   let over = false;
   for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalBus[i];
-  const pk = mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  if (pk > 1) {
-    // 叠加后过载：只降人声增益，伴奏仍然不动
+  const pk0 = mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  if (pk0 > 1) {
+    // 叠加后过载：只降人声，伴奏仍然不动。
+    // 早先用 g = 0.95/pk 整体降人声 —— 但峰值样本常被伴奏主导，
+    // 新峰值照样超过 1（0.99 + 0.02×0.94 = 1.009），还是削波。
+    // 改成与 fill-notes 同一套逐样本平滑限幅。
     over = true;
-    const g = 0.95 / pk;
-    for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= g;
+    const curve = safeVocalGain(accompaniment, vocalBus, sampleRate, 0.95, 30);
+    for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= curve[i];
     for (let i = 0; i < accompaniment.length; i += 1) mix[i] = accompaniment[i] + vocalBus[i];
   }
 
