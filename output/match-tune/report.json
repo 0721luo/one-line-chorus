@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T18:27:10.363Z",
+  "generatedAt": "2026-12-10T18:29:45.540Z",
   "contractVersion": "v2",
   "sampleRate": 22050,
   "song": {
@@ -253,7 +253,7 @@
       "shiftSemitones": 1.9971556333411045,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.08597027013256,
+      "timbreDistanceDb": 5.088911209766178,
       "timbreVerified": true
     },
     {
@@ -264,7 +264,7 @@
       "shiftSemitones": -2.0020686281094964,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 10.114196047709141,
+      "timbreDistanceDb": 10.116703916900143,
       "timbreVerified": true
     },
     {
@@ -275,7 +275,7 @@
       "shiftSemitones": 1.9937520945022604,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 10.39677007636662,
+      "timbreDistanceDb": 10.397066199763875,
       "timbreVerified": true
     },
     {
@@ -286,7 +286,7 @@
       "shiftSemitones": -2.0022341242471375,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 9.133637782144529,
+      "timbreDistanceDb": 9.133183832242437,
       "timbreVerified": true
     },
     {
@@ -297,7 +297,7 @@
       "shiftSemitones": 1.997169109113126,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.272558345296941,
+      "timbreDistanceDb": 5.272624104322064,
       "timbreVerified": true
     },
     {
@@ -308,7 +308,7 @@
       "shiftSemitones": 4.998334325623663,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 6.449958274620625,
+      "timbreDistanceDb": 6.450314289543187,
       "timbreVerified": true
     },
     {
@@ -319,7 +319,7 @@
       "shiftSemitones": 1.996910376122953,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.002584102817273,
+      "timbreDistanceDb": 5.004939458148575,
       "timbreVerified": true
     },
     {
@@ -330,7 +330,7 @@
       "shiftSemitones": -2.000119794722265,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 8.42711343194118,
+      "timbreDistanceDb": 8.427643938831277,
       "timbreVerified": true
     }
   ],
@@ -338,7 +338,7 @@
   "stats": {
     "nodes": 266,
     "pruned": 153,
-    "elapsedMs": 1654.9850999999999,
+    "elapsedMs": 1589.5952000000002,
     "usableTakeIds": [
       "u2",
       "u3",
@@ -350,7 +350,7 @@
     0.58,
     0.1,
     0.53,
-    0.39,
+    0.4,
     0.3,
     0.41,
     0.52

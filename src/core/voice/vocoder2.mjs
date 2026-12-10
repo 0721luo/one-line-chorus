@@ -372,7 +372,12 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const outCenter = t * HOP + HOP / 2;
     const srcCenter = mapSrc(outCenter);
     const srcStart = Math.round(srcCenter - FRAME / 2);
-    const si = Math.max(0, Math.min(Math.floor(srcCenter / HOP), nSrc - 1));
+    // 帧索引要和**分析**帧的约定对上：analyze.mjs 的 framesOf 是 off = 0,256,512… 取 1024 点窗，
+    // 所以第 i 帧覆盖 [i*HOP, i*HOP+FRAME)，中心在 i*HOP + FRAME/2。
+    // 这里取的是中心为 srcCenter 的那一帧，索引应当减去半个窗（FRAME/2 = 512 = 2 个 HOP）。
+    // 早先少了这一项，实际读的是"再往后两帧"的 f0，与当前取谱窗错位约 23ms，
+    // 谐波位置和包络就对不上。
+    const si = Math.max(0, Math.min(Math.floor((srcCenter - FRAME / 2) / HOP), nSrc - 1));
     const mag = frameMag(xa, srcStart);
     const srcF0 = f0Guess[si];
     // 倒谱阶数按**源基频**自适应（默认关闭，opts.adaptiveOrder=true 才启用）。
