@@ -158,12 +158,33 @@ function planTimeline(x, runs, length, sampleRate, allowCopy) {
   }
   // 浊音段按统一伸缩分配长度，最后一段吸收取整误差，保证总长精确等于 length。
   const voicedSegs = segs.filter((g) => !g.copied);
-  let used = 0;
-  voicedSegs.forEach((g, i) => {
-    const srcLen = g.srcEnd - g.srcStart;
-    g.outLen = i === voicedSegs.length - 1 ? voicedOut - used : Math.round(srcLen * stretch);
-    used += g.outLen;
-  });
+  // 浊音段按统一伸缩分配长度，再整体调整到正好等于 voicedOut。
+  // 早先的写法是"前几段各自四舍五入、最后一段吃掉全部误差"：
+  // 前面几段一旦向上取整累积，最后一段就会拿到**负**长度，
+  // 于是出现 outStart > outEnd 的倒序区间（实测 outStart=14128、outEnd=14127）。
+  // 现在先给每段一个 ≥1 的整数长度，再从最长的那段身上加减，保证每段都为正且总和精确。
+  const raw = voicedSegs.map((g) => Math.max(1, Math.round((g.srcEnd - g.srcStart) * stretch)));
+  const nSegs = Math.max(1, voicedSegs.length);
+  const targetOut = Math.max(nSegs, Math.round(voicedOut));
+  let sum = raw.reduce((a, b) => a + b, 0);
+  // 逐次把差额加到最长的那段 / 从最长且仍 >1 的那段扣掉
+  const pickMax = () => {
+    let best = 0;
+    for (let i = 1; i < raw.length; i += 1) if (raw[i] > raw[best]) best = i;
+    return best;
+  };
+  const pickMinAbove1 = () => {
+    let best = -1;
+    for (let i = 0; i < raw.length; i += 1) if (raw[i] > 1 && (best < 0 || raw[i] > raw[best])) best = i;
+    return best;
+  };
+  let guard = 0;
+  while (sum !== targetOut && guard < 100000) {
+    if (sum < targetOut) { raw[pickMax()] += 1; sum += 1; }
+    else { const i = pickMinAbove1(); if (i < 0) break; raw[i] -= 1; sum -= 1; }
+    guard += 1;
+  }
+  voicedSegs.forEach((g, i) => { g.outLen = raw[i]; });
   let out = 0;
   for (const g of segs) {
     g.outStart = out;

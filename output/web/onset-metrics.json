@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T18:24:19.263Z",
+  "generatedAt": "2026-12-10T18:27:11.720Z",
   "onset": [
     {
       "note": 0,
@@ -178,7 +178,7 @@
     {
       "note": 1,
       "medianCents": 0.2,
-      "p95Cents": 95.5,
+      "p95Cents": 95.7,
       "voicedCoverage": 0.97,
       "octaveRate": 0,
       "copiedP95Cents": 41.7
@@ -253,7 +253,7 @@
     "missed": []
   },
   "valleyWorstRunMs": 150,
-  "pitchWorstP95": 95.5,
+  "pitchWorstP95": 95.7,
   "pitchWorstCoverage": 0.813,
   "pitchWorstOctave": 0,
   "pitchWorstMedian": 0.9,
