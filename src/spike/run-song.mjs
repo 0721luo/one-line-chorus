@@ -58,16 +58,20 @@ const midiHist = {};
 for (const n of tr.notes) midiHist[n.midiRounded] = (midiHist[n.midiRounded] ?? 0) + 1;
 console.log(`  音高分布：${Object.entries(midiHist).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([m, c]) => `MIDI${m}×${c}`).join('  ')}`);
 
-// ---- S3 分词 ----
+// ---- S3 分词（支持多个音源）----
 const s3 = Date.now();
-let aligned = null;
-if (!args.noalign && alignerAvailable()) {
-  aligned = runAligner(path.join(ROOT, voicePath), { force: args.forcealign === true });
-  if (aligned) console.log(`\n[S3 分词] FunASR 识别 ${aligned.units.length} 个字，${((Date.now() - s3) / 1000).toFixed(1)}s`);
-  else console.log('\n[S3 分词] 对齐器不可用，回退到启发式切分');
-} else {
-  console.log('\n[S3 分词] 已关闭强制对齐，使用启发式切分');
+const voicePaths = String(voicePath).split(',').map((s) => s.trim()).filter(Boolean);
+const voices = [];
+for (const vp of voicePaths) {
+  const aligned = !args.noalign && alignerAvailable() ? runAligner(path.join(ROOT, vp), { force: args.forcealign === true }) : null;
+  voices.push({
+    path: vp,
+    samples: decodeWav(new Uint8Array(fs.readFileSync(path.join(ROOT, vp)))).channels[0],
+    aligned,
+    cacheKey: `${vp}|${fs.statSync(path.join(ROOT, vp)).mtimeMs}|${SR}`,
+  });
 }
+console.log(`\n[S3 分词] ${voices.length} 个音源，${voices.map((v) => `${path.basename(v.path)}${v.aligned ? `(${v.aligned.units.length}字)` : '(启发式)'}`).join('  ')}，${((Date.now() - s3) / 1000).toFixed(1)}s`);
 
 // ---- S2b 逐字扒谱：把音符归到原曲歌词的字上 ----
 let charNotes = [];
@@ -91,18 +95,18 @@ const res = fillNotes({
   accompaniment: accWav.channels[0],
   sampleRate: SR,
   notes: timeline,
-  voice: decodeWav(new Uint8Array(fs.readFileSync(path.join(ROOT, voicePath)))).channels[0],
+  voices,
   opts: {
-    ...(aligned ? { aligned } : {}),
-    cacheKey: `${voicePath}|${fs.statSync(path.join(ROOT, voicePath)).mtimeMs}|${SR}`,
     ...(args.nocache ? { noCache: true } : {}),
     ...(args.noreverb ? { reverb: false } : {}),
+    // 每个音源的候选扫描上限：越大越少复用同一段音频，但越慢（800≈131s，1500≈396s）
+    ...(args.candidates ? { maxCandidates: Number(args.candidates) } : {}),
   },
 });
 if (res.ok === false) { console.error(`\nS4 失败：${res.code} ${res.message}`); process.exit(1); }
 const r = res.report;
 console.log(`\n[S4 填入] ${r.filled}/${r.notes} 个位置填入，${r.skipped} 个跳过，${r.retried} 个用到备选，${((Date.now() - s4) / 1000).toFixed(1)}s`);
-console.log(`  候选音节 ${r.voice.candidates} 个；人声八度移 ${r.vocalOctave.shift}；低切 ${r.highpassHz}Hz`);
+console.log(`  候选音节 ${r.voice.candidates} 个（${r.voice.sources} 个音源：${(r.voice.perSource ?? []).map((p) => p.candidates).join(' + ')}）；人声八度移 ${r.vocalOctave.shift}；低切 ${r.highpassHz}Hz`);
 console.log(`  复制音节 ${r.duplicatedSyllables}/${r.filled}（同一源音节被多个位置复用）`);
 console.log(`  变速：${r.stretch.inRange} 个在 0.8~1.2 内，${r.stretch.sustained} 个走延音（不变速），${r.stretch.overCompressed} 个压缩到 0.8 以下`);
 if (r.pitch) console.log(`  音高误差：中位 ${r.pitch.medianCents} 音分，最大 ${r.pitch.maxCents} 音分（${r.pitch.measured}/${r.filled} 可测）`);

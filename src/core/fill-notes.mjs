@@ -60,21 +60,40 @@ export function maxSafeGain(accomp, vocal, limit = 0.98) {
  *   accompaniment: Float32Array（**不会被修改**）
  *   sampleRate
  *   notes: [{startSec, durSec, midi}] 扒谱得到的音符
- *   voice: Float32Array 人声源
+ *   voice: Float32Array 人声源（单个）
+ *   voices: [{samples, cacheKey, aligned}] 多个音源——供需不平衡时用多个录音补足候选
  *   opts: { aligned, fill=0.95, vocalTargetDb, reverb, engine, ... }
  */
 export function fillNotes(cfg) {
-  const { accompaniment, sampleRate, notes, voice } = cfg;
+  const { accompaniment, sampleRate, notes } = cfg;
   const opts = cfg.opts ?? {};
   const fill = opts.fill ?? 0.95;
+  const noteDurRange = [Math.min(...notes.map((n) => n.durSec * fill)), Math.max(...notes.map((n) => n.durSec * fill))];
 
-  const { units, stats } = collectSyllables(voice, sampleRate, {
-    ...opts,
-    noteDurRange: [Math.min(...notes.map((n) => n.durSec * fill)), Math.max(...notes.map((n) => n.durSec * fill))],
-    // 音符多时要多扫一些候选：候选太少会导致同一段源音频被反复复用
-    // （实测 107 个位置只用到 56 个不同片段）。扫描是主要耗时，1500 个约 100 秒。
-    maxCandidates: opts.maxCandidates ?? Math.max(1500, notes.length * 6),
+  // 候选池可以来自多个音源：曲子需要的音节数常常超过单个录音能提供的，
+  // 合并多个录音能显著减少"同一段波形反复变调"（实测 112 个位置只用到 55 个不同片段）。
+  const sources = cfg.voices ?? [{ samples: cfg.voice, cacheKey: opts.cacheKey, aligned: opts.aligned }];
+  const units = [];
+  const perSource = [];
+  sources.forEach((s, si) => {
+    const r = collectSyllables(s.samples, sampleRate, {
+      ...opts,
+      aligned: s.aligned ?? opts.aligned,
+      cacheKey: s.cacheKey ?? opts.cacheKey,
+      noteDurRange,
+      // 音符多时要多扫一些候选：候选太少会导致同一段源音频被反复复用。
+      // 但扫描是主要耗时，多音源时每个音源少扫一些更划算（4 个音源 × 800 ≈ 140 秒）。
+      maxCandidates: opts.maxCandidates ?? Math.max(800, notes.length * 4),
+    });
+    for (const u of r.units) units.push({ ...u, sourceIndex: si });
+    perSource.push({ source: si, candidates: r.units.length, stats: r.stats });
   });
+  const stats = {
+    candidates: units.length,
+    sources: perSource.length,
+    perSource,
+    voice: perSource[0]?.stats ?? {},
+  };
   if (units.length < notes.length) {
     return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于音符数 ${notes.length}` };
   }
@@ -114,7 +133,8 @@ export function fillNotes(cfg) {
   const maxReuse = opts.maxReusePerSpan ?? 2;
   const spanUse = new Map();
   ranked = ranked.map((list) => {
-    const key = (u) => `${u.startSample}-${u.endSample}`;
+    // 跨音源也要去重：不同录音的片段起点可能撞号，所以键里带上音源序号
+    const key = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
     const kept = list.filter((u) => (spanUse.get(key(u)) ?? 0) < maxReuse);
     if (kept.length) spanUse.set(key(kept[0]), (spanUse.get(key(kept[0])) ?? 0) + 1);
     return kept;
@@ -171,6 +191,7 @@ export function fillNotes(cfg) {
       srcDurSec: +srcDur.toFixed(3), stretch: +(durSec / srcDur).toFixed(2),
       srcStartSample: done.unit.startSample,
       srcEndSample: done.unit.endSample,
+      sourceIndex: done.unit.sourceIndex ?? 0,
       trimmed: !!done.use.trimmed,
       vowelOnsetMs: +(vowelOnset / sampleRate * 1000).toFixed(1),
       errCents: Number.isFinite(e) ? +e.toFixed(1) : null, candidatesTried: tried,
@@ -205,7 +226,7 @@ export function fillNotes(cfg) {
   // 复制音节统计：按**源音频区间**算——同一段源音频被多个位置复用（候选不够时的取舍）。
   // 注意不能用"起点"单独作键：1 字跨度与 2 字跨度起点相同但不是同一段音频。
   // 必须在报告里标出来，否则"音高误差很小"会被误读成"每个音节各自变调"而不是"同一段波形反复变调"。
-  const srcKey = (r) => `${r.srcStartSample}-${r.srcEndSample}`;
+  const srcKey = (r) => `${r.sourceIndex ?? 0}:${r.srcStartSample}-${r.srcEndSample}`;
   const srcCount = new Map();
   for (const r of rows) srcCount.set(srcKey(r), (srcCount.get(srcKey(r)) ?? 0) + 1);
   const duplicated = rows.filter((r) => srcCount.get(srcKey(r)) > 1).length;
