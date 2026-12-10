@@ -16,3 +16,11 @@ output/stems/
 .cache/
 output/long/
 output/replace/*-baseline.wav
+
+# 分离缓存与可再生的大体积 WAV：只保留源码与小体积报告 JSON。
+# 仓库曾因跟踪这些文件涨到 1GB 以上。
+samples/**/.stems-*/
+output/song/*.wav
+output/replace/*.wav
+output/long/
+*.tmp.wav
