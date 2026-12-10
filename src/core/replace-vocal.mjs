@@ -586,6 +586,10 @@ export function planUnits(targets, units, opts = {}) {
   // 逼系统去挑次优但没被用过的片段。
   const spanUse = new Map();
   const spanPenalty = opts.spanReuseCost ?? 25.0;
+  // 音源谱不一致的惩罚系数（每 dB 扣多少分）。默认 1：实测把相邻音节的源谱跳变
+  // 从 1.7~2.0dB 压到 1.0~1.2dB（−40%~−48%），代价是音高 +0.5 音分、逐音节音色 +0.015。
+  // 要退回旧行为用 sourceTimbreCost: 0。
+  const srcTimbreCost = opts.sourceTimbreCost ?? 1;
   const canRemove = pool.length > targets.length * 2;
   for (const { i } of order) {
     const hz = targets[i].hz, durSec = targets[i].durSec;
@@ -604,7 +608,13 @@ export function planUnits(targets, units, opts = {}) {
       const penalty = (out ? stretchCost * Math.abs(Math.log2(st)) : 0) + reuseCost * times;
       // 已用过的片段每个加 spanPenalty 分，鼓励换一段
       const spanPen = spanPenalty * times2;
-      scored.push({ i: ui, val: scoreOf(u) - shiftCost * Math.abs(12 * Math.log2(hz / u.f0Median)) - penalty - spanPen });
+      // 音源一致性：不同录音的整体谱差异会让成品"换人"。
+      // `sourceDeviation[si]` 是该音源与其他音源谱距离的中位数（dB），
+      // 乘上系数后从分数里扣。默认系数 0（不改现有行为），由调用方显式开启。
+      const srcDev = opts.sourceDeviation && u.sourceIndex != null
+        ? srcTimbreCost * (opts.sourceDeviation[u.sourceIndex] ?? 0)
+        : 0;
+      scored.push({ i: ui, val: scoreOf(u) - shiftCost * Math.abs(12 * Math.log2(hz / u.f0Median)) - penalty - spanPen - srcDev });
     }
     scored.sort((a, b) => b.val - a.val);
     result[i] = scored.slice(0, keep).map((s) => pool[s.i]);

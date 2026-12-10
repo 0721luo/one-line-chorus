@@ -179,6 +179,8 @@ const res = fillNotes({
     // 润色链的三个开关：默认全开（听感更"成品"），要最大保真时逐个关掉
     ...(args.nocompress ? { compress: false } : {}),
     ...(args.nopresence ? { presenceDip: false } : {}),
+    // 音源谱一致性惩罚：越大越倾向只从"谱上接近的那一簇"音源里选材
+    ...(args.srctimbre ? { sourceTimbreCost: Number(args.srctimbre) } : {}),
     // 每个音源的候选扫描上限：越大越少复用同一段音频，但越慢（800≈90s，1500≈250s）
     ...(args.candidates ? { maxCandidates: Number(args.candidates) } : {}),
     // 人声八度：默认自动；也可强制指定（0 = 不移动，-1 = 降一个八度）
