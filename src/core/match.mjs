@@ -7,13 +7,14 @@ const fail = message => ({ ok: false, code: 'NO_FEASIBLE_MATCH', message });
 /**
  * unitsByTake: { [takeId]: Unit[] } 或 Map；每列只匹配 index===noteIndex 的同字。
  * notes: v2 旋律对象；数组形式必须通过 opts.bpm 提供速度。
- * opts: {bpm, sampleRate, maxShiftSemitones=9, timeoutMs=1000, maxNodes=200000}。
+ * opts: {bpm, sampleRate, maxShiftSemitones=9, timeoutMs=1000, maxNodes=200000, maxNotes=8}。
  * 成功返回 {ok,contractVersion,assignments,totalCost,stats}，cost 是含状态项的逐步代价。
  */
 export function matchUnits(unitsByTake, notes, opts = {}) {
   const started = performance.now(), melody = Array.isArray(notes) ? { notes, bpm: opts.bpm, contractVersion: CONTRACT_VERSION } : notes;
-  if (!melody || melody.contractVersion !== CONTRACT_VERSION || !Number.isFinite(melody.bpm) || melody.bpm <= 0 || !Array.isArray(melody.notes) || !melody.notes.length || melody.notes.length > 8)
-    return fail('需要 v2 旋律、正数 BPM，且音数为 1~8');
+  const maxNotes = opts.maxNotes ?? 8;
+  if (!melody || melody.contractVersion !== CONTRACT_VERSION || !Number.isFinite(melody.bpm) || melody.bpm <= 0 || !Array.isArray(melody.notes) || !melody.notes.length || melody.notes.length > maxNotes)
+    return fail(`需要 v2 旋律、正数 BPM，且音数为 1~${maxNotes}`);
   const entries = unitsByTake instanceof Map ? [...unitsByTake] : Object.entries(unitsByTake || {});
   if (!entries.length || entries.length > 6 || entries.some(([, u]) => !Array.isArray(u))) return fail('需要 1~6 人的音节数组');
   const limit = opts.maxShiftSemitones ?? 9, timeout = opts.timeoutMs ?? 1000, maxNodes = opts.maxNodes ?? 200000;

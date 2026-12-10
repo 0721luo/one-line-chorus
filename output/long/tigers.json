@@ -1,0 +1,337 @@
+{
+  "generatedAt": "2026-12-10T08:05:47.461Z",
+  "source": "samples/web/BV1tsCFzMEqc-22k.wav",
+  "bpm": 72,
+  "totalBeats": 36,
+  "baseMidi": 49,
+  "medianF0": 174,
+  "rows": [
+    {
+      "note": 0,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 137.6,
+      "shift": 0.1,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 1,
+      "midi": 51,
+      "target": 155.6,
+      "srcF0": 152.6,
+      "shift": 0.3,
+      "errCents": -0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 2,
+      "midi": 53,
+      "target": 174.6,
+      "srcF0": 177.7,
+      "shift": -0.3,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 3
+    },
+    {
+      "note": 3,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 142.7,
+      "shift": -0.5,
+      "errCents": -1.1,
+      "durSec": 0.767,
+      "candidatesTried": 2
+    },
+    {
+      "note": 4,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 142.7,
+      "shift": -0.5,
+      "errCents": -1.1,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 5,
+      "midi": 51,
+      "target": 155.6,
+      "srcF0": 153.2,
+      "shift": 0.3,
+      "errCents": -0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 6,
+      "midi": 53,
+      "target": 174.6,
+      "srcF0": 177.7,
+      "shift": -0.3,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 2
+    },
+    {
+      "note": 7,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 137.8,
+      "shift": 0.1,
+      "errCents": -3,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 8,
+      "midi": 53,
+      "target": 174.6,
+      "srcF0": 177.7,
+      "shift": -0.3,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 9,
+      "midi": 54,
+      "target": 185,
+      "srcF0": 188.5,
+      "shift": -0.3,
+      "errCents": 0.6,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 10,
+      "midi": 56,
+      "target": 207.7,
+      "srcF0": 216.5,
+      "shift": -0.7,
+      "errCents": 0.5,
+      "durSec": 1.533,
+      "candidatesTried": 1
+    },
+    {
+      "note": 11,
+      "midi": 53,
+      "target": 174.6,
+      "srcF0": 172.3,
+      "shift": 0.2,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 2
+    },
+    {
+      "note": 12,
+      "midi": 54,
+      "target": 185,
+      "srcF0": 183.6,
+      "shift": 0.1,
+      "errCents": 19.6,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 13,
+      "midi": 56,
+      "target": 207.7,
+      "srcF0": 205.1,
+      "shift": 0.2,
+      "errCents": 2,
+      "durSec": 1.533,
+      "candidatesTried": 1
+    },
+    {
+      "note": 14,
+      "midi": 56,
+      "target": 207.7,
+      "srcF0": 208.1,
+      "shift": 0,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 15,
+      "midi": 58,
+      "target": 233.1,
+      "srcF0": 232.7,
+      "shift": 0,
+      "errCents": 0.3,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 16,
+      "midi": 56,
+      "target": 207.7,
+      "srcF0": 213.1,
+      "shift": -0.5,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 17,
+      "midi": 54,
+      "target": 185,
+      "srcF0": 183.6,
+      "shift": 0.1,
+      "errCents": 19.6,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 18,
+      "midi": 53,
+      "target": 174.6,
+      "srcF0": 172.3,
+      "shift": 0.2,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 19,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 140.1,
+      "shift": -0.2,
+      "errCents": -1.1,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 20,
+      "midi": 56,
+      "target": 207.7,
+      "srcF0": 213.9,
+      "shift": -0.5,
+      "errCents": 0.5,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 21,
+      "midi": 58,
+      "target": 233.1,
+      "srcF0": 240.3,
+      "shift": -0.5,
+      "errCents": 8.1,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 22,
+      "midi": 56,
+      "target": 207.7,
+      "srcF0": 199.4,
+      "shift": 0.7,
+      "errCents": 0.3,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 23,
+      "midi": 54,
+      "target": 185,
+      "srcF0": 180.7,
+      "shift": 0.4,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 24,
+      "midi": 53,
+      "target": 174.6,
+      "srcF0": 172.9,
+      "shift": 0.2,
+      "errCents": 0.2,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 25,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 139.2,
+      "shift": -0.1,
+      "errCents": -0.9,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 26,
+      "midi": 51,
+      "target": 155.6,
+      "srcF0": 160.8,
+      "shift": -0.6,
+      "errCents": 0,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 27,
+      "midi": 44,
+      "target": 103.8,
+      "srcF0": 129,
+      "shift": -3.8,
+      "errCents": 1.5,
+      "durSec": 0.767,
+      "candidatesTried": 2
+    },
+    {
+      "note": 28,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 134.7,
+      "shift": 0.5,
+      "errCents": 0.9,
+      "durSec": 1.533,
+      "candidatesTried": 1
+    },
+    {
+      "note": 29,
+      "midi": 51,
+      "target": 155.6,
+      "srcF0": 153,
+      "shift": 0.3,
+      "errCents": -5.6,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 30,
+      "midi": 44,
+      "target": 103.8,
+      "srcF0": 129,
+      "shift": -3.8,
+      "errCents": 1.5,
+      "durSec": 0.767,
+      "candidatesTried": 1
+    },
+    {
+      "note": 31,
+      "midi": 49,
+      "target": 138.6,
+      "srcF0": 151.9,
+      "shift": -1.6,
+      "errCents": 3.8,
+      "durSec": 1.533,
+      "candidatesTried": 1
+    }
+  ],
+  "pitch": {
+    "medianCents": 0.54,
+    "maxCents": 19.6,
+    "measured": 32
+  },
+  "durationSec": 31.2,
+  "peak": 0.793
+}
