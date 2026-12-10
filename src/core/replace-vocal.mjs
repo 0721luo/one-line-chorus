@@ -586,10 +586,15 @@ export function planUnits(targets, units, opts = {}) {
   // 逼系统去挑次优但没被用过的片段。
   const spanUse = new Map();
   const spanPenalty = opts.spanReuseCost ?? 25.0;
-  // 音源谱不一致的惩罚系数（每 dB 扣多少分）。默认 1：实测把相邻音节的源谱跳变
-  // 从 1.7~2.0dB 压到 1.0~1.2dB（−40%~−48%），代价是音高 +0.5 音分、逐音节音色 +0.015。
+  // 音源谱不一致的惩罚系数（每 dB 扣多少分）。默认 8。
+  // 这个系数**不是越大越好**：它和"尽量别把人声变速超过 0.8~1.2 倍"互相抢候选——
+  // 可选音源被压窄之后只能靠拉伸硬凑时值。实测（第一首，相邻源谱跳变 / 伸缩越界 / 音色）：
+  //   系数 0  → 1.69dB / 22% / 0.264
+  //   系数 1  → 1.04dB / 67% / 0.278   ← 坏点：惩罚太弱只打乱选材，又不足以压到一致的那一簇
+  //   系数 8  → 0.70dB / 33% / 0.266   ← 当前默认，两头都要
+  //   系数 15 → 0.34dB / 46% / 0.264
   // 要退回旧行为用 sourceTimbreCost: 0。
-  const srcTimbreCost = opts.sourceTimbreCost ?? 15;
+  const srcTimbreCost = opts.sourceTimbreCost ?? 8;
   const canRemove = pool.length > targets.length * 2;
   for (const { i } of order) {
     const hz = targets[i].hz, durSec = targets[i].durSec;
