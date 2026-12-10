@@ -532,12 +532,18 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     return Math.sqrt(e / (b - a));
   };
   const gainV = new Float32Array(frames), gainN = new Float32Array(frames);
+  // 噪声支路配平系数（默认 1 = 忠实重建）。
+  // sqrt(1-p) 是按源谱的"谐波/噪声"分解算出来的气声比例，乘 1 才和源的气声能量一致。
+  // 扫过 0.7 / 0.85 / 1 / 1.15 / 1.3：谱包络距离几乎不动（0.319~0.321），
+  // 但 HNR 单调变化（0.7 比 1 高 0.8dB）。也就是说"调低噪声"能美化 HNR，
+  // 那是指标口径的偏好、不是保真度提高，所以默认保持 1；需要时用 opts.noiseScale 显式指定。
+  const noiseScale = opts.noiseScale ?? 1;
   for (let t = 0; t < frames; t += 1) {
     const target = srcRms[t];
     const p = smoothP[t];
     const rv = frameRms(H, t), rn = frameRms(N, t);
     gainV[t] = rv > 1e-6 ? (Math.sqrt(p) * target) / rv : 0;
-    gainN[t] = rn > 1e-6 ? (Math.sqrt(1 - p) * target) / rn : 0;
+    gainN[t] = rn > 1e-6 ? (Math.sqrt(1 - p) * target * noiseScale) / rn : 0;
   }
   const y = new Float32Array(length);
   for (let n = 0; n < length; n += 1) {
