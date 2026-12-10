@@ -1,0 +1,37 @@
+{
+  "stems": "output/stems/BV1BUCwz8Ee6",
+  "sampleRate": 44100,
+  "segments": 5,
+  "table": {
+    "vocoder2(源-滤波)|1": {
+      "dist": 0.263,
+      "msPerSec": 85,
+      "fail": 0
+    },
+    "vocoder2(源-滤波)|1.33": {
+      "dist": 0.272,
+      "msPerSec": 72,
+      "fail": 1
+    },
+    "vocoder2(源-滤波)|1.5": {
+      "dist": 0.265,
+      "msPerSec": 78,
+      "fail": 1
+    },
+    "PSOLA(时域)|1": {
+      "dist": 0.721,
+      "msPerSec": 3,
+      "fail": 0
+    },
+    "PSOLA(时域)|1.33": {
+      "dist": 0.718,
+      "msPerSec": 2,
+      "fail": 1
+    },
+    "PSOLA(时域)|1.5": {
+      "dist": 0.711,
+      "msPerSec": 3,
+      "fail": 1
+    }
+  }
+}
