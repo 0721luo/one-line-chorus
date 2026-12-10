@@ -549,7 +549,7 @@ export function fillNotes(cfg) {
   // 低切拐点按最低旋律音取 0.75 倍：默认的 200Hz 会把 E3~C4 的基频削掉一半
   const minTargetHz = Math.min(...targets.map((t) => t.hz));
   const highpassHz = Math.max(20, Math.min(600, minTargetHz * 0.75));
-  const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true, highpassHz, compress: opts.compress });
+  const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true, highpassHz, compress: opts.compress, presenceDip: opts.presenceDip });
   const vOut = polished.ok ? polished.signal : vocal;
   // 润色层对音色改了多少：直接比"润色前的人声总线"和"润色后"。
   // 这一级在 `timbre` 指标里看不到（那一项量的是干声），但它是**送到听众耳朵里**的最后一道。
@@ -649,7 +649,8 @@ export function fillNotes(cfg) {
       if (!pool.length) return null;
       const pooled = Float32Array.from(pool);
       // 与成品同长度上界无关，LTAS 只看谱形；这里用 5kHz 以内，和 formantDistance 口径一致
-      return ltasDistance(pooled, vocal, sampleRate);
+      // 用**润色后**的总线：这才是听众听到的信号。用润色前的会看不出 tuneStem 那一段（实测三组配置下 LTAS 完全相同）。
+      return ltasDistance(pooled, vOut, sampleRate);
     } catch { return null; }
   })();
   // 复制音节统计：按**源音频区间**算——同一段源音频被多个位置复用（候选不够时的取舍）。

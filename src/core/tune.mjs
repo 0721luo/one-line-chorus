@@ -113,7 +113,10 @@ export function tuneStem(samples, sampleRate, opts = {}) {
   const highpassHz = opts.highpassHz ?? 200;
   if (!Number.isFinite(highpassHz) || highpassHz < 20 || highpassHz > 600) return fail('CORRECTION_FAILED', '低切拐点必须在 20~600 Hz');
   let dry = eq(samples, sampleRate, highpassHz);
-  dry = eq(dry, sampleRate, Math.sqrt(3000 * 6000), -2, Math.SQRT2);
+  // 4.24kHz 处 −2dB 的"存在感"凹陷：听感上更柔，但它是**主动改音色**。
+  // LTAS 实测成品在 3.5–5kHz 比输入低 3.8dB，其中这一级就占约一半。
+  // 要"最大保真"时用 opts.presenceDip=false 关掉。
+  if (opts.presenceDip !== false) dry = eq(dry, sampleRate, Math.sqrt(3000 * 6000), -2, Math.SQRT2);
   const signal = new Float32Array(dry.length + Math.round(tailSec * sampleRate)); // 秒 → 尾音整数样本。
   if (opts.reverb === false) signal.set(dry);
   else {
