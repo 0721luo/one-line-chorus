@@ -5,17 +5,17 @@
   "table": {
     "vocoder2(源-滤波)|1": {
       "dist": 0.262,
-      "msPerSec": 90,
+      "msPerSec": 94,
       "fail": 0
     },
     "vocoder2(源-滤波)|1.33": {
       "dist": 0.272,
-      "msPerSec": 75,
+      "msPerSec": 70,
       "fail": 1
     },
     "vocoder2(源-滤波)|1.5": {
       "dist": 0.261,
-      "msPerSec": 74,
+      "msPerSec": 69,
       "fail": 1
     },
     "PSOLA(时域)|1": {
@@ -25,12 +25,12 @@
     },
     "PSOLA(时域)|1.33": {
       "dist": 0.763,
-      "msPerSec": 2,
+      "msPerSec": 1,
       "fail": 1
     },
     "PSOLA(时域)|1.5": {
       "dist": 0.766,
-      "msPerSec": 2,
+      "msPerSec": 1,
       "fail": 1
     }
   }
