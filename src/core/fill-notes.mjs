@@ -1,4 +1,4 @@
-﻿// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
+// 职责：按**给定的音符时间线**（来自原曲人声扒谱）把新的人声填进去，伴奏逐样本不动。
 // 与 replace-vocal.mjs 的区别：这里不假设旋律模板、不估计速度，音符位置直接来自原曲人声，
 // 所以节奏天然与原曲一致。
 //
@@ -135,6 +135,40 @@ export function fillNotes(cfg) {
     });
   const targets = notes.map((n) => ({ hz: midiToHz(n.midi + 12 * oct.octaveShift), durSec: n.durSec * fill }));
 
+  // 逐音八度折叠：原曲音域常常比人声能唱的范围宽得多（实测跨 38 个半音，而人声只有 ~27 个）。
+  // 只用一个全局八度时，超出的那些音几乎没有可行候选，系统只好反复复用同一段源音频
+  // （实测 136 个位置只用到 93 个不同片段）。这里给每个音单独选八度：
+  // 默认就是全局八度，只有当它能用的候选太少时才上下移一个八度，取候选最多的那个。
+  // 目标频率始终是 12 的整数倍偏移，旋律轮廓不变，只是个别音换到另一个八度唱。
+  const minFeasible = opts.minFeasibleCandidates ?? 8;
+  const sourceForCount = units.filter((u) => !u.chars || u.chars === 1);
+  const countFeasible = (hz, durSec) => {
+    let c = 0;
+    for (const u of sourceForCount) {
+      if (Math.abs(12 * Math.log2(hz / u.f0Median)) > (opts.maxShiftSemitones ?? 9)) continue;
+      const st = durSec / ((u.endSample - u.startSample) / sampleRate);
+      if (st >= 0.3 && st <= 12) c += 1;
+    }
+    return c;
+  };
+  const folded = [];
+  for (const t of targets) {
+    let bestHz = t.hz, bestCount = countFeasible(t.hz, t.durSec), shift = 0;
+    if (bestCount < minFeasible) {
+      for (const s of [12, -12, 24, -24]) {
+        const hz2 = t.hz * 2 ** (s / 12);
+        if (hz2 < 70 || hz2 > 1200) continue;
+        const c2 = countFeasible(hz2, t.durSec);
+        if (c2 > bestCount) { bestCount = c2; bestHz = hz2; shift = s; }
+      }
+    }
+    folded.push({ hz: bestHz, durSec: t.durSec });
+    if (shift) folded[folded.length - 1].octaveFold = shift;
+  }
+  for (let i = 0; i < targets.length; i += 1) targets[i] = folded[i];
+  const foldCount = folded.filter((f, i) => f.octaveFold !== undefined).length;
+  if (foldCount) stats.octaveFolded = foldCount;
+
   // 两轮规划：先用**单字**音节（一个字 = 一个音，吐字才清楚），
   // 个别位置实在没有可行的单字时，才退到多字组合。多轮共用同一张"已用字数"表。
   const usedTexts = new Map();
@@ -194,12 +228,25 @@ export function fillNotes(cfg) {
   // 放宽移调上限（目标频率不变，只是音色保真下降）能救回一部分。
   const unfillable = ranked.map((l, i) => (l.length ? -1 : i)).filter((i) => i >= 0);
   if (unfillable.length) stats.unfillable = unfillable.length;
+  // 每个位置实际有多少个候选可用——用来判断"复制率高"是因为候选不够，还是分配策略问题
+  if (ranked.length) {
+    const lens = ranked.map((l) => l.length).sort((a, b) => a - b);
+    stats.feasiblePerNote = {
+      min: lens[0], median: lens[lens.length >> 1], max: lens.at(-1),
+      zero: lens.filter((v) => v === 0).length, below3: lens.filter((v) => v > 0 && v < 3).length,
+    };
+    // 计划阶段的"首选"有多少是互不相同的——用来判断重复是分配阶段造成的，
+    // 还是渲染回退（首选渲染失败、退到备选）造成的
+    const tops = new Set(ranked.map((l) => (l.length ? `${l[0].sourceIndex ?? 0}:${l[0].startSample}-${l[0].endSample}` : 'none')));
+    stats.plannedDistinctSpans = tops.size;
+  }
   ranked = ranked.map((l) => (l.length ? l : []));
 
   const vocal = new Float32Array(accompaniment.length);
   const usedSamples = [];
   const rows = [], errs = [];
   const skipReasons = [];
+  const renderedSpans = new Set();
   let retried = 0, skipped = 0;
   const pre = Math.round(0.01 * sampleRate);
 
@@ -208,7 +255,12 @@ export function fillNotes(cfg) {
     const { hz, durSec } = targets[k];
     if (!ranked[k].length) { skipped += 1; continue; }
     let done = null, tried = 0, lastErr = null;
-    for (const unit of ranked[k]) {
+    // 渲染回退时优先用**还没被占用的片段**：计划阶段的 138 个首选本来互不相同，
+    // 但首选渲染失败后回退到备选，备选里常常混着别的字已经用过的片段，
+    // 于是成品里反复听到同一段音（实测 138 个位置只用到 97 个不同片段）。
+    const spanOf = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
+    const unusedFirst = [...ranked[k].filter((u) => !renderedSpans.has(spanOf(u))), ...ranked[k].filter((u) => renderedSpans.has(spanOf(u)))];
+    for (const unit of unusedFirst) {
       tried += 1;
       // 目标比音节短很多时，先裁短元音尾部（不变速），而不是整体压缩
       const srcDur = (unit.endSample - unit.startSample) / sampleRate;
@@ -234,6 +286,9 @@ export function fillNotes(cfg) {
     }
     if (!done) { skipped += 1; skipReasons.push({ note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1), candidates: ranked[k].length, reason: lastErr ?? '无候选' }); continue; } // 个别音符失败不阻塞整首，记入报告
     if (tried > 1) retried += 1;
+    // 用**原始单元**做标识：trimUnit 会平移起点，用裁短后的坐标会和候选列表里的
+    // 起点对不上，去重就永远失效。
+    renderedSpans.add(`${done.unit.sourceIndex ?? 0}:${done.unit.startSample}-${done.unit.endSample}`);
     usedSamples.push(done.use.samples);
 
     // 元音起点对齐：新音节里第一段"非拷贝"（即重合成）的起点就是元音起点，

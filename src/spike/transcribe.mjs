@@ -198,28 +198,64 @@ export function postProcess(notes, o = {}) {
  */
 export function charsFromAlignment(aligned, notes, opts = {}) {
   if (!aligned || !Array.isArray(aligned.units) || !aligned.units.length) return [];
+  const units = aligned.units.filter((u) => u.end > u.start);
+
+  // 1) 音符**独占**分配到重叠最大的那个字——否则一个跨字的音符会被相邻两个字各算一次，
+  //    导致同一个音高被唱两遍、时间轴上还互相重叠。
+  const owner = new Array(notes.length).fill(-1);
+  const bestOv = new Array(notes.length).fill(0);
+  for (let i = 0; i < notes.length; i += 1) {
+    const n = notes[i];
+    const a = n.startSec, b = n.startSec + n.durSec;
+    for (let j = 0; j < units.length; j += 1) {
+      const ov = Math.min(b, units[j].end) - Math.max(a, units[j].start);
+      if (ov > bestOv[i]) { bestOv[i] = ov; owner[i] = j; }
+    }
+  }
+
+  // 2) 每个字收集属于自己的音符
+  const perChar = units.map(() => []);
+  for (let i = 0; i < notes.length; i += 1) {
+    if (owner[i] >= 0 && bestOv[i] > 0) perChar[owner[i]].push(notes[i]);
+  }
+
+  // 3) 没有浊音音符的字（多为短促清音或气声）不再直接丢弃——
+  //    把它并进前一个字的时间范围（首字则并进后一个字）。
+  //    直接丢掉会在旋律上留下空洞，实测 156 个字里丢了 42 个（27%），
+  //    听感上就是"唱着唱着断一下"。
+  const merged = units.map((u, i) => ({ start: u.start, end: u.end, text: u.text, chars: [u.text], notes: perChar[i].slice() }));
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (let i = 0; i < merged.length; i += 1) {
+      if (merged[i].notes.length || merged.length === 1) continue;
+      const prev = merged[i - 1], next = merged[i + 1];
+      // 优先并进前一个字，其次后一个字
+      const target = prev ?? next;
+      if (!target) continue;
+      target.start = Math.min(target.start, merged[i].start);
+      target.end = Math.max(target.end, merged[i].end);
+      target.chars.push(merged[i].text);
+      merged[i].dropped = true;
+    }
+  }
+
   const out = [];
-  for (const u of aligned.units) {
-    const a = u.start, b = u.end;
-    if (!(b > a)) continue;
-    // 落在字的时间范围内的音符（重叠超过一半才算）
-    const inside = notes.filter((n) => {
-      const ov = Math.min(b, n.startSec + n.durSec) - Math.max(a, n.startSec);
-      return ov > 0 && ov >= 0.5 * Math.min(n.durSec, b - a);
-    });
-    if (!inside.length) continue; // 这个字没有可用的浊音音符（清音/气声），不填
+  for (const m of merged) {
+    if (m.dropped || !m.notes.length) continue;
+    // 多字合并后取时长加权音高
     let wsum = 0, msum = 0, f0sum = 0;
-    for (const n of inside) { wsum += n.durSec; msum += n.midi * n.durSec; f0sum += n.f0 * n.durSec; }
+    for (const n of m.notes) { wsum += n.durSec; msum += n.midi * n.durSec; f0sum += n.f0 * n.durSec; }
+    if (!(wsum > 0)) continue;
     const midi = msum / wsum;
     out.push({
-      text: u.text,
-      startSec: +a.toFixed(3),
-      durSec: +(b - a).toFixed(3),
+      text: m.chars.join(''),
+      startSec: +m.start.toFixed(3),
+      durSec: +(m.end - m.start).toFixed(3),
       midi: +midi.toFixed(2),
       midiRounded: Math.round(midi),
       f0: +(f0sum / wsum).toFixed(2),
-      noteCount: inside.length,
-      notes: inside.map((n) => ({ startSec: n.startSec, durSec: n.durSec, midiRounded: n.midiRounded })),
+      noteCount: m.notes.length,
+      chars: m.chars.length,
+      notes: m.notes.map((n) => ({ startSec: n.startSec, durSec: n.durSec, midiRounded: n.midiRounded })),
     });
   }
   return out;

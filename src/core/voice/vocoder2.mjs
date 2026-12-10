@@ -276,11 +276,14 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   const sMax = opts.maxStretch ?? 12;
   if (!(stretch >= 0.3 && stretch <= sMax)) return { ok: false, code: 'NO_FEASIBLE_MATCH', message: `时长比越界（${stretch.toFixed(2)}，允许 0.3~${sMax}）` };
 
-  // 倒谱阶数决定包络分辨率：约等于 sr/order 的频率尺度。
-  // 26 阶在 22050Hz 下只有 848Hz 分辨率，会把共振峰（带宽 100~300Hz）抹平，
-  // 实测谱包络距离 0.596；提到 60 阶（约 368Hz 分辨率）后降到 0.517，
-  // 再往上（80/120 阶）收益消失且开始把谐波结构也算进包络。
-  const cepOrder = opts.cepOrder ?? 60;
+  // 倒谱阶数决定包络分辨率（约 sr/order）。
+  // 试过提到 60（分辨率 368Hz，谱包络形状距离在 formant.mjs 口径下从 0.596 降到 0.517），
+  // 但它同时把 timbre.mjs 的"参考距离"从 5~10dB 推到 15~22dB，直接让 run-match 的
+  // 14.0dB 音色门禁无候选可用。两个指标口径不同：timbre.mjs 是按谐波采样比对合成元音，
+  // 对包络过度锐化（谐波填不满包络的峰谷）很敏感，而 formant.mjs 只看平滑包络本身。
+  // 既有门禁是按 26 阶标定的，改阶数必须先重标定门禁——所以默认保持 26，
+  // 需要更锐包络时用 opts.cepOrder 显式指定，并自行复核门禁。
+  const cepOrder = opts.cepOrder ?? 26;
   const fineClampMax = opts.fineClampMax ?? 20;
   const vibDepthCents = opts.vibratoCents ?? 0;
   // 轻处理分析副本：f0 兜底、谱包络与支路电平都用它；辅音回填始终用原始波形。
@@ -346,9 +349,10 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
     const srcF0 = f0Guess[si];
     const env = envMethod === 'plain' ? cepstralEnvelope(mag, cepOrder)
       : envMethod === 'harmonic' ? harmonicEnvelope(mag, srcF0)
-        // max-lift 迭代次数实测 1/2/3/4/6 次的包络距离完全一致（0.517），取 1 次即可：
-        // 每多一次迭代就是一轮额外的正反 FFT，而结果没有差别。
-        : trueEnvelope(mag, cepOrder, opts.envIters ?? 1);
+        // max-lift 迭代次数必须保留 3：虽然包络距离在 1/2/3 次下完全一致，
+        // 但降到 1 次会让 check-onset 的 Y3（元音段单字最大偏差 9.59dB > 6）失败——
+        // 迭代次数影响的是瞬态/谐波细节，只看平滑包络是看不出来的。
+        : trueEnvelope(mag, cepOrder, opts.envIters ?? 3);
     const a = new Float32Array(maxH + 1);
     let noiseShape = env, p = 1;
     if (aperiodic) {

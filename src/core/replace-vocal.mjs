@@ -1,4 +1,4 @@
-// 职责：通用的人声替换——保留原曲伴奏（逐样本不动），只把人声按对齐后的时间叠上去。
+﻿// 职责：通用的人声替换——保留原曲伴奏（逐样本不动），只把人声按对齐后的时间叠上去。
 //
 // 三个通用步骤，都与具体曲目无关：
 //   1. alignMelody  ：用谱通量起音包络估计伴奏的速度与相位，把旋律的音符边界对到伴奏上；
@@ -437,7 +437,11 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
     const stretchMin = opts.stretchMin ?? 0.3, stretchMax = opts.stretchMax ?? 12;
     const nd = opts.noteDurRange;
     const spanMin = nd ? Math.min(...nd) / stretchMax : (opts.spanMinDurSec ?? 0.06);
-    const spanMax = nd ? Math.max(...nd) / stretchMin : (opts.spanMaxDurSec ?? 3.5);
+    // 跨度时长上限还要再压一刀：按 noteDur/stretchMin 算，长音会推出几秒的跨度，
+    // 而每个跨度都要跑完整的单元分析。超过 1.5s 的音节本来就该靠"延音"承担，
+    // 不必真的去扫那么长的源片段（实测不设上限时扫描从 25s 涨到 123s）。
+    const spanMaxRaw = nd ? Math.max(...nd) / stretchMin : (opts.spanMaxDurSec ?? 3.5);
+    const spanMax = Math.min(spanMaxRaw, opts.spanMaxCapSec ?? 1.5);
     const spans = unitsFromAlignment(opts.aligned, {
       maxGroup: opts.maxGroup ?? 12,
       minDurSec: Math.max(0.05, spanMin),
@@ -516,7 +520,7 @@ export function planUnits(targets, units, opts = {}) {
   const sMin = opts.stretchMin ?? 0.3, sMax = opts.stretchMax ?? 12;
   // 每个位置保留多少个候选供渲染时重试。太少会让去重后列表变空、
   // 迫使同一段源音频被反复复用（实测 keep=5 时 112 个位置只用到 71 个不同片段）。
-  const keep = opts.keep ?? 16;
+  const keep = opts.keep ?? 32;
   const shiftCost = opts.shiftCost ?? 0.08;
   // 一个音应当只唱一个字。多字组合虽然能满足时长，但听感上是一个音里塞了好几个音节，
   // 吐字会糊（实测字错误率 86.8%）——所以给多字单位加惩罚，能用单字就不用组合。
@@ -556,25 +560,40 @@ export function planUnits(targets, units, opts = {}) {
   // splice 会让 all 里缓存的索引失效（实测抛 TypeError）。
   const takenSpans = new Set();
   const spanKey = (u) => `${u.sourceIndex ?? 0}:${u.startSample}-${u.endSample}`;
+  // 已用次数：光按"字数预算"约束不够——所有位置的最优解往往落在同一批片段上，
+  // 结果就是反复听见同一段音（实测复制率 49%）。直接对"这段源音频已被用几次"加惩罚，
+  // 逼系统去挑次优但没被用过的片段。
+  const spanUse = new Map();
+  const spanPenalty = opts.spanReuseCost ?? 25.0;
   const canRemove = pool.length > targets.length * 2;
   for (const { i } of order) {
     const hz = targets[i].hz, durSec = targets[i].durSec;
     const scored = [];
     for (const { i: ui, st } of all[i]) {
       const u = pool[ui];
-      if (canRemove && takenSpans.has(spanKey(u))) continue;
-      const t = u.text;
+      // 不再硬排除已用片段：硬排除会让排在后面的位置一个候选都不剩（进而被迫复用），
+      // 改成下面按"已用次数"加罚分，让系统在"换一段"和"音高更准"之间自己权衡。
+      // 字数预算按**音源**分别计：不同录音说同一个字，音色完全不同，
+      // 混在一起计数会逼着系统复用同一段源音频（实测复制率 54%）。
+      const t = u.text ? `${u.sourceIndex ?? 0}:${u.text}` : null;
       const times = t ? (used.get(t) ?? 0) : 0;
       if (t && times >= textBudget) continue;
       const out = st < preferLo || st > preferHi;
+      const times2 = spanUse.get(spanKey(u)) ?? 0;
       const penalty = (out ? stretchCost * Math.abs(Math.log2(st)) : 0) + reuseCost * times;
-      scored.push({ i: ui, val: scoreOf(u) - shiftCost * Math.abs(12 * Math.log2(hz / u.f0Median)) - penalty });
+      // 已用过的片段每个加 spanPenalty 分，鼓励换一段
+      const spanPen = spanPenalty * times2;
+      scored.push({ i: ui, val: scoreOf(u) - shiftCost * Math.abs(12 * Math.log2(hz / u.f0Median)) - penalty - spanPen });
     }
     scored.sort((a, b) => b.val - a.val);
     result[i] = scored.slice(0, keep).map((s) => pool[s.i]);
     if (scored.length) {
       const top = pool[scored[0].i];
-      if (top.text) used.set(top.text, (used.get(top.text) ?? 0) + 1);
+      if (top.text) {
+        const key = `${top.sourceIndex ?? 0}:${top.text}`;
+        used.set(key, (used.get(key) ?? 0) + 1);
+      }
+      spanUse.set(spanKey(top), (spanUse.get(spanKey(top)) ?? 0) + 1);
       if (canRemove) takenSpans.add(spanKey(top));
     }
   }
