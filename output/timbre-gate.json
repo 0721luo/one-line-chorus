@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T23:19:22.688Z",
+  "generatedAt": "2026-12-10T23:20:41.765Z",
   "V": -0.02857142857142847,
   "pass": true,
   "terms": [
@@ -11,14 +11,14 @@
     },
     {
       "name": "Y3 元音中位（med/3）",
-      "excess": -0.62,
-      "raw": "1.14dB / 3dB",
+      "excess": -0.2667,
+      "raw": "2.2dB / 3dB",
       "samples": 8
     },
     {
       "name": "Y3 元音单字（max/6）",
-      "excess": -0.175,
-      "raw": "4.95dB / 6dB",
+      "excess": -0.1983,
+      "raw": "4.81dB / 6dB",
       "samples": 8
     },
     {

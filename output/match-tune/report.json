@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T23:18:08.469Z",
+  "generatedAt": "2026-12-10T23:22:28.174Z",
   "contractVersion": "v2",
   "sampleRate": 22050,
   "song": {
@@ -253,7 +253,7 @@
       "shiftSemitones": 1.9971556333411045,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.086643553397977,
+      "timbreDistanceDb": 4.152562105838004,
       "timbreVerified": true
     },
     {
@@ -275,7 +275,7 @@
       "shiftSemitones": 1.9937520945022604,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 10.397021193212701,
+      "timbreDistanceDb": 9.759959517979306,
       "timbreVerified": true
     },
     {
@@ -297,7 +297,7 @@
       "shiftSemitones": 1.997169109113126,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.272709236278164,
+      "timbreDistanceDb": 5.256011468435668,
       "timbreVerified": true
     },
     {
@@ -308,7 +308,7 @@
       "shiftSemitones": 4.998334325623663,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 6.4499400522239405,
+      "timbreDistanceDb": 5.414874942645933,
       "timbreVerified": true
     },
     {
@@ -319,7 +319,7 @@
       "shiftSemitones": 1.996910376122953,
       "stretchRatio": 0.9166666666666667,
       "feasible": true,
-      "timbreDistanceDb": 5.00318936453109,
+      "timbreDistanceDb": 4.289210893223214,
       "timbreVerified": true
     },
     {
@@ -336,9 +336,9 @@
   ],
   "totalCost": 58.63414598068356,
   "stats": {
-    "nodes": 266,
-    "pruned": 153,
-    "elapsedMs": 1509.2451,
+    "nodes": 363,
+    "pruned": 218,
+    "elapsedMs": 1505.3011,
     "usableTakeIds": [
       "u2",
       "u3",
@@ -348,10 +348,10 @@
   "pitchErrorsCents": [
     0.37,
     0.59,
-    0.1,
+    0.12,
     0.54,
-    0.39,
-    0.3,
+    0.38,
+    0.31,
     0.41,
     0.55
   ],

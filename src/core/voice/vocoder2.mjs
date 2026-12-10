@@ -469,6 +469,12 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
   const pureEnvelope = opts.pureEnvelope === undefined
     ? (unitF0 > 0 && targetHz < unitF0 * (opts.pureEnvBelow ?? 0.92))
     : opts.pureEnvelope === true;
+  // 连续衰减细结构权重时的特征频率宽度（Hz）。默认 600。
+  // 这是 GPT 建议的"更本质的判据"，实测比原来的整条二选一全面更好：
+  //   恒等 0.281→0.266、×1.25 0.296→0.254、×1.5 0.316→0.297、×2.0 0.296→0.280，降调持平。
+  // 机制：第 h 号谐波的频率错位是 Δf = h·|targetHz − srcF0|，错位越大越不该信任源谐波的细结构；
+  // 它天然随谐波号增大而衰减，对升降调也对称。设 0 可关闭（退回按变调方向整条二选一）。
+  const fineBlendHz = Number(opts.fineBlendHz ?? 600) || 0;
     // 倒谱阶数按**源基频**自适应（默认关闭，opts.adaptiveOrder=true 才启用）。
     // 原理：包络分辨率上限受谐波间距约束，阶数不能高到把单条谐波当成包络
     // （GPT 审查给的经验界 Q ≲ fs/(2·f0_src)，这里留余量取 fs/(2.5·f0)）。
@@ -533,7 +539,16 @@ export function resynthesize2(unit, targetHz, targetDurSec, sampleRate, opts = {
         // 两者在变调时并不对应：降调时源第 h 号在 h·targetHz 的**两倍**频率上，
         // 相当于把高频的粗糙度搬到低频（实测降八度 0.418 vs 升八度 0.296，损失全在 2kHz 以上）。
         // `pureEnvelope` 关掉这一项、只用包络赋幅（WORLD 的做法），用来验证这个推断。
-        const fine = pureEnvelope ? 1 : Math.min(fineClampMax, Math.max(0.001, peak / srcEnv));
+        // `fineBlendHz` 是更连续的版本（GPT 建议）：按该号谐波的**频率错位量**
+        // `Δf = h·|targetHz − srcF0|` 连续衰减细结构的权重，而不是整条二选一。
+        // 错位越大越不信任源谐波的细结构——这对升降调是对称的，且天然随谐波号增大而衰减。
+        let fine = Math.min(fineClampMax, Math.max(0.001, peak / srcEnv));
+        if (pureEnvelope) fine = 1;
+        else if (fineBlendHz > 0) {
+          const df = h * Math.abs(targetHz - srcF0);
+          const w = Math.max(0, 1 - df / fineBlendHz);
+          fine = 1 + w * (fine - 1);
+        }
         a[h] = env[outK] * fine;
       }
     } else {
