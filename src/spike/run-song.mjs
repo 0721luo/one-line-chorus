@@ -216,6 +216,8 @@ fs.writeFileSync(path.join(OUT, `${tag}.json`), JSON.stringify({
   stems: { vocal: sep.vocalPath, accomp: sep.accompPath, cached: sep.cached },
   transcription: { notes: tr.notes, stats: tr.stats },
   timelineKind, charNotes,
+  // 近乎纯伴奏时"成品几乎只有伴奏"这件事必须**机器可读**，不能只打在控制台上
+  instrumentalWarning,
   baselinePath: path.join(OUT, `${tag}-baseline.wav`), ...r,
 }, null, 2), 'utf8');
 console.log(`\n总耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
