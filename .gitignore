@@ -28,3 +28,7 @@ output/long/
 # 本轮新增：运行日志与审查 stderr
 *.log.txt
 output/*.err.txt
+
+# 一次性探测产物
+output/song/probe*
+out-*.json
