@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T12:03:54.695Z",
+  "generatedAt": "2026-12-11T12:45:40.774Z",
   "song": "samples/tigers/BV1BUCwz8Ee6-22k.wav",
   "voice": {
     "candidates": 2183,
@@ -12,7 +12,7 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 22,
+          "prepMs": 21,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 20,
+          "prepMs": 16,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 697,
-          "scanMs": 114,
+          "scanMs": 104,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.401059179802804,
           "separateStrength": 0.16457708783246675,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 25,
+          "prepMs": 23,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 466,
-          "scanMs": 82,
+          "scanMs": 84,
           "scanCached": true
         }
       },
@@ -69,7 +69,7 @@
           "alignedChars": 464,
           "spans": 800,
           "candidates": 524,
-          "scanMs": 93,
+          "scanMs": 76,
           "scanCached": true
         }
       }
@@ -78,7 +78,7 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 22,
+      "prepMs": 21,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
@@ -4556,10 +4556,10 @@
   "reuseWarning": null,
   "baselinePath": "output/song/final-baseline.wav",
   "timings": {
-    "scanMs": 474,
-    "planMs": 1459,
-    "renderMs": 20876,
-    "postMs": 8268
+    "scanMs": 441,
+    "planMs": 1477,
+    "renderMs": 19725,
+    "postMs": 7755
   },
   "contour": {
     "pairs": 137,
@@ -4610,7 +4610,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 163,
-  "renderSynthMs": 15706,
+  "renderSynthMs": 14747,
   "notes": 138,
   "filled": 138,
   "skipped": 0,
@@ -4618,6 +4618,16 @@
   "sameSourcePreference": {
     "applied": 41,
     "gapSec": 0.15
+  },
+  "sustain": {
+    "notes": 0,
+    "totalSec": 0,
+    "maxSec": 0.1,
+    "checks": null
+  },
+  "prePolish": {
+    "vocalRms": 0.13432,
+    "vocalEnergy": 0.007605
   },
   "skipReasons": [],
   "duplicatedSyllables": 0,
@@ -4641,27 +4651,32 @@
   "balance": {
     "mode": "share",
     "targetSharePct": 90.19,
-    "achievedSharePct": 88.49,
-    "errorPct": -1.7,
-    "frameRatioDb": 19.07,
-    "frameRatioTargetDb": 16.07,
+    "achievedSharePct": 89.88,
+    "errorPct": -0.31,
+    "frameRatioDb": 37.88,
+    "frameRatioP50Db": 19.7,
+    "frameRatioMaxDb": 60.61,
+    "frameRatioTargetDb": 34.88,
+    "frameRatioTargetP50Db": 16.07,
+    "guardMetric": "p90",
     "frameDeviationDb": 3,
     "guardDb": 3,
-    "limitedBy": "guardrail",
-    "gainDb": -4.82,
+    "limitedBy": "guardrail-high",
+    "guardExcessDb": 0,
+    "gainDb": -4.19,
     "source": "original",
     "energyCap": null
   },
   "levels": {
-    "vocalRms": 0.0684,
+    "vocalRms": 0.0736,
     "accompRms": 0.0289,
-    "vocalOverAccompDb": 19.07,
-    "vocalSharePct": 88.49,
+    "vocalOverAccompDb": 37.88,
+    "vocalSharePct": 89.88,
     "targetRatioDb": null,
     "fallbackDb": 6
   },
-  "peak": 0.545,
-  "accompanimentMaxSampleDiff": 1.4901161193847656e-8,
+  "peak": 0.586,
+  "accompanimentMaxSampleDiff": 2.9802322387695312e-8,
   "pitch": {
     "medianCents": 1.2,
     "maxCents": 22.87,
@@ -7430,5 +7445,5 @@
     }
   ],
   "deliveredAs": "final",
-  "deliveredAt": "2026-12-11T12:07:15.114Z"
+  "deliveredAt": "2026-12-11T12:47:22.109Z"
 }

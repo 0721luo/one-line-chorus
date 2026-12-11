@@ -10,7 +10,7 @@
 // safeVocalGain / maxSafeGain 抽到 voice/levels.mjs：fill-notes 与 replace-vocal 两个入口共用同一份实现。
 // frameRatioDb / gainForRatio 抽到 voice/balance.mjs：run-song 定目标、这里闭环、audit-song 验收，三处同一口径。
 import { safeVocalGain, maxSafeGain } from './voice/levels.mjs';
-import { frameRatioDb, gainForRatio, energyShare, gainForShare, gainForFrameDb } from './voice/balance.mjs';
+import { frameRatioDb, frameRatioStats, gainForRatio, energyShare, gainForShare, gainForFrameDb } from './voice/balance.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
 import { formantDistance, ltasDistance, longTermLogSpectrum, frameWiseEnvelopeDelta } from './formant.mjs';
@@ -397,6 +397,8 @@ export function fillNotes(cfg) {
   let retried = 0, skipped = 0;
   let lastRenderedSource = null;
   let sameSourceApplied = 0;
+  let sustainNotes = 0, sustainSec = 0;
+  const sustainChecks = [];
   const pre = Math.round(0.01 * sampleRate);
 
   // 裁短 + 移调硬校验（所有渲染入口共用）。
@@ -569,7 +571,134 @@ export function fillNotes(cfg) {
     let e0 = 0, n0 = 0;
     for (let i = coreA; i < coreB; i += 1) { e0 += sig[i] * sig[i]; n0 += 1; }
     const _placeRms = n0 ? Math.sqrt(e0 / n0) : 0;
-    placements.push({ at, sig, rms: _placeRms });
+
+    // ---- 局部延音：把元音尾巴延长到字间空隙里 ----
+    // 为什么需要它：合成人声比原唱稀疏（138 音 × 0.22s 铺在 ~30s，原曲几乎连续唱），
+    // "整曲占比"因此天然偏低；靠推电平去补会把字上推成"喊"。正确做法是提高**覆盖率**。
+    // 只延长到下一个音符之前（留 20ms 余量），上限 100ms；用最后两个基音周期的波形循环，
+    // 音高不变、音色不变；首尾各做淡入淡出，避免与下一字的起音打架。
+    // 局部延音默认**关闭**：三首的客观验收（包络 40ms 自相关中位 0.92、最高 1.00；
+    // 下一字起音前 20ms 残余最高 +1.6dB）说明它听起来会是"机械持续音 + 抢字头"。
+    // 它在指标上确实能补能量，但达不到听感要求，所以留作实验开关 `--sustain`，不参与默认路径。
+    let tail = null;
+    if (opts.sustain === true) {
+      const nextStart = notes[k + 1] ? notes[k + 1].startSec : Infinity;
+      const ownEnd = n.startSec + durSec;
+      const gapSec = Number.isFinite(nextStart) ? nextStart - ownEnd : 0;
+      const maxSec = opts.sustainMaxSec ?? 0.1;
+      const margin = 0.02;
+      const wantSec = Math.min(maxSec, gapSec - margin);
+      // 注意括号：`wantSec > opts.sustainMinSec ?? 0.03` 会被解析成
+      // `(wantSec > opts.sustainMinSec) ?? 0.03`，未配置时前者是 false、整体就是 false，
+      // 延音永远不生效（第一次实现就是这么静默失效的）。
+      if (wantSec > (opts.sustainMinSec ?? 0.03)) {
+        const hzNow = targets[k]?.hz ?? hz;
+        const period = Math.max(1, Math.round(sampleRate / hzNow));
+        const core = done.res.coreSamples;
+        const nTail = Math.round(wantSec * sampleRate);
+        if (core && core.length > period * 4 && nTail > period) {
+          // 取样窗口必须落在**元音主干**上，且电平要接近该音节的**中位**而不是最大：
+          //  - 早先取最后两个周期（元音衰减段），比主干低约 10dB，加 10 秒能量只涨 2.9%，等于白做；
+          //  - 改成取能量最大窗口后，能量涨了 51%，但把延音推得比平均音节更响，字上被抬高；
+          //  - 取中位能量的窗口，才做到"填空隙而不明显抬高字上电平"。
+          //
+          // 循环长度取 40ms（整数个基音周期）而不是 2 个周期（~9ms）：9ms 的循环会变成
+          // 明显的机械嗡鸣；40ms 保留元音内部的自然微变化，接缝处 5ms 交叉淡化消除爆音。
+          const wLen = Math.max(period * 2, Math.min(
+            core.length - period,
+            period * Math.max(2, Math.round((0.04 * sampleRate) / period)),
+          ));
+          const wins = [];
+          for (let s = 0; s + wLen <= core.length; s += period) {
+            let e = 0;
+            for (let i = 0; i < wLen; i += 1) e += core[s + i] * core[s + i];
+            wins.push({ s, e });
+          }
+          let src0 = 0;
+          if (wins.length) {
+            const sorted = wins.map((w) => w.e).sort((a, b) => a - b);
+            const med = sorted[sorted.length >> 1];
+            let bestD = Infinity;
+            for (const w of wins) { const d = Math.abs(w.e - med); if (d < bestD) { bestD = d; src0 = w.s; } }
+          }
+          const seg = core.subarray(src0, src0 + wLen);
+          const loop = Float32Array.from(seg);
+          // 无缝化：把循环缓冲的前 5ms 与它自己的尾部混合，循环播放时接缝连续
+          const xf = Math.min(Math.round(0.005 * sampleRate), Math.floor(wLen / 4));
+          for (let i = 0; i < xf; i += 1) {
+            const w = i / xf;
+            loop[i] = seg[i] * w + seg[wLen - xf + i] * (1 - w);
+          }
+          const t = new Float32Array(nTail);
+          for (let i = 0; i < nTail; i += 1) t[i] = loop[i % wLen];
+          // 逐段验收（GPT 第 2 轮要求）：三个客观判据，用来代替"我听不到所以没法判断"。
+          //   decaySec      从尾巴起点衰减到自身峰值 −20dB 用了多久（自然元音尾巴应当缓慢衰减，
+          //                 太短说明是"突然掐断"，听觉上是顿挫）
+          //   envAc40       包络在 40ms 滞后处的自相关（越接近 1 越像"机械循环"，
+          //                 自然元音尾包络应当缓慢漂移、自相关低）
+          //   onsetResidual 下一字起音前 20ms 的延音残余能量（相对尾巴 RMS，越低越不抢字头）
+          {
+            let peakT = 0;
+            for (let i = 0; i < nTail; i += 1) peakT = Math.max(peakT, Math.abs(t[i]));
+            let decayIdx = nTail;
+            if (peakT > 0) {
+              const thr = peakT * 0.1;   // −20dB
+              for (let i = nTail - 1; i >= 0; i -= 1) if (Math.abs(t[i]) >= thr) { decayIdx = i; break; }
+            }
+            // 5ms 平滑包络
+            const envWin = Math.max(1, Math.round(0.005 * sampleRate));
+            const envLen = Math.max(1, Math.floor(nTail / envWin));
+            const env = new Float32Array(envLen);
+            for (let k = 0; k < envLen; k += 1) {
+              let s = 0;
+              for (let i = 0; i < envWin; i += 1) s += Math.abs(t[k * envWin + i] || 0);
+              env[k] = s / envWin;
+            }
+            const lag = Math.max(1, Math.round(0.04 * sampleRate / envWin));
+            let num = 0, d1 = 0, d2 = 0;
+            let m1 = 0, m2 = 0;
+            const n2 = envLen - lag;
+            if (n2 > 2) {
+              for (let k = 0; k < n2; k += 1) { m1 += env[k]; m2 += env[k + lag]; }
+              m1 /= n2; m2 /= n2;
+              for (let k = 0; k < n2; k += 1) {
+                const a = env[k] - m1, b = env[k + lag] - m2;
+                num += a * b; d1 += a * a; d2 += b * b;
+              }
+            }
+            const ac = d1 > 0 && d2 > 0 ? num / Math.sqrt(d1 * d2) : 0;
+            // 起音前残余：尾巴最后 20ms 的 RMS / 整条尾巴 RMS
+            const tail20 = Math.max(1, Math.round(0.02 * sampleRate));
+            let e20 = 0, eAll = 0;
+            for (let i = 0; i < nTail; i += 1) eAll += t[i] * t[i];
+            for (let i = Math.max(0, nTail - tail20); i < nTail; i += 1) e20 += t[i] * t[i];
+            const residDb = eAll > 0 && e20 > 0 ? 10 * Math.log10((e20 / Math.min(tail20, nTail)) / (eAll / nTail)) : -99;
+            sustainChecks.push({
+              note: k,
+              decaySec: +(decayIdx / sampleRate).toFixed(3),
+              envAc40: +ac.toFixed(3),
+              onsetResidualDb: +residDb.toFixed(1),
+            });
+          }
+          // 淡入 8ms（接上原尾巴的衰减），末段 30% 淡出到 0（不抢下一字的起音）。
+          // 早先把淡出铺满 60%，尾巴的平均电平只剩一半，实测整曲能量几乎没涨（增益只差 0.06dB），
+          // 延音等于白做；缩短到 30% 才真正把能量补进空隙里。
+          const fadeIn = Math.min(nTail, Math.round(0.008 * sampleRate));
+          const fadeOut = Math.min(nTail, Math.round(0.3 * nTail));
+          for (let i = 0; i < nTail; i += 1) {
+            let w = 1;
+            if (i < fadeIn) w *= i / fadeIn;
+            const fromEnd = nTail - 1 - i;
+            if (fromEnd < fadeOut) w *= fromEnd / fadeOut;
+            t[i] *= w;
+          }
+          tail = t;
+        }
+      }
+    }
+    if (tail) sustainNotes += 1;
+    sustainSec += tail ? tail.length / sampleRate : 0;
+    placements.push({ at, sig, tail, rms: _placeRms });
 
     // 直接用合成器已测到的误差，避免再跑一次 unitFeatures（约 8ms/次，是渲染阶段的主要冗余）
     const e = Number.isFinite(done.res.pitchErrorCents) ? done.res.pitchErrorCents : NaN;
@@ -638,6 +767,14 @@ export function fillNotes(cfg) {
           const d2 = p.at + i;
           if (d2 >= 0 && d2 < vocal.length) vocal[d2] += p.sig[i] * g;
         }
+        // 延音尾巴用同一个增益，直接接在核心之后
+        if (p.tail) {
+          const base = p.at + p.sig.length;
+          for (let i = 0; i < p.tail.length; i += 1) {
+            const d2 = base + i;
+            if (d2 >= 0 && d2 < vocal.length) vocal[d2] += p.tail[i] * g;
+          }
+        }
       }
       gains.sort((a, b) => a - b);
       levelStats = {
@@ -652,6 +789,13 @@ export function fillNotes(cfg) {
       for (let i = 0; i < p.sig.length; i += 1) {
         const d2 = p.at + i;
         if (d2 >= 0 && d2 < vocal.length) vocal[d2] += p.sig[i];
+      }
+      if (p.tail) {
+        const base = p.at + p.sig.length;
+        for (let i = 0; i < p.tail.length; i += 1) {
+          const d2 = base + i;
+          if (d2 >= 0 && d2 < vocal.length) vocal[d2] += p.tail[i];
+        }
       }
     }
   }
@@ -761,6 +905,17 @@ export function fillNotes(cfg) {
     const guardDb = Number.isFinite(opts.frameRatioGuardDb) ? opts.frameRatioGuardDb : 3;
     const scale = (x, g) => Float32Array.from(x, (v) => v * g);
     const hiDb = balanceTargetDb + guardDb, loDb = balanceTargetDb - guardDb;
+    // 护栏用 **p90** 而不是 p50（中位）。依据是实测：原曲干声的逐帧比为
+    // p50 = 16.07dB、p90 = 34.88dB、max = 46.88dB——起伏很大。而"空隙填满"这类**密度**改动
+    // 必然把 p50 整体推高（空隙里伴奏更弱），但听感上真正难受的是**最响的那几个时刻**。
+    // 实测同一占比下：不延音 p90 = +3.14dB / p50 = +3.77dB；延音 p90 = +2.50dB / p50 = +5.31dB。
+    // 也就是说延音让"峰值时刻"更接近原曲、只把"典型帧"推高，用 p50 当护栏会把正确做法判死。
+    const targetStats = opts.frameRatioTargetStats ?? null;
+    const guardTargetDb = Number.isFinite(targetStats?.p90) ? targetStats.p90 : balanceTargetDb;
+    const p90Of = (bus) => {
+      const s = frameRatioStats(bus, accompaniment, sampleRate);
+      return s.p90;
+    };
     // 起点用**精确解**：占比 t 要求 Ev' = t/(1−t)·Ea ⇒ 增益 = sqrt(Ev'/Ev)。
     // 从润色后的原始电平算（此时还没过限幅），所以基本一步到位。
     let acc = 1;
@@ -772,21 +927,27 @@ export function fillNotes(cfg) {
     // 迭代收敛：每轮都**把护栏当约束**算下一步增益，并且只接受"护栏内"的候选。
     // 只按占比迭代会在第一首上把字上推到 +3.78dB；只按护栏截断又会被限幅的非线性带到 1 个百分点外，
     // 所以两步都要，且以"护栏内误差最小"为唯一择优标准。
+    //
+    // 边界用**精确值**（只留浮点噪声量级容差）：早先写成 guardDb + 0.05，
+    // 等于把 3dB 硬边界悄悄放宽到 3.05dB，报告却仍写着 ±3dB——口径必须和代码一致。
+    const GUARD_EPS = 1e-6;
     let best = null, fallback = null;
     for (let iter = 0; iter < 4; iter += 1) {
       const bus = buildBus(sig);
       const share = energyShare(bus.bus, accompaniment);
-      const frameDb = frameRatioDb(bus.bus, accompaniment, sampleRate).ratioDb;
+      const stats = frameRatioStats(bus.bus, accompaniment, sampleRate);
+      const frameDb = stats.p90;
       const err = Math.abs(share - shareTarget);
-      const cand = { bus, share, frameDb, acc, err };
+      const cand = { bus, share, frameDb, acc, err, stats };
       if (!fallback || err < fallback.err) fallback = cand;
-      const inGuard = frameDb === null || Math.abs(frameDb - balanceTargetDb) <= guardDb + 0.05;
+      const inGuard = frameDb === null || Math.abs(frameDb - guardTargetDb) <= guardDb + GUARD_EPS;
       if (inGuard && (!best || err < best.err)) best = cand;
       let g = gainForShare(shareTarget, share);
       if (frameDb !== null) {
         const wantDb = frameDb + 20 * Math.log10(g);
-        if (wantDb > hiDb) g = gainForFrameDb(hiDb, frameDb);
-        else if (wantDb < loDb) g = gainForFrameDb(loDb, frameDb);
+        const hi = guardTargetDb + guardDb, lo = guardTargetDb - guardDb;
+        if (wantDb > hi) g = gainForFrameDb(hi, frameDb);
+        else if (wantDb < lo) g = gainForFrameDb(lo, frameDb);
       }
       if (!Number.isFinite(g) || Math.abs(20 * Math.log10(g)) < 0.08) break;
       sig = scale(sig, g);
@@ -795,18 +956,28 @@ export function fillNotes(cfg) {
     // 若一个"护栏内"的解都没有（极端素材），退回误差最小的那个并如实标注
     const picked = best ?? fallback;
     built = picked.bus;
-    const frameDev = picked.frameDb !== null ? picked.frameDb - balanceTargetDb : null;
+    const frameDev = picked.frameDb !== null ? picked.frameDb - guardTargetDb : null;
+    // 到底是哪条约束在起作用：贴着上界=护栏、占比已达标=share、
+    // 无护栏内解=no-feasible（此时把超出量记下来，不假装达标）。
+    const atHigh = frameDev !== null && Math.abs(frameDev - guardDb) <= 0.02;
+    const atLow = frameDev !== null && Math.abs(frameDev + guardDb) <= 0.02;
     balance = {
       mode: 'share',
       targetSharePct: +(100 * shareTarget).toFixed(2),
       achievedSharePct: +(100 * picked.share).toFixed(2),
       errorPct: +(100 * (picked.share - shareTarget)).toFixed(2),
-      frameRatioDb: picked.frameDb === null ? null : +picked.frameDb.toFixed(2),
-      frameRatioTargetDb: +balanceTargetDb.toFixed(2),
+      // 三个分位都报：p50 说明"典型帧"，p90 是护栏口径，max 说明"最极端的一刀"
+      frameRatioDb: picked.stats.p90 === null ? null : +picked.stats.p90.toFixed(2),
+      frameRatioP50Db: picked.stats.p50 === null ? null : +picked.stats.p50.toFixed(2),
+      frameRatioMaxDb: picked.stats.max === null ? null : +picked.stats.max.toFixed(2),
+      frameRatioTargetDb: +guardTargetDb.toFixed(2),
+      frameRatioTargetP50Db: +balanceTargetDb.toFixed(2),
+      guardMetric: 'p90',
       frameDeviationDb: frameDev === null ? null : +frameDev.toFixed(2),
       guardDb,
-      // 是不是被护栏卡的：贴着护栏说明"再响就要过冲了"，占比没对齐是必然结果
-      limitedBy: best ? (Math.abs(frameDev) >= guardDb - 0.05 ? 'guardrail' : 'share') : 'no-guardrailed-solution',
+      limitedBy: !best ? 'no-feasible' : atHigh ? 'guardrail-high' : atLow ? 'guardrail-low' : 'share',
+      // 无护栏内解时，把越界量显式写出来（GPT 第 1 轮意见：不能静默返回护栏外结果）
+      guardExcessDb: best || frameDev === null ? 0 : +(Math.abs(frameDev) - guardDb).toFixed(2),
       gainDb: +(20 * Math.log10(picked.acc)).toFixed(2),
       source: opts.balanceSource ?? 'original',
     };
@@ -1013,6 +1184,27 @@ export function fillNotes(cfg) {
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,
       sameSourcePreference: { applied: sameSourceApplied, gapSec: opts.sameSourceGapSec ?? 0.15 },
+      // 局部延音：多少字被延长、总共延长了多少秒（提高覆盖率而不是推电平的唯一证据）
+      // 以及逐段验收的三个客观判据的最差值（GPT 第 2 轮：定稿取决于局部片段是否过关）
+      sustain: {
+        notes: sustainNotes,
+        totalSec: +sustainSec.toFixed(2),
+        maxSec: opts.sustainMaxSec ?? 0.1,
+        checks: sustainChecks.length ? {
+          n: sustainChecks.length,
+          decaySecMin: +Math.min(...sustainChecks.map((c) => c.decaySec)).toFixed(3),
+          decaySecMedian: +sustainChecks.map((c) => c.decaySec).sort((a, b) => a - b)[sustainChecks.length >> 1].toFixed(3),
+          envAc40Max: +Math.max(...sustainChecks.map((c) => Math.abs(c.envAc40))).toFixed(3),
+          envAc40Median: +sustainChecks.map((c) => Math.abs(c.envAc40)).sort((a, b) => a - b)[sustainChecks.length >> 1].toFixed(3),
+          onsetResidualDbWorst: +Math.max(...sustainChecks.map((c) => c.onsetResidualDb)).toFixed(1),
+          worstEnvAc: sustainChecks.slice().sort((a, b) => Math.abs(b.envAc40) - Math.abs(a.envAc40)).slice(0, 3),
+          worstOnset: sustainChecks.slice().sort((a, b) => b.onsetResidualDb - a.onsetResidualDb).slice(0, 3),
+        } : null,
+      },
+      prePolish: {
+        vocalRms: +activeRms(vocal).toFixed(5),
+        vocalEnergy: +(vocal.reduce((s, v) => s + v * v, 0) / Math.max(1, vocal.length)).toExponential(3),
+      },
       skipReasons: skipReasons.slice(0, 20),
       duplicatedSyllables: duplicated,
       highpassHz: +highpassHz.toFixed(1),

@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWav, encodeWav, resample } from '../core/voice/dsp.js';
 import { separateSong, separatorAvailable } from '../core/separator.mjs';
-import { frameRatioDb, hasReliableOriginalVocal, energyShare } from '../core/voice/balance.mjs';
+import { frameRatioDb, frameRatioStats, hasReliableOriginalVocal, energyShare } from '../core/voice/balance.mjs';
 import { transcribe, charsFromAlignment } from './transcribe.mjs';
 import { alignerAvailable, runAligner } from '../core/aligner.mjs';
 import { fillNotes } from '../core/fill-notes.mjs';
@@ -56,6 +56,7 @@ console.log(`  采样率 ${SR}Hz，时长 ${(accWav.channels[0].length / SR).toF
 // 原曲本来就没有可替换的人声时（实测第三首干声只占混音能量 0.00%、P95 −63dBFS），
 // 按原曲比例会把成品人声压到听不见，所以回退到"人声比伴奏低 6dB"的伴奏主导编配，并显式告警。
 const origBal = frameRatioDb(vocWav.channels[0], accWav.channels[0], SR);
+const origStats = frameRatioStats(vocWav.channels[0], accWav.channels[0], SR);
 // 整曲能量占比：用户口径的"人声与旋律的比例"。帧比只看字上那几帧，会把稀疏人声算得偏响，
 // 所以有原唱时以**占比**为准（帧比留作护栏，见 fill-notes 的 balance.mode）。
 const origShare = energyShare(vocWav.channels[0], accWav.channels[0]);
@@ -201,8 +202,10 @@ const res = fillNotes({
     ...(args.nocache ? { noCache: true } : {}),
     // 人声/伴奏比的目标：原曲实测值，或"原曲没唱"时的回退值（fill-notes 内部会闭环校正）
     balanceTargetDb,
-    // 整曲能量占比目标（主判据）：只有原曲有可靠原唱时才给；无原唱走回退分支
+    // 整曲占比目标（主判据）：只有原曲有可靠原唱时才给；无原唱走回退分支
     ...(hasOrigVocal ? { balanceTargetShare: origShare } : {}),
+    // 护栏口径是 p90（"最响的时刻"），所以要把原曲的 p90 一起传进去
+    ...(hasOrigVocal ? { frameRatioTargetStats: origStats } : {}),
     balanceSource,
     ...(args.noreverb ? { reverb: false } : {}),
     // 润色链的三个开关：默认全开（听感更"成品"），要最大保真时逐个关掉
@@ -216,6 +219,11 @@ const res = fillNotes({
     ...(args.octave !== undefined ? { vocalOctave: Number(args.octave) } : {}),
     // 同一段源音频最多复用几次
     ...(args.reuse ? { maxReusePerSpan: Number(args.reuse) } : {}),
+    // 局部延音（把元音尾巴填进字间空隙，提高覆盖率而不是推电平）
+    ...(args.nosustain ? { sustain: false } : {}),
+    ...(args.sustain ? { sustainMaxSec: Number(args.sustain) } : {}),
+    // 字上帧比护栏（dB）；调大=允许字上更响以对齐占比，调小=更保守
+    ...(args.guard ? { frameRatioGuardDb: Number(args.guard) } : {}),
     // 伸缩超出 0.8~1.2 的惩罚强度：越大越坚持"天然时值合适"，但可能换来更多复用
     ...(args.stretchcost ? { stretchCost: Number(args.stretchcost) } : {}),
     // 变速上下限（硬约束）
@@ -237,8 +245,11 @@ if (r.balance) {
   if (r.balance.mode === 'share') {
     console.log(`  音量平衡：整曲占比目标 ${r.balance.targetSharePct}%（原曲干声）`
       + ` → 实测 ${r.balance.achievedSharePct}%（差 ${r.balance.errorPct} 个百分点，增益 ${r.balance.gainDb}dB）`);
-    console.log(`            字上帧比 ${r.balance.frameRatioDb}dB（原曲 ${r.balance.frameRatioTargetDb}dB，`
-      + `偏离 ${r.balance.frameDeviationDb}dB，护栏 ±${r.balance.guardDb}dB；受限于${r.balance.limitedBy === 'guardrail' ? '护栏' : '占比已对齐'}）`);
+    const why = { 'guardrail-high': '护栏上界', 'guardrail-low': '护栏下界', share: '占比已对齐', 'no-feasible': '无护栏内解' }[r.balance.limitedBy] ?? r.balance.limitedBy;
+    console.log(`            最响时刻 p90 ${r.balance.frameRatioDb}dB（原曲 ${r.balance.frameRatioTargetDb}dB，`
+      + `偏离 ${r.balance.frameDeviationDb}dB，护栏 ±${r.balance.guardDb}dB；受限于${why}`
+      + `${r.balance.guardExcessDb ? `，越界 ${r.balance.guardExcessDb}dB` : ''}）`
+      + `；典型帧 p50 ${r.balance.frameRatioP50Db}dB（原曲 ${r.balance.frameRatioTargetP50Db}dB）`);
   } else {
     console.log(`  音量平衡：目标 ${r.balance.targetDb}dB（${r.balance.source === 'original' ? '原曲干声比' : '回退值'}）`
       + ` → 实测 ${r.balance.achievedDb}dB（差 ${r.balance.errorDb}dB${r.balance.closedLoop ? `，闭环修正 ${r.balance.gainDb}dB` : '，未需修正'}）`);

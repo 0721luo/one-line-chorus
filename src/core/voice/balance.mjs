@@ -84,6 +84,40 @@ export function gainForFrameDb(targetDb, curDb) {
 }
 
 /**
+ * 逐帧比的分位数（p50/p90/max）。
+ * 为什么要分位数：中位数描述"典型状态"，会被"空隙填满"这类密度改动整体推高；
+ * 听感上真正难受的是**最响的那几个时刻**（喊出来、压过伴奏），所以护栏应该盯 p90 / max，
+ * 而不是 p50。这里三个都给，用来判断"到底该卡哪一个"。
+ */
+export function frameRatioStats(vocal, accomp, sampleRate = 44100, opts = {}) {
+  const frameSec = opts.frameSec ?? 0.05;
+  const N = Math.max(1, Math.round(frameSec * sampleRate));
+  const n = Math.min(vocal.length, accomp.length);
+  const rv = [], ra = [];
+  for (let off = 0; off + N <= n; off += N) {
+    let ev = 0, ea = 0;
+    for (let i = 0; i < N; i += 1) { const v = vocal[off + i], a = accomp[off + i]; ev += v * v; ea += a * a; }
+    rv.push(Math.sqrt(ev / N)); ra.push(Math.sqrt(ea / N));
+  }
+  if (!rv.length) return { p50: null, p90: null, max: null, frames: 0, vocalShare: 0, vocalP95Dbfs: null };
+  const sorted = [...rv].sort((a, b) => a - b);
+  const p95v = sorted[Math.floor(sorted.length * 0.95)] ?? sorted.at(-1) ?? 0;
+  const thr = Math.max(1e-6, p95v * 0.01);
+  const per = [];
+  let sv = 0, sa = 0;
+  for (let i = 0; i < rv.length; i += 1) {
+    sv += rv[i] ** 2; sa += ra[i] ** 2;
+    if (rv[i] >= thr) per.push(dB(rv[i]) - dB(Math.max(ra[i], 1e-9)));
+  }
+  per.sort((a, b) => a - b);
+  const share = sv + sa > 0 ? sv / (sv + sa) : 0;
+  const p95 = p95v > 0 ? dB(p95v) : null;
+  if (!per.length) return { p50: null, p90: null, max: null, frames: 0, vocalShare: share, vocalP95Dbfs: p95 };
+  const q = (p) => per[Math.min(per.length - 1, Math.floor(per.length * p))];
+  return { p50: q(0.5), p90: q(0.9), max: per.at(-1), frames: per.length, vocalShare: share, vocalP95Dbfs: p95 };
+}
+
+/**
  * 判断原曲是否"真的有原唱"。
  * 依据：第三首的干声人声只占混音能量 0.00%、50ms 帧 P95 为 −63dBFS，那 190 个音符是从分离残留里扒的。
  * 判据同时看"占比"和"绝对电平"：只看占比会把很轻的真唱误判，只看电平会被压缩过的素材骗。

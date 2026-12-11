@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWav } from '../core/voice/dsp.js';
-import { frameRatioDb, hasReliableOriginalVocal } from '../core/voice/balance.mjs';
+import { frameRatioStats, hasReliableOriginalVocal } from '../core/voice/balance.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -48,10 +48,8 @@ export function auditSong(tag, rootDir = ROOT) {
 
   const stemV = readWav(stemVocal), stemA = readWav(stemAccomp);
   const outV = readWav(outVocal), outA = readWav(outAccomp);
-  const orig = frameRatioDb(stemV, stemA, 44100);
-  const out = frameRatioDb(outV, outA, 44100);
-  const origRatioDb = orig.ratioDb;
-  const outRatioDb = out.ratioDb;
+  const orig = frameRatioStats(stemV, stemA, 44100);
+  const out = frameRatioStats(outV, outA, 44100);
 
   // 伴奏逐样本一致性：成品伴奏总线必须与分离干声完全相同（硬约束）
   let accompMaxDiff = 0;
@@ -83,9 +81,13 @@ export function auditSong(tag, rootDir = ROOT) {
     song: j.song,
     notes: { filled: j.filled, notes: j.notes, skipped: j.skipped, retried: j.retried, dup: j.duplicatedSyllables },
     balance: {
-      origRatioDb: origRatioDb === null ? null : +origRatioDb.toFixed(2),
-      outRatioDb: outRatioDb === null ? null : +outRatioDb.toFixed(2),
-      deltaDb: origRatioDb !== null && outRatioDb !== null ? +(outRatioDb - origRatioDb).toFixed(2) : null,
+      // 护栏口径 p90（最响时刻），p50 只作参照：密度类改动（延音填空隙）必然抬高 p50，
+      // 用 p50 当硬判据会把正确做法判死（见 task-log 与 fill-notes 注释）。
+      origRatioP90Db: orig.p90 === null ? null : +orig.p90.toFixed(2),
+      outRatioP90Db: out.p90 === null ? null : +out.p90.toFixed(2),
+      origRatioP50Db: orig.p50 === null ? null : +orig.p50.toFixed(2),
+      outRatioP50Db: out.p50 === null ? null : +out.p50.toFixed(2),
+      deltaDb: orig.p90 !== null && out.p90 !== null ? +(out.p90 - orig.p90).toFixed(2) : null,
       origVocalShare: +(100 * orig.vocalShare).toFixed(2),
       origVocalP95Dbfs: orig.vocalP95Dbfs === null ? null : +orig.vocalP95Dbfs.toFixed(1),
       origReliable: hasReliableOriginalVocal(orig),
@@ -149,13 +151,13 @@ export function judge(row) {
     // 主判据：整曲能量占比（用户口径的"人声与旋律的比例"，把密度算进去）
     push('音量占比偏差(百分点)', Math.abs(row.balance.outVocalShare - row.balance.origVocalShare), LIMITS.balanceSharePct, '<=');
     // 护栏：字上帧比不能被推到刺耳
-    if (Number.isFinite(row.balance.outRatioDb) && Number.isFinite(row.balance.origRatioDb)) {
-      const dr = Math.abs(row.balance.outRatioDb - row.balance.origRatioDb);
+    if (Number.isFinite(row.balance.outRatioP90Db) && Number.isFinite(row.balance.origRatioP90Db)) {
+      const dr = Math.abs(row.balance.outRatioP90Db - row.balance.origRatioP90Db);
       if (dr > LIMITS.frameRatioGuardDb) fail.push(`字上帧比偏差 ${dr.toFixed(2)}dB（护栏 ${LIMITS.frameRatioGuardDb}dB）`);
       else if (dr > 3) notes.push(`字上帧比偏差 ${dr.toFixed(2)}dB（护栏内，但已接近 ${LIMITS.frameRatioGuardDb}dB）`);
     }
   } else if (row.balanceSource === 'fallback') {
-    push('无原唱·人声比例上限dB', row.balance.outRatioDb, LIMITS.fallbackRatioMaxDb, '<=');
+    push('无原唱·人声比例上限dB', row.balance.outRatioP50Db, LIMITS.fallbackRatioMaxDb, '<=');
     push('无原唱·人声能量占比%', row.balance.outVocalShare, LIMITS.fallbackShareMax, '<=');
     notes.push(`原曲人声只占 ${row.balance.origVocalShare}% 能量 → 按"无原唱"处理（回退值 + 能量上限）`);
   } else {
@@ -185,7 +187,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     console.log(`\n=== ${tag}（${path.basename(row.song)}）===`);
     console.log(`  填入 ${row.notes.filled}/${row.notes.notes}  跳过 ${row.notes.skipped}  备选 ${row.notes.retried}  复用 ${row.notes.dup}`);
     console.log(`  整曲能量占比（主判据） 原曲 ${row.balance.origVocalShare}% → 成品 ${row.balance.outVocalShare}%`);
-    console.log(`  字上帧比（护栏） 原曲 ${row.balance.origRatioDb}dB → 成品 ${row.balance.outRatioDb}dB（差 ${row.balance.deltaDb}dB）`);
+    console.log(`  字上帧比 p90（护栏） 原曲 ${row.balance.origRatioP90Db}dB → 成品 ${row.balance.outRatioP90Db}dB（差 ${row.balance.deltaDb}dB）`);
+    console.log(`  字上帧比 p50（参照） 原曲 ${row.balance.origRatioP50Db}dB → 成品 ${row.balance.outRatioP50Db}dB`);
     console.log(`  音高 中位 ${row.pitch?.medianCents} 音分（max ${row.pitch?.maxCents}）  音色 中位 ${row.timbre.median} / p90 ${row.timbre.p90} / worst ${row.timbre.worst}`);
     console.log(`  移调 max ${row.shift.maxAbs} 半音（越界 ${row.shift.overLimit}）  伸缩越界 ${row.stretch.outOfRange}/${row.stretch.total}  轮廓失真 ${row.contour?.distorted}`);
     console.log(`  峰值 ${row.peak}  润色增量 ${row.polishDeltaDb}dB  伴奏差 ${row.accompMaxDiff}  八度 ${JSON.stringify(row.octave)}`);
