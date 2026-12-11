@@ -16,11 +16,12 @@
 
 ```
 src/core/voice/   dsp.js pitch.js pitch2.mjs octave.mjs vocoder2.mjs synth.mjs
-                  formants.mjs psola.mjs psola2.mjs formantvoc.mjs levels.mjs
+                  formants.mjs psola.mjs psola2.mjs formantvoc.mjs levels.mjs balance.mjs
                   denoise.mjs separate.mjs
 src/core/         analyze.mjs fill-notes.mjs replace-vocal.mjs tune.mjs
                   formant.mjs aligner.mjs match.mjs render.mjs timbre.mjs
 src/spike/        run-song.mjs              端到端成品（下面第 3 步）
+                  audit-song.mjs            成品体检与成品级门禁
                   compare-engines.mjs       引擎对照（源-滤波 vs PSOLA）
                   check-timbre-gate.mjs     合并音色门禁
                   run-match / spectral-check / check-onset / check-denoise
@@ -61,9 +62,9 @@ node src/spike/run-song.mjs --song samples/tigers/BV1BndAYHEjg-22k.wav \
 **伴奏总线与分离结果逐样本完全相同**——这是这个功能的硬约束，可以直接拿文件比对
 （`audit-song` 会同时检查"伴奏与干声一致"和"人声+伴奏=成品"两条）。
 
-**润色层的默认值**：整曲入口用压缩 2:1、混响干湿 0.92/0.08、衰减 0.9s（第 2 轮据此调过）；
-直接调用 `tuneStem` 时仍是这组默认值，但 `tuneStem` 本身的缺省参数保持 4:1 / 0.88/0.12 / 1.2s，
-需要一致就显式传参。
+**润色层的默认值**：整曲入口（`run-song` → `fill-notes`）显式传压缩 2:1、混响干湿 0.92/0.08、
+衰减 0.9s；`tuneStem` 自身的缺省参数仍是 4:1 / 0.88/0.12 / 1.2s（向后兼容别人的直接调用），
+所以**直接调 `tuneStem` 得到的音色会比整曲入口更"重"**，需要一致就显式传参。
 
 常用开关（默认值保证与之前一致，只在你要"最大保真"或调试时用）：
 
@@ -73,7 +74,7 @@ node src/spike/run-song.mjs --song samples/tigers/BV1BndAYHEjg-22k.wav \
 | `--noreverb` / `--nocompress` / `--nopresence` | 依次关掉润色链的混响 / 压缩 / 4.24kHz 凹陷 |
 | `--stretchcost N` | 伸缩超出 0.8~1.2 的惩罚强度（越大越坚持天然时值，但音色会变差） |
 | `--candidates N` | 每个音源的候选扫描上限（越大越少复用，但越慢） |
-| `--srctimbre N` | 音源谱一致性惩罚（默认 15；设 0 退回旧行为：相邻跳变 1.7~2.0dB、换源率 61%~83%） |
+| `--srctimbre N` | 音源谱一致性惩罚（默认 8；设 0 退回旧行为：相邻跳变 1.7~2.0dB、换源率 61%~83%；15 能让跳变更低，但变速越界会从 22% 涨到 46%） |
 
 ### 2) 回归与验收
 
@@ -94,9 +95,10 @@ node src/spike/check-timbre-gate.mjs  # 合并音色门禁（需要先跑 spectr
 node src/spike/audit-song.mjs final song2 song3 --check
 ```
 
-它直接读**落盘文件**（成品人声总线 / 伴奏总线 / 分离干声），不信任 `run-song` 的内联自检，检查八项：
-伴奏逐样本相同、音量比（相对原曲）、音高中位、音色中位、移调越界、润色增量、峰值、
-无原唱场景的双门限（比例 ≤−6dB 且人声占两轨能量 ≤20%）。`--check` 不达标时退出码为 1。
+它直接读**落盘文件**（成品 / 人声总线 / 伴奏总线 / 分离干声），不信任 `run-song` 的内联自检，检查九项：
+伴奏逐样本相同、**三轨可加性**（人声+伴奏=成品，防 PCM 削顶）、音量比（相对原曲）、音高中位、
+音色中位、移调越界、润色增量、峰值、无原唱场景的双门限（比例 ≤−6dB 且人声占两轨能量 ≤20%）。
+`--check` 不达标时退出码为 1。
 
 > 成品级门禁与 `check-timbre-gate` 是两个不同的网：后者只覆盖 `run-match` 那条合成通路，
 > 前者才覆盖三首成品的 `fill-notes` 通路（八度折叠、裁剪、电平、润色、逐样本限幅）。
