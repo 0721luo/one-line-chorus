@@ -30,11 +30,25 @@ const readJson = (p) => {
 };
 
 const match = readJson('output/match-tune/metrics.json');
+
+// `output/web/onset-metrics.json` 是 `check-onset.mjs` 的产物。
+// 早前这里直接读那个文件，于是**只要有人中途用别的参数跑过一次 check-onset，
+// 门禁就会读到过期/来自别的配置的数据**——实测踩过：跑 plain 包络实验时 check-onset
+// 写入了坏指标，之后即使把代码回退，门禁仍然报 FAIL（V=0.887），直到重跑 check-onset 才恢复。
+// 现在改成由门禁自己先跑一遍 check-onset，保证输入与当前代码一致。
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [path.join(HERE, 'check-onset.mjs')], { stdio: 'ignore' });
+  if (r.status !== 0) {
+    console.error('门禁前置：check-onset 运行失败，无法取得 Y3 指标。');
+    process.exit(2);
+  }
+}
 const onset = readJson('output/web/onset-metrics.json');
 
 const missing = [];
 if (!match) missing.push('output/match-tune/metrics.json（先跑 run-match）');
-if (!onset) missing.push('output/web/onset-metrics.json（先跑 check-onset）');
+if (!onset) missing.push('output/web/onset-metrics.json（check-onset 未产出）');
 if (missing.length) {
   console.error('缺少指标文件：');
   for (const m of missing) console.error('  - ' + m);
