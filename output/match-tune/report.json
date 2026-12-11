@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T01:18:37.822Z",
+  "generatedAt": "2026-12-11T01:57:14.905Z",
   "contractVersion": "v2",
   "sampleRate": 22050,
   "song": {
@@ -338,7 +338,7 @@
   "stats": {
     "nodes": 363,
     "pruned": 218,
-    "elapsedMs": 1550.9798,
+    "elapsedMs": 1669.9928,
     "usableTakeIds": [
       "u2",
       "u3",
