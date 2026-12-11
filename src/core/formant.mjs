@@ -128,7 +128,10 @@ export function frameWiseEnvelopeDelta(a, b, sampleRate, N = 2048, opts = {}) {
     ma /= kMax; mb /= kMax;
     let s = 0;
     for (let k = 0; k < kMax; k += 1) { const d = (la[k] - ma) - (lb[k] - mb); s += d * d; }
-    vals.push(Math.sqrt(s / kMax) * 4.3429448); // 幅度比 → dB
+    // cepstralLogEnvelope 返回的是**对数幅度**（ln|X|），换算 dB 要用 20/ln10 = 8.6859。
+    // 早先这里用了功率的系数 4.3429，于是所有 polishDeltaDb 只有真值的一半
+    // （GPT-6.2 审核指出：同文件 LTAS 那处对的是 ln 功率，用 4.3429 才是对的）。
+    vals.push(Math.sqrt(s / kMax) * 8.685889638);
   }
   if (!vals.length) return null;
   vals.sort((x, y) => x - y);

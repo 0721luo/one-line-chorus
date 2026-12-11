@@ -462,9 +462,19 @@ export function collectSyllables(voice, sampleRate, opts = {}) {
       stride: opts.spanStride ?? 1,
       maxCandidates: opts.maxCandidates ?? 600,
     });
-    // 扫描结果按"音源+跨度范围+候选上限"缓存：同批音源反复调参时能跳过最慢的一步
+    // 扫描结果按"音源+跨度范围+候选上限"缓存：同批音源反复调参时能跳过最慢的一步。
+    //
+    // 键里必须含**跨度内容指纹**，不能只放 spans.length：前两首的 spans 都被 maxCandidates
+    // 截到同一个数量、时长范围又相同，于是第二首直接命中第一首的单元集
+    // （实测两首候选数都是 496+697+466+524，第二首本该不同——这是跨曲污染）。
+    const spanFp = (() => {
+      let h = 2166136261;
+      const s = `${opts.aligned?.text ?? ''}|${opts.aligned?.units?.length ?? 0}|${spans[0]?.start?.toFixed(3) ?? ''}|${spans.at(-1)?.end?.toFixed(3) ?? ''}|${spans.length}`;
+      for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16);
+    })();
     const cacheKey = opts.cacheKey
-      ? `.cache/units-${hashKey(`${opts.cacheKey}|${sampleRate}|${spanMin.toFixed(2)}|${spanMax.toFixed(2)}|${spans.length}|${minVoiced}`)}.bin`
+      ? `.cache/units-${hashKey(`${opts.cacheKey}|${sampleRate}|${spanMin.toFixed(2)}|${spanMax.toFixed(2)}|${spans.length}|${spanFp}|${opts.maxCandidates ?? 600}|${minVoiced}`)}.bin`
       : null;
     if (cacheKey && !opts.noCache) {
       const hit = loadUnitCache(cacheKey);

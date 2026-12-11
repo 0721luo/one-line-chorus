@@ -8,7 +8,9 @@
 //  - 峰值约束按逐样本求增益区间，取交集内最大的增益——伴奏不动，只降人声。
 
 // safeVocalGain / maxSafeGain 抽到 voice/levels.mjs：fill-notes 与 replace-vocal 两个入口共用同一份实现。
+// frameRatioDb / gainForRatio 抽到 voice/balance.mjs：run-song 定目标、这里闭环、audit-song 验收，三处同一口径。
 import { safeVocalGain, maxSafeGain } from './voice/levels.mjs';
+import { frameRatioDb, gainForRatio } from './voice/balance.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
 import { formantDistance, ltasDistance, longTermLogSpectrum, frameWiseEnvelopeDelta } from './formant.mjs';
@@ -89,6 +91,10 @@ export function fillNotes(cfg) {
   const { accompaniment, sampleRate, notes: notesIn } = cfg;
   const opts = cfg.opts ?? {};
   const fill = opts.fill ?? 0.95;
+  // 移调硬约束的**当前生效值**：默认 9，兜底轮会临时放宽到 12/15。
+  // 渲染前必须按这个值重验——因为 trimUnit 会重算 f0Median，早先只验未裁剪单元，
+  // 实测放过了一个 22.1 半音的单元（第三首第 56 音）。
+  let shiftLimit = opts.maxShiftSemitones ?? 9;
 
   // 防御：音符时间线必须落在伴奏范围内。
   // 越界的音会被静默丢掉——`vocal[d2]` 的下标检查会跳过它，但 `filled` 仍然照加，
@@ -295,7 +301,13 @@ export function fillNotes(cfg) {
     for (const limit of [base + 3, base + 6]) {
       const r = planUnits(targets, units, { ...opts, maxShiftSemitones: limit, usedTexts, sourceDeviation });
       const m = r.filter((l) => !l.length).length;
-      if (m < missing) { ranked = ranked.map((l, i) => (l.length ? l : r[i])); missing = r.filter((l) => !l.length).length; stats.relaxedShiftLimit = limit; }
+      if (m < missing) {
+        ranked = ranked.map((l, i) => (l.length ? l : r[i]));
+        missing = m;
+        stats.relaxedShiftLimit = limit;
+        // 放宽轮一旦真正生效，渲染端的硬校验也要跟着放宽到这个值，否则"放宽"等于无效。
+        shiftLimit = limit;
+      }
       if (missing === 0) break;
     }
   }
@@ -383,12 +395,41 @@ export function fillNotes(cfg) {
   let totalAttempts = 0, renderMs = 0;
   const spanFails = new Map();
   let retried = 0, skipped = 0;
+  let lastRenderedSource = null;
+  let sameSourceApplied = 0;
   const pre = Math.round(0.01 * sampleRate);
+
+  // 裁短 + 移调硬校验（所有渲染入口共用）。
+  // trimUnit 会从保留窗重算 f0Median，早先只校验未裁剪的单元，
+  // 实测因此放过一个 22.1 半音的单元（第三首第 56 音：目标 307.4Hz、裁后源 85.9Hz）。
+  const trimFor = (unit, hz, durSec) => {
+    const srcDur = (unit.endSample - unit.startSample) / sampleRate;
+    const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+    // ① 裁短后音高漂移过大：说明保留窗的代表性音高和整段不是一回事
+    //    （实测第 56 音裁前 ~200Hz、裁后 85.9Hz，正是 YIN 在低音区的下限假值）。
+    if (unit.f0Median > 0 && use.f0Median > 0) {
+      const drift = 12 * Math.log2(use.f0Median / unit.f0Median);
+      if (Math.abs(drift) > 3) return { ok: false, reason: `TRIM_PITCH_DRIFT ${drift.toFixed(1)}`, use };
+    }
+    // ② 移调硬校验：用**当前生效**的上限（兜底轮会放宽到 12/15），对裁后单元复核一次。
+    if (use.f0Median > 0) {
+      const shiftNow = 12 * Math.log2(hz / use.f0Median);
+      if (Math.abs(shiftNow) > shiftLimit + 1e-6) {
+        return { ok: false, reason: `SHIFT_LIMIT_AFTER_TRIM ${shiftNow.toFixed(1)}>${shiftLimit}`, use };
+      }
+    }
+    return { ok: true, use };
+  };
 
   for (let k = 0; k < notes.length; k += 1) {
     const n = notes[k];
     const { hz, durSec } = targets[k];
-    if (!ranked[k].length) { skipped += 1; continue; }
+    // 没有可行候选也要留下原因：早先这里只 skipped++，报告里看不出"为什么少了一个字"。
+    if (!ranked[k].length) {
+      skipped += 1;
+      skipReasons.push({ note: k, startSec: +n.startSec.toFixed(3), durSec: +durSec.toFixed(3), target: +hz.toFixed(1), candidates: 0, reason: 'NO_CANDIDATE' });
+      continue;
+    }
     let done = null, tried = 0, lastErr = null;
     // 渲染回退时优先用**还没被占用的片段**：计划阶段的 138 个首选本来互不相同，
     // 但首选渲染失败后回退到备选，备选里常常混着别的字已经用过的片段，
@@ -402,11 +443,34 @@ export function fillNotes(cfg) {
       ...ranked[k].filter((u) => !renderedSpans.has(spanOf(u)) && (badSpans.get(spanOf(u)) ?? 0) >= 2),
       ...ranked[k].filter((u) => renderedSpans.has(spanOf(u))),
     ];
-    for (const unit of unusedFirst) {
+    // 同源优先（第 3 轮）：相邻音节来自不同录音时，整串会"换人"——
+    // 实测换源率 46/53/78%、相邻源谱跳变 0.71/0.82/1.08dB，而逐音节音色看不出这件事。
+    // 只在**时值与音高都仍然合格**的候选里做偏好：间隔短、片段没用过、伸缩 0.8~1.2、移调 ≤ 上限。
+    // 最多把两个这样的候选提到队首，失败就退回原来的顺序，所以不会影响可行性。
+    const gapSec = k > 0 ? n.startSec - (notes[k - 1].startSec + notes[k - 1].durSec) : Infinity;
+    let preferred = [];
+    if (lastRenderedSource !== null && gapSec < (opts.sameSourceGapSec ?? 0.15)) {
+      preferred = unusedFirst
+        .filter((u) => (u.sourceIndex ?? 0) === lastRenderedSource)
+        .filter((u) => {
+          if (renderedSpans.has(spanOf(u))) return false;
+          const srcDur = (u.endSample - u.startSample) / sampleRate;
+          const st = durSec / srcDur;
+          if (!(st >= 0.8 && st <= 1.2)) return false;
+          if (!(u.f0Median > 0)) return false;
+          return Math.abs(12 * Math.log2(hz / u.f0Median)) <= shiftLimit + 1e-6;
+        })
+        .slice(0, 2);
+    }
+    const candidatesToTry = preferred.length
+      ? [...preferred, ...unusedFirst.filter((u) => !preferred.includes(u))]
+      : unusedFirst;
+    for (const unit of candidatesToTry) {
       tried += 1;
       // 目标比音节短很多时，先裁短元音尾部（不变速），而不是整体压缩
-      const srcDur = (unit.endSample - unit.startSample) / sampleRate;
-      const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+      const prep = trimFor(unit, hz, durSec);
+      if (!prep.ok) { lastErr = prep.reason; continue; }
+      const use = prep.use;
       // 预筛：裁短后浊音比例已经很低的候选必然渲染不出有效音高（PITCH_TRACK_FAILED），
       // 直接跳过。筛一次是 O(n) 的掩码平均，完整合成要 14ms——实测 137 个位置共试了 649 次候选，
       // 其中大部分是这类注定失败的重试。
@@ -429,8 +493,9 @@ export function fillNotes(cfg) {
       const extra = planUnits([{ hz, durSec }], units, { ...opts, keep: 40, sourceDeviation });
       for (const unit of extra[0] ?? []) {
         tried += 1;
-        const srcDur = (unit.endSample - unit.startSample) / sampleRate;
-        const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+        const prep = trimFor(unit, hz, durSec);
+        if (!prep.ok) { lastErr = prep.reason; continue; }
+        const use = prep.use;
         const res = renderSyllable(use, hz, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2' });
         if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
         done = { unit, use, res };
@@ -467,8 +532,9 @@ export function fillNotes(cfg) {
         const alt = planUnits([{ hz: hz2, durSec }], units, { ...opts, keep: 24, sourceDeviation });
         for (const unit of alt[0] ?? []) {
           tried += 1;
-          const srcDur = (unit.endSample - unit.startSample) / sampleRate;
-          const use = durSec / srcDur < 0.8 ? trimUnit(unit, durSec / 0.8, sampleRate) : unit;
+          const prep = trimFor(unit, hz2, durSec);
+          if (!prep.ok) { lastErr = prep.reason; continue; }
+          const use = prep.use;
           const res = renderSyllable(use, hz2, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2' });
           if (res.ok === false) { lastErr = `${res.code} ${res.message}`; continue; }
           done = { unit, use, res, octaveRescue: s / 12 };
@@ -483,12 +549,18 @@ export function fillNotes(cfg) {
     // 用**原始单元**做标识：trimUnit 会平移起点，用裁短后的坐标会和候选列表里的
     // 起点对不上，去重就永远失效。
     renderedSpans.add(`${done.unit.sourceIndex ?? 0}:${done.unit.startSample}-${done.unit.endSample}`);
+    if (preferred.length && (done.unit.sourceIndex ?? 0) === lastRenderedSource) sameSourceApplied += 1;
+    lastRenderedSource = done.unit.sourceIndex ?? 0;
     usedSamples.push(done.use.samples);
 
     // 元音起点对齐：新音节里第一段"非拷贝"（即重合成）的起点就是元音起点，
     // 要让它落在原曲音符的起点上——辅音自然落在音符之前。
+    // 注意坐标：timeMap 的 outStart 是**核心坐标**（vocoder2 的输出从核心样本 0 开始），
+    // 而 signal 前面还有 pre=10ms 的周期外推余量。早先直接把 outStart 当 signal 坐标，
+    // 于是每个音节的元音都晚了 pre（实测 coreStartSample=441、timeMap=[{outStart:0}]）。
     const tm = done.res.timeMap;
-    const vowelOnset = tm && tm.length ? tm.find((g) => !g.copied)?.outStart ?? pre : pre;
+    const coreOnset = tm && tm.length ? (tm.find((g) => !g.copied)?.outStart ?? 0) : 0;
+    const vowelOnset = coreOnset + pre;   // 换算到 signal 坐标
     const at = Math.round(n.startSec * sampleRate) - vowelOnset;
     const sig = done.res.signal;
     // 先不写入，收集起来统一做响度归一化（见循环后的处理）
@@ -537,6 +609,17 @@ export function fillNotes(cfg) {
 
   tPhase.render += Date.now() - _t; _t = Date.now();
 
+  // 全部落空必须显式失败：早先这里不做检查，于是 filled=0、人声总线全零、mix==伴奏，
+  // 函数照样返回 ok:true 并写盘——报告显示"填了 0 个"，成品却是原曲，属于静默失败。
+  if (!rows.length) {
+    return {
+      ok: false,
+      code: 'ALL_POSITIONS_FAILED',
+      message: `${notes.length} 个位置全部渲染失败（候选 ${units.length} 个）。首个原因：${skipReasons[0]?.reason ?? '未知'}`,
+      reasons: skipReasons.slice(0, 10),
+    };
+  }
+
   // 逐音节响度归一化：不同源片段、不同移调量、不同伸缩比会让各音节的电平差得很远
   // （实测动态范围 50.5dB，最轻的几个几乎听不见）。把每个音节拉到同一个目标电平，
   // 但修正幅度限制在 ±10dB 以内——完整归一化会把说话人本来的轻重语气一起抹掉。
@@ -576,10 +659,13 @@ export function fillNotes(cfg) {
   // 人声后处理只作用于人声总线。
   // 电平要**跟着伴奏走**，不能固定 -18dBFS：不同原曲的伴奏电平差很多
   // （实测第一首伴奏 RMS 0.0165、第二首 0.0759），固定值会让一首人声盖过伴奏、
-  // 另一首人声听不见。默认人声比伴奏响 6dB（常见流行歌的比例）。
+  // 另一首人声听不见。
   //
-  // 人声 RMS 只统计**有声段**：人声总线在字与字之间是静音，用全段平均会被稀释，
-  // 导致音符稀疏的歌人声偏轻（实测第二首人声与伴奏只差 0.1dB）。
+  // 比例来源（本轮改动）：
+  //   - 原曲有可靠原唱时，用**原曲干声的实测比**（run-song 算好传进来），不再是固定 +6dB；
+  //   - 原曲本来没有人声时（实测第三首干声只占混音能量 0.00%），回退到 vocalOverAccompDb，
+  //     并由 run-song 显式告警。
+  // 这里给的是**开环初值**，润色链（压缩）会改变电平，闭环修正在下面。
   const activeRms = (x) => {
     const p = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     const thr = p * 0.01;
@@ -588,18 +674,29 @@ export function fillNotes(cfg) {
     return n ? Math.sqrt(sum / n) : 0;
   };
   const vRms = activeRms(vocal) || 1e-9;
-  // 伴奏也按同一口径（有声段）取，两边才可比
   const accRms = activeRms(accompaniment) || 1e-4;
-  const overDb = opts.vocalOverAccompDb ?? 6;
+  const fallbackDb = opts.vocalOverAccompDb ?? 6;
+  const balanceTargetDb = Number.isFinite(opts.balanceTargetDb) ? opts.balanceTargetDb : null;
+  const useBalance = balanceTargetDb !== null;
   const targetRms = opts.vocalTargetDb !== undefined
     ? 10 ** (opts.vocalTargetDb / 20)
-    : accRms * 10 ** (overDb / 20);
+    : accRms * 10 ** ((useBalance ? balanceTargetDb : fallbackDb) / 20);
   const vGain = targetRms / vRms;
   for (let i = 0; i < vocal.length; i += 1) vocal[i] *= vGain;
   // 低切拐点按最低旋律音取 0.75 倍：默认的 200Hz 会把 E3~C4 的基频削掉一半
   const minTargetHz = Math.min(...targets.map((t) => t.hz));
   const highpassHz = Math.max(20, Math.min(600, minTargetHz * 0.75));
-  const polished = tuneStem(vocal, sampleRate, { reverb: opts.reverb ?? true, highpassHz, compress: opts.compress, presenceDip: opts.presenceDip });
+  const polished = tuneStem(vocal, sampleRate, {
+    reverb: opts.reverb ?? true,
+    highpassHz,
+    compress: opts.compress,
+    presenceDip: opts.presenceDip,
+    // 第 2 轮：压缩 4:1→2:1、混响 0.88/0.12→0.92/0.08 且衰减 1.2s→0.9s（依据见 tune.mjs 注释）
+    compressRatio: opts.compressRatio ?? 2,
+    reverbDry: opts.reverbDry ?? 0.92,
+    reverbWet: opts.reverbWet ?? 0.08,
+    reverbDecaySec: opts.reverbDecaySec ?? 0.9,
+  });
   const vOut = polished.ok ? polished.signal : vocal;
   // 润色层对音色改了多少：直接比"润色前的人声总线"和"润色后"。
   // 这一级在 `timbre` 指标里看不到（那一项量的是干声），但它是**送到听众耳朵里**的最后一道。
@@ -618,9 +715,6 @@ export function fillNotes(cfg) {
       polishDeltaDb = frameWiseEnvelopeDelta(vocal.subarray(0, m), vOut.subarray(0, m), sampleRate);
     }
   } catch { /* 度量失败不影响主流程 */ }
-  const vocalBus = new Float32Array(accompaniment.length);
-  for (let i = 0; i < Math.min(vOut.length, accompaniment.length); i += 1) vocalBus[i] = vOut[i];
-
   // 峰值约束：逐样本求最大安全增益，**只降人声**。
   // 伴奏一个样本都不能动——这是本功能的硬要求（"伴奏不变，只换人声"）。
   // 所以这里不做任何"整体归一化到某个峰值"：那种做法会连伴奏一起缩放，
@@ -632,17 +726,84 @@ export function fillNotes(cfg) {
   // 实测第二首分离出的伴奏峰值 0.9939，人声怎么压都不可能让成品降到 0.98 以下。
   const accompPeak = accompaniment.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const accompOverLimit = accompPeak > limit;
-  // 逐样本平滑限幅，只降人声。**不能**用全曲单值增益：伴奏只要有一处接近满幅，
-  // 那个单值就是 0，整首人声会被乘没（实测第二首伴奏峰值 0.9939，人声 5,272,244
-  // 个样本全是 0，而成品报告仍写着 136/136 已填充）。
-  const gainCurve = safeVocalGain(accompaniment, vocalBus, sampleRate, limit, opts.limiterWindowMs ?? 30);
-  let gMin = 1, gSum = 0, gN = 0;
-  for (let i = 0; i < gainCurve.length; i += 1) {
-    vocalBus[i] *= gainCurve[i];
-    if (gainCurve[i] < gMin) gMin = gainCurve[i];
-    gSum += gainCurve[i]; gN += 1;
+
+  // 把一路润色后人声装到伴奏长度上并过逐样本限幅，返回总线与增益统计。
+  // 抽成函数是为了**闭环**：比例不达标时要换一个电平重做一次限幅，而不是重跑合成或润色。
+  const buildBus = (sig) => {
+    const bus = new Float32Array(accompaniment.length);
+    for (let i = 0; i < Math.min(sig.length, accompaniment.length); i += 1) bus[i] = sig[i];
+    // 逐样本平滑限幅，只降人声。**不能**用全曲单值增益：伴奏只要有一处接近满幅，
+    // 那个单值就是 0，整首人声会被乘没（实测第二首伴奏峰值 0.9939，
+    // 人声 5,272,244 个样本全是 0，而成品报告仍写着 136/136 已填充）。
+    const gc = safeVocalGain(accompaniment, bus, sampleRate, limit, opts.limiterWindowMs ?? 30);
+    let gMin = 1, gSum = 0, gN = 0;
+    for (let i = 0; i < gc.length; i += 1) { bus[i] *= gc[i]; if (gc[i] < gMin) gMin = gc[i]; gSum += gc[i]; gN += 1; }
+    return { bus, gMin, gAvg: gN ? gSum / gN : 1 };
+  };
+
+  let built = buildBus(vOut);
+  let balance = null;
+  let balanceGain = 1;
+  if (useBalance) {
+    const m0 = frameRatioDb(built.bus, accompaniment, sampleRate).ratioDb;
+    if (m0 !== null) {
+      let best = { ratioDb: m0, gain: 1, built };
+      // 润色链的压缩会改变电平，开环估不准；按实测比例再修一次，取误差更小的那一版。
+      // 修正在**润色后、限幅前**做（线性缩放），所以不用重跑音节合成或润色。
+      if (Math.abs(m0 - balanceTargetDb) > 0.25) {
+        const gFix = gainForRatio(balanceTargetDb, m0);
+        const alt = buildBus(Float32Array.from(vOut, (v) => v * gFix));
+        const m1 = frameRatioDb(alt.bus, accompaniment, sampleRate).ratioDb;
+        if (m1 !== null && Math.abs(m1 - balanceTargetDb) < Math.abs(m0 - balanceTargetDb)) {
+          best = { ratioDb: m1, gain: gFix, built: alt };
+        }
+      }
+      built = best.built;
+      balanceGain = best.gain;
+      balance = {
+        targetDb: +balanceTargetDb.toFixed(2),
+        achievedDb: +best.ratioDb.toFixed(2),
+        errorDb: +(best.ratioDb - balanceTargetDb).toFixed(2),
+        gainDb: +(20 * Math.log10(best.gain)).toFixed(2),
+        closedLoop: best.gain !== 1,
+        source: opts.balanceSource ?? 'original',
+      };
+    }
   }
-  const g = gN ? gSum / gN : 1; // 报告里记平均增益；最小增益单独记
+  const vocalBus = built.bus;
+  const gMin = built.gMin;
+  const g = built.gAvg; // 报告里记平均增益；最小增益单独记
+
+  // 无原唱回退场景再加一条**能量上限**：比例判据只保证"人声不高于伴奏 −6dB"，
+  // 但伴奏本身很轻时（实测第三首源 −22.4dBFS），这个比例仍可能让人声在整曲能量里占到大头
+  // （第 1 轮实测 75.3%，听感上已经不是"伴奏主导"）。这里把整曲人声占两轨能量压到 ≤20%。
+  // 只做衰减，所以不会破坏峰值约束（限幅后的总线再降只会更安全）。
+  let energyCap = null;
+  if (opts.balanceSource === 'fallback') {
+    const energyOf = (x) => { let s = 0; for (let i = 0; i < x.length; i += 1) s += x[i] * x[i]; return s; };
+    const Ev = energyOf(vocalBus), Ea = energyOf(accompaniment);
+    const cap = Number.isFinite(opts.fallbackMaxVocalShare) ? opts.fallbackMaxVocalShare : 0.2;
+    const share = Ev + Ea > 0 ? Ev / (Ev + Ea) : 0;
+    if (share > cap && Ev > 0 && Ea > 0) {
+      const gCap = Math.sqrt((cap / (1 - cap)) * (Ea / Ev));
+      for (let i = 0; i < vocalBus.length; i += 1) vocalBus[i] *= gCap;
+      // 压完之后比例会变得更低（判据是"≤ −6dB"的不等式，不是等号），要把实测值更新掉，
+      // 否则报告里写的还是压缩前的 −6.1dB，和落盘文件对不上。
+      const m2 = frameRatioDb(vocalBus, accompaniment, sampleRate).ratioDb;
+      energyCap = {
+        shareBefore: +(100 * share).toFixed(2),
+        shareAfter: +(100 * (Ev * gCap * gCap) / (Ev * gCap * gCap + Ea)).toFixed(2),
+        gainDb: +(20 * Math.log10(gCap)).toFixed(2),
+        limit: +(100 * cap).toFixed(0),
+      };
+      if (balance && m2 !== null) {
+        balance.achievedDb = +m2.toFixed(2);
+        balance.errorDb = +(m2 - balance.targetDb).toFixed(2);
+        balance.criterion = 'atMost';
+      }
+    }
+  }
+  if (balance) balance.energyCap = energyCap;
   const overallScaled = false;
   const normScale = 1;
 
@@ -785,6 +946,7 @@ export function fillNotes(cfg) {
       syllableLevels: levelStats,
       renderAttempts: totalAttempts, renderSynthMs: renderMs,
       notes: notes.length, filled: rows.length, skipped, retried,
+      sameSourcePreference: { applied: sameSourceApplied, gapSec: opts.sameSourceGapSec ?? 0.15 },
       skipReasons: skipReasons.slice(0, 20),
       duplicatedSyllables: duplicated,
       highpassHz: +highpassHz.toFixed(1),
@@ -792,9 +954,18 @@ export function fillNotes(cfg) {
       vocalOctave: { shift: oct.octaveShift, coverage: oct.coverage, freshFill: oct.freshFill, predictedReuse: oct.reuse },
       stretch: { inRange: rows.length - sustained - overCompressed, sustained, overCompressed, total: rows.length },
       peakGain: +g.toFixed(4),
+      gainFloor: +gMin.toFixed(4),
       overallScaled,
       normScale: +normScale.toFixed(4),
-      levels: { vocalRms: +activeRms(vocalBus).toFixed(4), accompRms: +accRms.toFixed(4), vocalOverAccompDb: +overDb.toFixed(1) },
+      // 人声/伴奏比：有原唱时是**闭环后实测**的比例，没有原唱时是回退的默认值
+      balance,
+      levels: {
+        vocalRms: +activeRms(vocalBus).toFixed(4),
+        accompRms: +accRms.toFixed(4),
+        vocalOverAccompDb: balance ? balance.achievedDb : +fallbackDb.toFixed(1),
+        targetRatioDb: useBalance ? +balanceTargetDb.toFixed(2) : null,
+        fallbackDb: useBalance ? null : +fallbackDb.toFixed(1),
+      },
       peak: +mix.reduce((m, v) => Math.max(m, Math.abs(v)), 0).toFixed(3),
       accompanimentMaxSampleDiff: maxDiff,
       pitch: errs.length ? { medianCents: +errs[errs.length >> 1].toFixed(2), maxCents: +errs.at(-1).toFixed(2), measured: errs.length } : null,

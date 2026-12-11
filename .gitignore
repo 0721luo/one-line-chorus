@@ -24,3 +24,7 @@ output/song/*.wav
 output/replace/*.wav
 output/long/
 *.tmp.wav
+
+# 本轮新增：运行日志与审查 stderr
+*.log.txt
+output/*.err.txt

@@ -121,27 +121,39 @@ export function tuneStem(samples, sampleRate, opts = {}) {
   if (opts.reverb === false) signal.set(dry);
   else {
     const delays = [0.0297, 0.0371, 0.0411, 0.0437].map(t => new Float64Array(Math.round(t * sampleRate)));
-    const feedback = delays.map(d => 10 ** (-3 * d.length / (1.2 * sampleRate)));
+    // 干湿比与衰减时间外置（第 2 轮：0.88/0.12 → 0.92/0.08、1.2s → 0.9s）。
+    // 依据：润色层是"送到耳朵的最后一道"，混响过重会糊字头、把逐帧包络差推高；
+    // 第 1 轮把逐帧口径修正后，实测润色增量中位 0.945~1.901dB，接近 ≤2dB 的线。
+    const dryGain = Number.isFinite(opts.reverbDry) ? opts.reverbDry : 0.88;
+    const wetGain = Number.isFinite(opts.reverbWet) ? opts.reverbWet : 0.12;
+    const decaySec = Number.isFinite(opts.reverbDecaySec) ? opts.reverbDecaySec : 1.2;
+    if (!(decaySec > 0)) return fail('CORRECTION_FAILED', '混响衰减时间必须为正');
+    const feedback = delays.map(d => 10 ** (-3 * d.length / (decaySec * sampleRate)));
     for (let i = 0; i < signal.length; i++) {
       let wet = 0;
       for (let k = 0; k < delays.length; k++) {
         const p = i % delays[k].length, value = delays[k][p]; wet += value;
         delays[k][p] = (dry[i] || 0) + feedback[k] * value;
       }
-      signal[i] = 0.88 * (dry[i] || 0) + 0.12 * wet / delays.length;
+      signal[i] = dryGain * (dry[i] || 0) + wetGain * wet / delays.length;
     }
   }
-  // 压缩：0.35 以上按 4:1 压（指数 0.25）。**这一级是成品音色偏离的主要来源**——
+  // 压缩：0.35 以上按 ratio:1 压（指数 1/ratio）。**这一级是成品音色偏离的主要来源**——
   // 实测同一批音节，核心干声的谱包络距离 0.221~0.485，加压缩后恶化到 0.685~0.967，
   // 而关掉混响、关掉低切都完全不改变那个数字。原因是时变增益会重新塑形幅度包络，
   // 进而改变谱包络。可用 opts.compress=false 关掉。
+  // 第 2 轮把默认比例从 4:1 降到 2:1（稳态增益衰减 4.5dB → 3dB），attack/release 不动。
   if (opts.compress !== false) {
+    const ratio = Number.isFinite(opts.compressRatio) && opts.compressRatio > 1 ? opts.compressRatio : 4;
+    const thr = Number.isFinite(opts.compressThreshold) ? opts.compressThreshold : 0.35;
+    if (!(thr > 0 && thr < 1)) return fail('CORRECTION_FAILED', '压缩阈值必须落在 (0,1)');
+    const exponent = 1 / ratio;
     let envelope = 0;
     const attack = Math.exp(-1 / (0.005 * sampleRate)), release = Math.exp(-1 / (0.08 * sampleRate));
     for (let i = 0; i < signal.length; i++) {
       const a = Math.abs(signal[i]), c = a > envelope ? attack : release;
       envelope = c * envelope + (1 - c) * a;
-      const gain = envelope > 0.35 ? (0.35 * (envelope / 0.35) ** 0.25) / envelope : 1;
+      const gain = envelope > thr ? (thr * (envelope / thr) ** exponent) / envelope : 1;
       signal[i] = Math.max(-0.95, Math.min(0.95, signal[i] * gain));
     }
   }

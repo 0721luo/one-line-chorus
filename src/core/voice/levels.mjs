@@ -31,7 +31,7 @@
  * @param {number} windowMs 前瞻窗口（求滑动最小值）
  * @returns {Float32Array} 逐样本增益，长度 = `vocal.length`
  */
-export function safeVocalGain(accomp, vocal, sampleRate, limit = 0.98, windowMs = 30) {
+export function safeVocalGain(accomp, vocal, sampleRate, limit = 0.98, windowMs = 30, opts = {}) {
   const total = vocal.length;
   if (!total) return new Float32Array(0);
   const n = Math.min(accomp.length, total);
@@ -43,6 +43,11 @@ export function safeVocalGain(accomp, vocal, sampleRate, limit = 0.98, windowMs 
     if (Number.isFinite(a) && Math.abs(a) > accompPeak) accompPeak = Math.abs(a);
   }
   const effLimit = Math.max(limit, accompPeak);
+  // 人声总线自己的 PCM 余量：成品按 PCM16 落盘，|vocal| 超过 1.0 的样本会被编码削顶，
+  // 于是落盘的 `-vocal.wav` 与 `-accomp.wav` 相加不再等于 `成品.wav`
+  // （实测第二首 29 个样本、最大差 0.0923，位于 86.11 秒）。
+  // 只减不增的线性缩放不会让 `a+g·v` 反过来超限：对 g∈[0,1] 有 |a+g·v| ≤ max(|a|, |a+v|)。
+  const vocalPeakLimit = Number.isFinite(opts.vocalPeakLimit) ? opts.vocalPeakLimit : 0.999;
 
   const raw = new Float32Array(total).fill(1);
   for (let i = 0; i < total; i += 1) {
@@ -50,7 +55,10 @@ export function safeVocalGain(accomp, vocal, sampleRate, limit = 0.98, windowMs 
     if (!Number.isFinite(v) || v === 0) continue; // NaN/Inf 当静音，避免污染整条曲线
     const a = i < n && Number.isFinite(accomp[i]) ? accomp[i] : 0;
     const bound = v > 0 ? (effLimit - a) / v : (-effLimit - a) / v;
-    raw[i] = bound >= 1 ? 1 : Math.max(0, bound);
+    // 再叠一条"人声自身峰值"上界，取两者更小的那个（同一条增益曲线，同样做前瞻平滑）
+    const selfBound = vocalPeakLimit / Math.abs(v);
+    const b = Math.min(bound, selfBound);
+    raw[i] = b >= 1 ? 1 : Math.max(0, b);
   }
 
   // 前瞻：样本 i 取 [i, i+win] 上的最小值。这样增益在峰值**到达之前**就开始下降，
