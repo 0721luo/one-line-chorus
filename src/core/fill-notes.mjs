@@ -10,7 +10,7 @@
 // safeVocalGain / maxSafeGain 抽到 voice/levels.mjs：fill-notes 与 replace-vocal 两个入口共用同一份实现。
 // frameRatioDb / gainForRatio 抽到 voice/balance.mjs：run-song 定目标、这里闭环、audit-song 验收，三处同一口径。
 import { safeVocalGain, maxSafeGain } from './voice/levels.mjs';
-import { frameRatioDb, gainForRatio } from './voice/balance.mjs';
+import { frameRatioDb, gainForRatio, energyShare, gainForShare, gainForFrameDb } from './voice/balance.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
 import { formantDistance, ltasDistance, longTermLogSpectrum, frameWiseEnvelopeDelta } from './formant.mjs';
@@ -677,12 +677,17 @@ export function fillNotes(cfg) {
   const accRms = activeRms(accompaniment) || 1e-4;
   const fallbackDb = opts.vocalOverAccompDb ?? 6;
   const balanceTargetDb = Number.isFinite(opts.balanceTargetDb) ? opts.balanceTargetDb : null;
-  const useBalance = balanceTargetDb !== null;
+  const shareTarget0 = Number.isFinite(opts.balanceTargetShare) ? opts.balanceTargetShare : null;
+  const shareMode = shareTarget0 !== null && opts.balanceSource !== 'fallback' && Number.isFinite(balanceTargetDb);
+  // share 模式下**不做**这道开环归一化：它用"峰值 1% 作门限"的有声段 RMS，
+  // 只要素材里有一个尖峰就会被抬成很小的 vRms（实测第一首因此过冲 10.5dB），
+  // 后面的闭环只能被护栏一路压回来。share 模式直接按能量公式求解，见下面。
+  const useBalance = balanceTargetDb !== null && !shareMode;
   const targetRms = opts.vocalTargetDb !== undefined
     ? 10 ** (opts.vocalTargetDb / 20)
     : accRms * 10 ** ((useBalance ? balanceTargetDb : fallbackDb) / 20);
-  const vGain = targetRms / vRms;
-  for (let i = 0; i < vocal.length; i += 1) vocal[i] *= vGain;
+  const vGain = shareMode ? 1 : targetRms / vRms;
+  if (vGain !== 1) for (let i = 0; i < vocal.length; i += 1) vocal[i] *= vGain;
   // 低切拐点按最低旋律音取 0.75 倍：默认的 200Hz 会把 E3~C4 的基频削掉一半
   const minTargetHz = Math.min(...targets.map((t) => t.hz));
   const highpassHz = Math.max(20, Math.min(600, minTargetHz * 0.75));
@@ -743,8 +748,69 @@ export function fillNotes(cfg) {
 
   let built = buildBus(vOut);
   let balance = null;
-  let balanceGain = 1;
-  if (useBalance) {
+  const shareTarget = shareTarget0;
+  if (shareMode) {
+    // **整曲能量占比**为准（用户要求：人声与旋律的比例与原曲类似）。
+    // 帧比（活跃帧中位）只看"有人声的那几帧"，天然把稀疏人声算得比整首听起来更响：
+    // 实测第一首帧比已对齐 16.07dB，但整曲占比只有 79.2%（原曲 90.2%），听感就是"人声偏轻"。
+    // 占比把密度算进去，所以用它当主判据。
+    //
+    // 但只按占比对齐会把"稀疏"翻译成"字上过响"：第一首需要 +3.82dB，字上帧比会从 16.07 推到 19.89。
+    // 所以把帧比当**硬护栏**：允许字上比原曲响，但不超过 guardDb；
+    // 到顶就停下并如实报告"占比没能完全对齐"，而不是偷偷推电平。
+    const guardDb = Number.isFinite(opts.frameRatioGuardDb) ? opts.frameRatioGuardDb : 3;
+    const scale = (x, g) => Float32Array.from(x, (v) => v * g);
+    const hiDb = balanceTargetDb + guardDb, loDb = balanceTargetDb - guardDb;
+    // 起点用**精确解**：占比 t 要求 Ev' = t/(1−t)·Ea ⇒ 增益 = sqrt(Ev'/Ev)。
+    // 从润色后的原始电平算（此时还没过限幅），所以基本一步到位。
+    let acc = 1;
+    let sig = vOut;
+    {
+      const ev = energyShare(vOut, accompaniment);
+      if (ev > 0 && ev < 1) { acc = gainForShare(shareTarget, ev); sig = scale(vOut, acc); }
+    }
+    // 迭代收敛：每轮都**把护栏当约束**算下一步增益，并且只接受"护栏内"的候选。
+    // 只按占比迭代会在第一首上把字上推到 +3.78dB；只按护栏截断又会被限幅的非线性带到 1 个百分点外，
+    // 所以两步都要，且以"护栏内误差最小"为唯一择优标准。
+    let best = null, fallback = null;
+    for (let iter = 0; iter < 4; iter += 1) {
+      const bus = buildBus(sig);
+      const share = energyShare(bus.bus, accompaniment);
+      const frameDb = frameRatioDb(bus.bus, accompaniment, sampleRate).ratioDb;
+      const err = Math.abs(share - shareTarget);
+      const cand = { bus, share, frameDb, acc, err };
+      if (!fallback || err < fallback.err) fallback = cand;
+      const inGuard = frameDb === null || Math.abs(frameDb - balanceTargetDb) <= guardDb + 0.05;
+      if (inGuard && (!best || err < best.err)) best = cand;
+      let g = gainForShare(shareTarget, share);
+      if (frameDb !== null) {
+        const wantDb = frameDb + 20 * Math.log10(g);
+        if (wantDb > hiDb) g = gainForFrameDb(hiDb, frameDb);
+        else if (wantDb < loDb) g = gainForFrameDb(loDb, frameDb);
+      }
+      if (!Number.isFinite(g) || Math.abs(20 * Math.log10(g)) < 0.08) break;
+      sig = scale(sig, g);
+      acc *= g;
+    }
+    // 若一个"护栏内"的解都没有（极端素材），退回误差最小的那个并如实标注
+    const picked = best ?? fallback;
+    built = picked.bus;
+    const frameDev = picked.frameDb !== null ? picked.frameDb - balanceTargetDb : null;
+    balance = {
+      mode: 'share',
+      targetSharePct: +(100 * shareTarget).toFixed(2),
+      achievedSharePct: +(100 * picked.share).toFixed(2),
+      errorPct: +(100 * (picked.share - shareTarget)).toFixed(2),
+      frameRatioDb: picked.frameDb === null ? null : +picked.frameDb.toFixed(2),
+      frameRatioTargetDb: +balanceTargetDb.toFixed(2),
+      frameDeviationDb: frameDev === null ? null : +frameDev.toFixed(2),
+      guardDb,
+      // 是不是被护栏卡的：贴着护栏说明"再响就要过冲了"，占比没对齐是必然结果
+      limitedBy: best ? (Math.abs(frameDev) >= guardDb - 0.05 ? 'guardrail' : 'share') : 'no-guardrailed-solution',
+      gainDb: +(20 * Math.log10(picked.acc)).toFixed(2),
+      source: opts.balanceSource ?? 'original',
+    };
+  } else if (useBalance) {
     const m0 = frameRatioDb(built.bus, accompaniment, sampleRate).ratioDb;
     if (m0 !== null) {
       let best = { ratioDb: m0, gain: 1, built };
@@ -759,8 +825,8 @@ export function fillNotes(cfg) {
         }
       }
       built = best.built;
-      balanceGain = best.gain;
       balance = {
+        mode: 'ratio',
         targetDb: +balanceTargetDb.toFixed(2),
         achievedDb: +best.ratioDb.toFixed(2),
         errorDb: +(best.ratioDb - balanceTargetDb).toFixed(2),
@@ -962,7 +1028,11 @@ export function fillNotes(cfg) {
       levels: {
         vocalRms: +activeRms(vocalBus).toFixed(4),
         accompRms: +accRms.toFixed(4),
-        vocalOverAccompDb: balance ? balance.achievedDb : +fallbackDb.toFixed(1),
+        // 两种模式报告的"人声相对伴奏"：share 模式给帧比（供对比），ratio 模式给对齐后的实测比
+        vocalOverAccompDb: balance
+          ? (balance.mode === 'share' ? balance.frameRatioDb : balance.achievedDb)
+          : +fallbackDb.toFixed(1),
+        vocalSharePct: balance?.achievedSharePct ?? null,
         targetRatioDb: useBalance ? +balanceTargetDb.toFixed(2) : null,
         fallbackDb: useBalance ? null : +fallbackDb.toFixed(1),
       },

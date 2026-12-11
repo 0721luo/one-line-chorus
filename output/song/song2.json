@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T08:19:24.375Z",
+  "generatedAt": "2026-12-11T12:04:31.072Z",
   "song": "samples/tigers/BV1df4y1R7uw-22k.wav",
   "voice": {
     "candidates": 2183,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 19,
+          "prepMs": 24,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 496,
-          "scanMs": 80,
+          "scanMs": 101,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 16,
+          "prepMs": 18,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 697,
-          "scanMs": 102,
+          "scanMs": 135,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.401059179802804,
           "separateStrength": 0.16457708783246675,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 19,
+          "prepMs": 26,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 466,
-          "scanMs": 80,
+          "scanMs": 87,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -30.107567292897134,
           "separateStrength": 0.47874009447569754,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 22,
+          "prepMs": 19,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 464,
           "spans": 800,
           "candidates": 524,
-          "scanMs": 74,
+          "scanMs": 89,
           "scanCached": true
         }
       }
@@ -78,13 +78,13 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 19,
+      "prepMs": 24,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 496,
-      "scanMs": 80,
+      "scanMs": 101,
       "scanCached": true
     },
     "octaveFolded": 136,
@@ -5457,6 +5457,7 @@
   "balanceWarning": null,
   "originalVocal": {
     "ratioDb": 0.22,
+    "energySharePct": 49.31,
     "vocalSharePct": 49.31,
     "vocalP95Dbfs": -12.9,
     "activeFrames": 1515,
@@ -5466,10 +5467,10 @@
   "reuseWarning": null,
   "baselinePath": "output/song/song2-baseline.wav",
   "timings": {
-    "scanMs": 412,
-    "planMs": 1262,
-    "renderMs": 10037,
-    "postMs": 6239
+    "scanMs": 499,
+    "planMs": 1642,
+    "renderMs": 11973,
+    "postMs": 8616
   },
   "contour": {
     "pairs": 135,
@@ -5520,7 +5521,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 151,
-  "renderSynthMs": 9910,
+  "renderSynthMs": 11811,
   "notes": 136,
   "filled": 136,
   "skipped": 0,
@@ -5544,25 +5545,31 @@
     "overCompressed": 0,
     "total": 136
   },
-  "peakGain": 0.994,
-  "gainFloor": 0.2178,
+  "peakGain": 0.9952,
+  "gainFloor": 0.2273,
   "overallScaled": false,
   "normScale": 1,
   "balance": {
-    "targetDb": 0.22,
-    "achievedDb": 0.04,
-    "errorDb": -0.17,
-    "gainDb": 5.66,
-    "closedLoop": true,
+    "mode": "share",
+    "targetSharePct": 49.31,
+    "achievedSharePct": 49.19,
+    "errorPct": -0.12,
+    "frameRatioDb": -0.29,
+    "frameRatioTargetDb": 0.22,
+    "frameDeviationDb": -0.51,
+    "guardDb": 3,
+    "limitedBy": "share",
+    "gainDb": 5.41,
     "source": "original",
     "energyCap": null
   },
   "levels": {
-    "vocalRms": 0.2048,
+    "vocalRms": 0.1984,
     "accompRms": 0.1318,
-    "vocalOverAccompDb": 0.04,
-    "targetRatioDb": 0.22,
-    "fallbackDb": null
+    "vocalOverAccompDb": -0.29,
+    "vocalSharePct": 49.19,
+    "targetRatioDb": null,
+    "fallbackDb": 6
   },
   "peak": 0.994,
   "accompanimentMaxSampleDiff": 2.9802322387695312e-8,
@@ -8294,5 +8301,5 @@
     }
   ],
   "deliveredAs": "song2",
-  "deliveredAt": "2026-12-11T08:19:53.521Z"
+  "deliveredAt": "2026-12-11T12:07:15.129Z"
 }

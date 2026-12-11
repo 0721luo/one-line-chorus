@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWav, encodeWav, resample } from '../core/voice/dsp.js';
 import { separateSong, separatorAvailable } from '../core/separator.mjs';
-import { frameRatioDb, hasReliableOriginalVocal } from '../core/voice/balance.mjs';
+import { frameRatioDb, hasReliableOriginalVocal, energyShare } from '../core/voice/balance.mjs';
 import { transcribe, charsFromAlignment } from './transcribe.mjs';
 import { alignerAvailable, runAligner } from '../core/aligner.mjs';
 import { fillNotes } from '../core/fill-notes.mjs';
@@ -56,6 +56,9 @@ console.log(`  采样率 ${SR}Hz，时长 ${(accWav.channels[0].length / SR).toF
 // 原曲本来就没有可替换的人声时（实测第三首干声只占混音能量 0.00%、P95 −63dBFS），
 // 按原曲比例会把成品人声压到听不见，所以回退到"人声比伴奏低 6dB"的伴奏主导编配，并显式告警。
 const origBal = frameRatioDb(vocWav.channels[0], accWav.channels[0], SR);
+// 整曲能量占比：用户口径的"人声与旋律的比例"。帧比只看字上那几帧，会把稀疏人声算得偏响，
+// 所以有原唱时以**占比**为准（帧比留作护栏，见 fill-notes 的 balance.mode）。
+const origShare = energyShare(vocWav.channels[0], accWav.channels[0]);
 const hasOrigVocal = hasReliableOriginalVocal(origBal);
 const FALLBACK_BALANCE_DB = -6;
 const balanceTargetDb = hasOrigVocal ? origBal.ratioDb : FALLBACK_BALANCE_DB;
@@ -198,6 +201,8 @@ const res = fillNotes({
     ...(args.nocache ? { noCache: true } : {}),
     // 人声/伴奏比的目标：原曲实测值，或"原曲没唱"时的回退值（fill-notes 内部会闭环校正）
     balanceTargetDb,
+    // 整曲能量占比目标（主判据）：只有原曲有可靠原唱时才给；无原唱走回退分支
+    ...(hasOrigVocal ? { balanceTargetShare: origShare } : {}),
     balanceSource,
     ...(args.noreverb ? { reverb: false } : {}),
     // 润色链的三个开关：默认全开（听感更"成品"），要最大保真时逐个关掉
@@ -229,8 +234,15 @@ console.log(`  复制音节 ${r.duplicatedSyllables}/${r.filled}（同一源音�
 console.log(`  变速：${r.stretch.inRange} 个在 0.8~1.2 内，${r.stretch.sustained} 个走延音（不变速），${r.stretch.overCompressed} 个压缩到 0.8 以下`);
 if (r.pitch) console.log(`  音高误差：中位 ${r.pitch.medianCents} 音分，最大 ${r.pitch.maxCents} 音分（${r.pitch.measured}/${r.filled} 可测）`);
 if (r.balance) {
-  console.log(`  音量平衡：目标 ${r.balance.targetDb}dB（${r.balance.source === 'original' ? '原曲干声比' : '回退值'}）`
-    + ` → 实测 ${r.balance.achievedDb}dB（差 ${r.balance.errorDb}dB${r.balance.closedLoop ? `，闭环修正 ${r.balance.gainDb}dB` : '，未需修正'}）`);
+  if (r.balance.mode === 'share') {
+    console.log(`  音量平衡：整曲占比目标 ${r.balance.targetSharePct}%（原曲干声）`
+      + ` → 实测 ${r.balance.achievedSharePct}%（差 ${r.balance.errorPct} 个百分点，增益 ${r.balance.gainDb}dB）`);
+    console.log(`            字上帧比 ${r.balance.frameRatioDb}dB（原曲 ${r.balance.frameRatioTargetDb}dB，`
+      + `偏离 ${r.balance.frameDeviationDb}dB，护栏 ±${r.balance.guardDb}dB；受限于${r.balance.limitedBy === 'guardrail' ? '护栏' : '占比已对齐'}）`);
+  } else {
+    console.log(`  音量平衡：目标 ${r.balance.targetDb}dB（${r.balance.source === 'original' ? '原曲干声比' : '回退值'}）`
+      + ` → 实测 ${r.balance.achievedDb}dB（差 ${r.balance.errorDb}dB${r.balance.closedLoop ? `，闭环修正 ${r.balance.gainDb}dB` : '，未需修正'}）`);
+  }
 } else {
   console.log('  音量平衡：未启用（沿用固定比例）');
 }
@@ -267,6 +279,7 @@ fs.writeFileSync(path.join(OUT, `${tag}.json`), JSON.stringify({
   balanceWarning,
   originalVocal: {
     ratioDb: origBal.ratioDb === null ? null : +origBal.ratioDb.toFixed(2),
+    energySharePct: +(100 * origShare).toFixed(2),
     vocalSharePct: +(100 * origBal.vocalShare).toFixed(2),
     vocalP95Dbfs: origBal.vocalP95Dbfs === null ? null : +origBal.vocalP95Dbfs.toFixed(1),
     activeFrames: origBal.frames,

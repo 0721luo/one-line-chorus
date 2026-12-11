@@ -53,6 +53,36 @@ export function gainForRatio(targetDb, currentDb) {
   return 10 ** clamp((targetDb - currentDb) / 20, -4, 4); // ±24dB 的修正上限，防止口径异常时把整轨放大/压没
 }
 
+/** 整曲能量：人声占"人声+伴奏"的比例（0..1）。这是"人声与旋律的比例"最直接的口径。 */
+export function energyShare(vocal, accomp) {
+  let sv = 0, sa = 0;
+  const n = Math.min(vocal.length, accomp.length);
+  for (let i = 0; i < n; i += 1) { sv += vocal[i] * vocal[i]; sa += accomp[i] * accomp[i]; }
+  return sv + sa > 0 ? sv / (sv + sa) : 0;
+}
+
+/**
+ * 把整曲能量占比从 cur 搬到 target 所需的人声增益。
+ * 占比 s = Ev/(Ev+Ea) ⇒ 目标能量 Ev' = t/(1−t)·Ea ⇒ 增益 = sqrt(Ev'/Ev)。
+ * 与"帧比"不同，这个口径天然把**人声的密度**算进去：人声稀疏时空段占比小，
+ * 要维持同样的整曲占比就得在字上更响——这正是"整首歌听起来人声够不够"的量。
+ *
+ * 钳制按 **dB** 写（−12 ~ +6dB），别写成指数单位——早先写成 10**clamp(x,−1.6,0.8)
+ * 实际允许 0.025×~6.3×（−32 ~ +16dB），等于没钳。
+ */
+export function gainForShare(targetShare, curShare) {
+  if (!(targetShare > 0 && targetShare < 1) || !(curShare > 0 && curShare < 1)) return 1;
+  const need = (targetShare / (1 - targetShare)) / (curShare / (1 - curShare));
+  const dB = 10 * Math.log10(need);
+  return 10 ** (clamp(dB, -12, 6) / 20);
+}
+
+/** 把"字上帧比"从 cur 抬到 target 所需的增益（同样按 dB 钳制到 ±24dB）。 */
+export function gainForFrameDb(targetDb, curDb) {
+  if (!Number.isFinite(targetDb) || !Number.isFinite(curDb)) return 1;
+  return 10 ** (clamp(targetDb - curDb, -24, 24) / 20);
+}
+
 /**
  * 判断原曲是否"真的有原唱"。
  * 依据：第三首的干声人声只占混音能量 0.00%、50ms 帧 P95 为 −63dBFS，那 190 个音符是从分离残留里扒的。

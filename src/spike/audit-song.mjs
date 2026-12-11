@@ -117,8 +117,10 @@ export function auditSong(tag, rootDir = ROOT) {
 
 /** 门限判定：返回不达标项列表。阈值即本轮验收线，改动要写进 task-log。 */
 export const LIMITS = {
-  accompanimentMaxDiff: 0,     // 伴奏必须逐样本相同
+  accompMaxDiff: 0,            // 伴奏必须逐样本相同
   mixAdditivityDiff: 2e-4,     // 人声+伴奏 与成品的三轨可加性（PCM16 三次量化余量）
+  balanceSharePct: 3,          // 整曲能量占比相对原曲的偏差（主判据，"人声与旋律的比例"）
+  frameRatioGuardDb: 3.5,      // 字上帧比护栏（生成端钳在 ±3dB，这里留 0.5dB 往返余量）
   balanceDeltaDb: 1.5,       // 成品人声/伴奏比相对原曲的偏差
   pitchMedianCents: 5,       // 音高中位
   timbreMedian: 0.35,        // 逐音节音色中位
@@ -139,12 +141,19 @@ export function judge(row) {
     if (val === null || val === undefined || Number.isNaN(val)) { fail.push(`${name}: 不可测`); return; }
     if (cmp === '<=' ? !(val <= limit) : !(val >= limit)) fail.push(`${name}: ${val}（门限 ${cmp}${limit}）`);
   };
-  push('伴奏逐样本差', row.accompMaxDiff, LIMITS.accompanimentMaxDiff, '<=');
+  push('伴奏逐样本差', row.accompMaxDiff, LIMITS.accompMaxDiff, '<=');
   push('三轨可加性', row.mixAdditivityDiff, LIMITS.mixAdditivityDiff, '<=');
   // 原曲有没有可靠原唱：与生成端**同一判据**（能量占比 ≥0.1% 且 P95 ≥−50dBFS），
   // 不能用另一套阈值，否则会出现"生成端认为有原唱、验收端认为没有"的分裂。
   if (row.balance.origReliable) {
-    push('音量比偏差dB', row.balance.deltaDb === null ? null : Math.abs(row.balance.deltaDb), LIMITS.balanceDeltaDb, '<=');
+    // 主判据：整曲能量占比（用户口径的"人声与旋律的比例"，把密度算进去）
+    push('音量占比偏差(百分点)', Math.abs(row.balance.outVocalShare - row.balance.origVocalShare), LIMITS.balanceSharePct, '<=');
+    // 护栏：字上帧比不能被推到刺耳
+    if (Number.isFinite(row.balance.outRatioDb) && Number.isFinite(row.balance.origRatioDb)) {
+      const dr = Math.abs(row.balance.outRatioDb - row.balance.origRatioDb);
+      if (dr > LIMITS.frameRatioGuardDb) fail.push(`字上帧比偏差 ${dr.toFixed(2)}dB（护栏 ${LIMITS.frameRatioGuardDb}dB）`);
+      else if (dr > 3) notes.push(`字上帧比偏差 ${dr.toFixed(2)}dB（护栏内，但已接近 ${LIMITS.frameRatioGuardDb}dB）`);
+    }
   } else if (row.balanceSource === 'fallback') {
     push('无原唱·人声比例上限dB', row.balance.outRatioDb, LIMITS.fallbackRatioMaxDb, '<=');
     push('无原唱·人声能量占比%', row.balance.outVocalShare, LIMITS.fallbackShareMax, '<=');
@@ -175,8 +184,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     if (row.error) { console.log(`\n[${tag}] ${row.error}`); bad += 1; continue; }
     console.log(`\n=== ${tag}（${path.basename(row.song)}）===`);
     console.log(`  填入 ${row.notes.filled}/${row.notes.notes}  跳过 ${row.notes.skipped}  备选 ${row.notes.retried}  复用 ${row.notes.dup}`);
-    console.log(`  音量比 原曲 ${row.balance.origRatioDb}dB → 成品 ${row.balance.outRatioDb}dB（差 ${row.balance.deltaDb}dB，活跃帧 ${row.balance.origFrames}/${row.balance.outFrames}）`);
-    console.log(`  人声能量占比 原曲 ${row.balance.origVocalShare}% → 成品 ${row.balance.outVocalShare}%`);
+    console.log(`  整曲能量占比（主判据） 原曲 ${row.balance.origVocalShare}% → 成品 ${row.balance.outVocalShare}%`);
+    console.log(`  字上帧比（护栏） 原曲 ${row.balance.origRatioDb}dB → 成品 ${row.balance.outRatioDb}dB（差 ${row.balance.deltaDb}dB）`);
     console.log(`  音高 中位 ${row.pitch?.medianCents} 音分（max ${row.pitch?.maxCents}）  音色 中位 ${row.timbre.median} / p90 ${row.timbre.p90} / worst ${row.timbre.worst}`);
     console.log(`  移调 max ${row.shift.maxAbs} 半音（越界 ${row.shift.overLimit}）  伸缩越界 ${row.stretch.outOfRange}/${row.stretch.total}  轮廓失真 ${row.contour?.distorted}`);
     console.log(`  峰值 ${row.peak}  润色增量 ${row.polishDeltaDb}dB  伴奏差 ${row.accompMaxDiff}  八度 ${JSON.stringify(row.octave)}`);
