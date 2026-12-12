@@ -940,7 +940,7 @@ async function poll() {
 
 function showResult({ sifeng, qualityGate }) {
   // 不再展示质量门禁。本产品追求的就是"怪"（司凤），
-  // 用一条""去否定它自相矛盾——用户要的是能听、好玩，不是录音棚标准。
+  // 用一条负面提示去否定它自相矛盾——用户要的是能听、好玩，不是录音棚标准。
   // 门禁数据仍保留在渲染报告里，只给排查用，不给用户看。
   const banner = document.getElementById('banner');
   if (banner) banner.hidden = true;
