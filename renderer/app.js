@@ -235,7 +235,9 @@ async function home() {
   recordings.clear();
   names = [];
   count = 3;
-  lineCount = 4;
+  // 回到首页时重置为"尽量唱满"：现在的曲子每首 12 句，默认 4 句会和
+  // "每人至少 5 秒"冲突（3 人 × 5 秒 = 15 秒，4 句通常只有 12–16 秒）。
+  lineCount = 12;
   show('home');
   $('#songs').textContent = '正在载入曲库…';
   $('#count').textContent = '';
