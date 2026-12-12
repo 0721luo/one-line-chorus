@@ -293,3 +293,13 @@ M4 交付评审结论「需修再提」，最致命一条是“真麦 E2E 未联
 - 提交后仓库顶层只剩：`README.md`、`src/`、`product/`、`renderer/`、`electron/`、`docs/`、
   `task-logs/`、`samples/`、`tools/`、`plan.md`、`package.json`，骨架一眼可辨。
 - PRD 里重复的章节编号（两个 5、两个 8）一并顺延修正。
+
+
+### 补充：再次提交（用户要求）
+
+- 20:45 收到"帮我提交就行"，在 Edge 的飞书表单**重新填了一遍并提交**，返回「提交成功」
+  （`docs/screenshots/31-submit-success-again.png`）。
+- 此前 19:45 已提交过一次（`docs/screenshots/30-submit-success.png`）。
+  两次内容一致：赛道=多人互动、产品名称=司凤合唱团、GitHub=0721luo/one-line-chorus、表单版介绍全文。
+  若组织方按行汇总，会看到两条记录；保留最新一条即可。
+- "查看提交记录"需要手机号或 SSO 登录，我没有代为登录，因此没有截图验证后台行。
