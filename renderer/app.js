@@ -948,7 +948,7 @@ function showResult({ sifeng, qualityGate }) {
   const banner = document.getElementById('banner');
   if (banner) banner.hidden = true;
   const gate = document.getElementById('gate');
-  if (gate) { gate.textContent = ''; gate.className = ''; gate.title = ''; }
+  if (gate) { gate.textContent = ''; gate.className = ''; gate.title = ''; gate.hidden = true; }
   $('#score').textContent = sifeng.total ?? '—';
   $('#components').replaceChildren(...Object.entries(scores).map(([key, label]) => {
     const part = sifeng.components[key];
