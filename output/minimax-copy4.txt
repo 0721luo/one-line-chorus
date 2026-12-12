@@ -1,0 +1,386 @@
+[仅返回推理过程，正文被 max_tokens 截断]
+We need answer Chinese, <=400 Chinese chars likely. Need strict based materials. Need review only, no rewrite whole. Need identify top 3 changes with quote, why, how one sentence. Fact errors/exaggerations itemized. Need distinguish unsupported claims from contradictions. We know facts. Text includes many unsupported facts about "司凤" origin/social media, 2026 autumn, videos, comments, AI characteristics, show. These are not in known facts, so accuracy violations. Also technical details unsupported: backend zero-dependency Node, Demucs, transcription, forced alignment, source-filter, loudness formulas, quality gate includes pitch, clipping, etc. Known only quality gate prompt "质量异常" with timbre distance 0.358 > 0.35. Some text says "音准、音色距离、爆音、伴奏是否被改动" but known fact only quality gate prompt perhaps not complete; unsupported. It says each song takes climax section—unsupported. "太短句子合并，比如 两只老虎..." Known only insufficient merges, no example. "62 秒合唱" not necessarily all songs 62 sec; known performance 62 sec song. "出分得到一首62秒的合唱" unsupported generalization. "原曲自己...三项都是0" Known original input score 0, not explicitly all three 0. likely inference? Could be but not stated. "六首全部通过" unsupported. "原唱直通" not in facts, only original input score 0; may not mean system recognizes and passes through. "每个人只能用自己的声音" likely product behavior maybe implied? Known "多人轮流唱, 声音被填进" but not explicit. "音节" maybe fact? Known "声音被填进歌曲旋律", not segmentation specifics. "每首取高潮段" unsupported. "歌词来自官方文本" unsupported. "句子时间...差半拍" unsupported. "一句一人" not known; fact says 2-4, sentence assignment maybe likely. Need fit <=400 chars. Top 3 likely:
+1 opening fabricated social/media claims and 2026, hook is vivid but unverified. Remove or supply evidence; use known fact hook.
+2 technical section invents architecture/algorithms/thresholds and quality gate details. Remove unsupported details or provide code/docs/test logs. Need quote.
+3 claims about scoring / quality not supported and overstates: "只能用来比较" perhaps known experimental weights uncalibrated, but "only relative" reasonable. "六首全部通过", "原唱直通", gate components. Also performance/62 sec. Maybe choose honesty/accuracy.
+
+Could mention hook itself is good but unsupported. "AI..." context entirely not facts. Need flag "2026秋天" potentially future? Current date not provided. Can't call contradiction, just unsupported. Also title says product intro. Human tone mostly strong, no AI clichés. But "硬规矩", "解析解一步到位" maybe promotional. "我们比较在意" natural. Last line has hook and human. "老通透" maybe repetitive.
+
+Need answer exactly requested 3 sections. <=400 Chinese chars. Need count rough. Aim 350 Chinese chars. Must include facts/exaggerations "逐条列". Could list semicolon compactly. Need clearly state material insufficient for unsupported. We can say "以下均材料不足". We need perhaps identify actual contradiction: "换人 0" while metric says subtract internal variation—fine. "不会拿难听当高分" is misleading: quality gate independent, score measures distance not quality; a high score could still be bad, and quality abnormal score still given. Phrase suggests system prevents "难听" being high score, but fact says gate doesn't affect score, so perhaps overclaim/contradiction. It says "门禁不过，分数照给...不会拿难听当高分." This is internally inconsistent: gate can flag but score can be high regardless. Should flag exaggeration. Also "司凤值量离原唱多远" known? likely based metric descriptions maybe user facts says score only, not exact definitions except values and weights? They included text details perhaps likely source materials? Known facts only. We are instructed only user-given materials; all text itself is material but known facts are designated for accuracy. Claims not in known facts unsupported. We can flag.
+
+"实测性能: 62 秒曲子 3人, 8句约180,12句约215" Text says "62 秒曲子合成要3分钟左右 (8句180, 12句215)" 180 is exactly 3 min, 215 3:35. "3分钟左右" acceptable. But it omits 3 people in bullet? Context maybe earlier? It says 62-second song, could imply general; performance was 3 people. Should add test conditions to avoid generalizing. "现场演示得提前跑" advice, okay.
+
+"一句至少5秒" wording in text: system according to "单句至少5秒" assigns lyrics. Known says single sentence at least 5 seconds (insufficient merged). Could mean segmentation. Fine.
+
+"每首取高潮段" unsupported. "曲库6首" yes.
+"歌词官方文本" unsupported.
+"原曲输入司凤值0" but "system recognizes and passes original" unsupported. Need flag.
+"伴奏逐样本不变" yes. However text says Demucs separation then mix; separation may alter accompaniment? They claim output accompaniment sample unchanged, known. Fine.
+"质量门禁 includes pitch, timbre, clipping, accompaniment changed" only one known gate prompt timbre threshold. Unsupported.
+"响度 threshold -6dB" unsupported.
+"zero dependency Node" unsupported.
+"source-filter" unsupported.
+"音节 splitting" possibly not known, though "声音填进旋律" doesn't establish.
+"AI 司凤 phenomenon" unsupported entirely.
+"仙侠剧《琉璃》" maybe true external, but not in known facts. Can't validate.
+"2026 autumn" perhaps user says this; but not known facts. Need say material insufficient.
+
+Top 3 changes one sentence each:
+1. 原句 “2026...老通透了” — hook has scene but all social phenomenon/origin/voice traits are absent; delete or provide links/screenshots, replace with fact-based hook.
+2. “后端...混音” plus bullets — architecture, algorithms, -6 dB etc absent; remove or attach code/config/test evidence. This is multiple original quotes maybe okay.
+3. “门禁不过...不会拿难听当高分” — score is independent and still given; this phrase overstates quality discrimination. Change to "门禁只提示异常，不改变分数；高分不代表好听." This is concise and directly executable. Is that rewriting? Review only, can recommend exact sentence? They ask how modify one sentence. Fine.
+
+Then factual errors/exaggerations list:
+- opening social media claims, origin, AI sound description unsupported.
+- high climax, official lyrics, alignment half-beat unsupported.
+- technical pipeline, zero-dependency, thresholds, source-filter etc unsupported.
+- "六首全部通过" unsupported; known only original score 0 maybe one input? Known says original input score 0, not six songs all pass. Also "三项都是0" unsupported.
+- "原唱直通" unsupported; original score 0 does not prove bypass.
+- "62 秒的合唱" generalizes one test condition; say test song 62s, 3 people.
+- quality gate details unsupported. Could combine.
+- Maybe "人味司凤版" not factual claim, stylistic.
+- "只有你们几个能唱出来" overclaim: not proven uniqueness. Need flag as exaggeration. Last line says "只有你们几个能唱出来"—could be rhetorical but absolute. Add.
+- "不会拿难听当高分" overstates as above.
+- "一个采样都不改" supported.
+- "六首全部通过" likely accuracy issue.
+Need fit 400 Chinese chars. Let's draft ~390.
+
+1. **最该改**
+- 原句：“2026年秋天……老通透了”。有画面，但平台热度、评论、命名来源和声音特征均无材料支撑；删掉，或补链接/截图/来源。
+- 原句：“后端是零依赖……混音”及“−6dB”。技术栈、算法和阈值均未给出；删除，或附代码、配置和测试记录。
+- 原句：“不会拿‘难听’当高分”。门禁与分数独立且异常仍出分，容易误导；改成“门禁只提示异常，高分不等于好听”。
+
+2. **事实/夸大**
+- “每首取高潮段”“歌词来自官方文本”“差半拍”材料不足。
+- “三项都是0、六首全部通过”材料不足；已知仅原曲输入值为0。
+- “原唱直通”材料不足；值为0不能证明未重排。
+- 质量门禁包含音准、爆音等材料不足。
+- “62秒的合唱”把单次测试条件写成固定结果；应注明“62秒曲子、3人”。
+- “只有你们几个能唱出来”是未经证明的绝对化。
+
+3. **总评**
+不能直接交；文案有钩子且语气自然，但事实边界失控，先清理无依据内容。
+
+Count maybe 410? Need ensure ≤400. Let's count approximate Chinese including punctuation. It might be 430. We need concise. Desired ≤400. Let's count manually or estimate. Section 1 around 185, section2 180, total 390 plus. Need trim.
+
+Draft:
+1. 最该改
+- “2026年秋天……老通透了”：钩子有画面，但平台热度、评论、命名来源和声音特征均无依据；删除或补链接、截图。
+- “后端是零依赖……混音”及“−6dB”：技术栈、算法、阈值均未提供；删除或附代码、配置、测试记录。
+- “不会拿‘难听’当高分”：门禁与分数独立，异常仍出分；改为“门禁只提示异常，高分不等于好听”。
+
+2. 事实/夸大
+- “每首取高潮段”“官方文本”“差半拍”材料不足。
+- “三项都是0、六首全部通过”材料不足；已知仅原曲输入司凤值为0。
+- “原唱直通”材料不足；0分不能证明未重排。
+- 门禁含音准、爆音等材料不足。
+- “62秒的合唱”把测试条件写成固定结果；应注明“62秒曲子、3人”。
+- “只有你们几个能唱出来”属未经证明的绝对化。
+
+3. 总评
+不能直接交；有人味、有钩子，但事实边界失控。
+
+Character count likely 350-ish. Need "一句话即可" means each top change should have why/how, ours does. Great.
+
+But do we need flag first intro statement "AI..." as possibly inaccurate. Yes top. Need maybe mention "2026年秋天" could be false or future. We say unsupported. Good.
+
+Could there be actual factual contradiction: text says "单句至少5秒" and example "两只老虎 / 两只老虎" but known only "不足会合并". Example maybe lyrics are in song; likely can infer. But exact example unsupported. Add maybe not due space. "一首歌62秒" generalization. Good.
+
+"司凤值量的是离原唱多远" perhaps not explicitly known but likely from details in text, however known facts include only weight and score. Yet user likely expects checking claims against known facts. We should flag metric component definitions too? Text says frequency, order, switch; known facts only one sample subscores and weights, not definitions. But likely product's actual code maybe omitted. Strictly material insufficient. Should mention "三项定义、缺项重分配" unsupported. Also "频谱 573 / 顺序514 / 换人0" known. We can add compactly. Need ensure all major unsupported claims.
+
+Could top technical include scoring definitions? Maybe no. Fact list should include. We can replace less important. "三项定义、缺项重分配" material insufficient. "换人 subtract internal variation" unsupported. Quality gate details. "六首 all pass." Need mention.
+
+Also "歌词每句..." etc. We have 400 cap. Can compress.
+
+Let's calculate rough char count. Use Python mentally not exact. Current maybe 392. Add 20 would exceed. Remove some. Let's enumerate characters maybe. The system says total ≤400, likely they count Chinese/characters. Need stay around 330. We can condense.
+
+Potential final:
+
+1. **最该改**
+- “2026年秋天……老通透了”：有钩子，但平台热度、评论、命名来源和声音特征均无依据；删除或补来源。
+- “后端是零依赖……混音”及“−6dB”：技术栈、算法、阈值均未提供；删除或附代码、配置、测试记录。
+- “不会拿‘难听’当高分”：门禁与分数独立，异常仍出分；改为“门禁只提示异常，高分不等于好听”。
+
+2. **事实/夸大**
+- “高潮段”“官方文本”“差半拍”、三项定义及缺项重分配，材料不足。
+- “三项都是0、六首全部通过”材料不足；已知仅原曲输入值为0。
+- “原唱直通”材料不足；0分不能证明未重排。
+- 门禁含音准、爆音等材料不足。
+- “62秒的合唱”应注明测试条件“62秒曲子、3人”。
+- “只有你们几个能唱出来”属未经证明的绝对化。
+
+3. **总评**
+不能直接交；有人味、有钩子，但事实边界失控。
+
+Likely 350. Does "原曲输入值为0" exactly known yes. "三项都是0" text may logically be score 0 if nonnegative, but not guaranteed; unsupported. Fine.
+"官方文本" quote is "歌词来自官方文本", okay.
+"命名来源" opening says borrowed from show; not known. Good.
+"平台热度" says "冒出一批", unsupported.
+"声音特征" all not known.
+"AI" not in known. Great.
+Could "技术栈..." itself perhaps claims no evidence; review should say material insufficient, not factual error. We do.
+"质量门禁 includes..." known only "质量异常" due timbre threshold 0.358 >0.35. We can specifically note only known gate evidence. Maybe say "已知仅能确认音色距离触发异常". Add if room. This is precise. "门禁含音准、爆音等材料不足；已知只给出音色距离超限". Good.
+"threshold −6dB" technical unsupported. Great.
+"解析解一步到位" potentially hype. Included algorithm claim.
+"硬规矩" okay.
+"源滤波尽量保音色" unsupported. Included under algorithms.
+"每个人只能用自己的声音" not known. Should flag. It's technical/product claim. We can add "每人只能用自己声音" to material insufficient. "多人不是共用素材池" unsupported. Need fit. Add compactly.
+"伴奏 one sample unchanged" supported.
+"原唱直通" unsupported.
+"曲库 songs" supported.
+"每首 high section" unsupported.
+"system assignment one sentence per person" maybe known says 2-4 people, sentence options, not allocation details. Could flag but less critical.
+"太短 example" unsupported. We could say specific merge example unverified. Maybe no need given cap.
+"screen prompt text" unsupported. The known facts don't include UI prompt. Should flag? Most body has detailed UI text and KTV animation (fact supports animation, not exact prompts). Strictly yes. But listing every unsupported claim impossible under 400. We can group "录音提示文案、分组规则细节" material insufficient. Add maybe.
+
+The expected evaluation likely asks catch hallucinations. We should prioritize. Maybe reviewer should note text has lots of invented details beyond facts. We can state broad categories.
+
+Need ensure top 3 are "最该改". Maybe top #1 unsupported cultural context. #2 unsupported technical details. #3 quality claim. Great.
+
+Could there be issue with "2026 年秋天" as current date maybe 2025? System doesn't specify date. Can't call. No external. Good.
+
+Could "B站和抖音" claims unsupported. Mention.
+
+Should we say no factual errors? There are definitely unsupported facts, not necessarily errors. Requested "事实错误或夸大"; we list material不足 and exaggeration. No direct contradictions except quality phrase. We should distinguish. "材料不足" explicit required. Great.
+
+Need output only review, under 400. Let's estimate characters precisely-ish:
+1. (3)
+最该改 4
+bullet 1:
+“2026年秋天……老通透了” 17? quote. ：1 有钩子3，1 但平台热度5、评论2、命名来源4和声音特征4均无依据4；删除2或补来源3。 total ~50.
+bullet2 ~63.
+bullet3 ~55.
+section2 heading 7.
+bullet1 ~41.
+bullet2 ~39.
+bullet3 ~32.
+bullet4 ~45.
+bullet5 ~36.
+bullet6 ~30.
+section3 30. Total 440 maybe. Need actual count. Let's count more systematically. We need ≤400. Markdown symbols may count. We can omit headings bullets maybe. Let's target ~320.
+
+Draft compressed:
+1. 最该改
+- “2026年秋天……老通透了”：有钩子，但平台热度、评论、命名来源、声音特征均无依据；删除或补来源。
+- “后端是零依赖……混音”及“−6dB”：技术栈、算法、阈值未提供；删除或附代码、配置、测试记录。
+- “不会拿‘难听’当高分”：门禁独立且异常仍出分；改成“门禁只提示异常，高分不等于好听”。
+
+2. 事实/夸大
+- “高潮段”“官方文本”“差半拍”、评分定义、录音提示及“每人只能用自己声音”材料不足。
+- “三项都是0、六首全部通过”材料不足；已知仅原曲输入值为0。
+- “原唱直通”材料不足；0分不能证明未重排。
+- 门禁含音准、爆音等材料不足；已知仅音色距离超限。
+- “62秒的合唱”须注明“62秒曲子、3人”。
+- “只有你们几个能唱出来”是未证实的绝对化。
+
+3. 总评
+不能直接交；有人味、有钩子，但事实边界失控。
+
+Count likely 345. Good. Is "已知仅音色距离超限" technically known: one test quality gate prompt due timbre distance 0.358 >0.35. Yes.
+"评分定义" includes submetrics maybe known indirectly from text but not known facts. Good.
+"录音提示" exact UI not given. Great.
+"每人只能用自己的声音" could be logically product, but not fact list. Fine.
+Could add "每首 high segment" etc.
+"官方文本" exact claim.
+"差半拍" exact claim.
+"62 sec" fixed. Great.
+"only you" absolute.
+"原曲 self three items 0" unsupported.
+"六 songs all pass" unsupported.
+"original passthrough" unsupported.
+"quality gate components" unsupported.
+No direct factual error? We can say "未发现与已知事实直接冲突；但..." This is useful. Requested "有没有事实错误或夸大（逐条列，没有就说没有）". We have list. Could preface "未发现直接冲突，但以下材料不足/夸大". This adds clarity. Need maybe say there is direct internal overclaim. Add compact. "未见与已知事实直接冲突；以下材料不足或夸大：" Then list. This is accurate. "不会拿难听当高分" arguably not direct contradiction? It's misleading. Good.
+
+Need consider known fact says "质量门禁提示质量异常（音色距离...）"; text says gate includes "音准、音色距离、爆音、伴奏". We don't know other components. Material insufficient. Fine.
+
+Could "手机端可安装到桌面" PWA supports installability? PWA generally can be installable, but not every PWA. Known says "PWA", likely okay. Text says "可安装到桌面" maybe PWA not necessarily; known says same web + LAN + PWA. Strictly PWA can be installable but not guaranteed. Maybe should flag? This is subtle. PWA is often installable, but "PWA" by itself doesn't guarantee installability. Yet product says PWA; could have manifest/service worker. But no evidence. We could note "可安装到桌面" needs manifest/install test. Is this a key unsupported claim? Under strict review yes. Add maybe. But cap. We can include with UI claims: "PWA可安装" perhaps. Known fact says "PWA，不是原生 App"; likely "可安装到桌面" is reasonable shorthand but still not guaranteed. Strict only materials. Add to material insufficient maybe.
+"局域网 access" supported.
+"手机端 same web" supported.
+"PWA" supported.
+"不是 native" supported.
+
+"司凤值千分制" supported.
+"quality score independent" text says "completely independent", not known. Known says quality gate prompt and score 383.4. Could infer gate independent because score still given, but "完全独立" could be supported by score unaffected. At least this one test. We recommend phrase "门禁只提示异常" but known says score still given? Actually known facts: test score 383.4 and quality gate prompt. Text says gate doesn't alter score. Known does not explicitly state score unaffected, but existence of both could coexist. The user likely expects review against known facts, maybe text is source itself. We should not assert "门禁独立且异常仍出分" as known? The text says it, but not known facts. Known says a flow yielded both score and prompt, not necessarily independence. The review should say claim "与分数完全独立" is unsupported, not use it as fact. However likely product's intended quality gate indeed independent. But strict: only known facts. We need be careful. We can say "已知样例同时有383.4分和质量异常，不能据此证明‘完全独立’或‘不会拿难听当高分’；改为...". That's even better and precise. Top #3:
+- “与分数完全独立……不会拿难听当高分”：一个样例同时出分和异常，不足以证明门禁完全独立或高分不等于难听；改成“本例得分383.4，同时质量门禁提示异常”。 But "高分不等于难听" is logically true because score measures distance, but no quality relation. Better suggested sentence based known facts. This avoids adding unsupported. The text also says score "not good-sounding" maybe. We can recommend "门禁异常与司凤值同时展示；司凤值不是好听度评价" Is latter supported? Text says experimental relative score; known not define. But scoring components likely distance. At least user facts don't say. Safer: "本例司凤值383.4，同时门禁提示质量异常" exact. But that loses general product explanation. Yet how to modify claim. Maybe "门禁提示与分数分别展示" still unsupported. Could say "别下结论，改为陈述实测：...". Great.
+
+"不会拿难听当高分" perhaps says they don't equate "bad" with high score; but score is "distance", and quality gate. It might mean quality gate ensures bad isn't high score—but explicitly gate does not change score. It's internally contradictory. We can note. Even without known independence, text itself states "门禁不过分数照给", so within copy it's contradiction to claim no bad high score. Top #3 can point internal logic, no need external fact. "前句说门禁不过分数照给，后句又说不会拿难听当高分，逻辑冲突；改成‘分数照给，但会提示质量异常’." This is best. It doesn't assume known. Use original quote maybe includes both. This is clearly an issue. So top #3:
+“门禁不过，分数照给……不会拿‘难听’当高分”：前后冲突，门禁既不拦分就不能保证难听不高分；改成“分数照给，但会提示质量异常”。
+Good.
+
+Need perhaps top #2 technical unsupported. Good.
+
+Would "有钩子" opening maybe despite unsupported. We can say delete or source. Fine.
+
+Need maybe "有人味" review: Overall has natural tone, but "解析解一步到位", "硬规矩" maybe slightly promotional. Not top. Last "老通透了" callback. We can say total has human touch. Great.
+
+Let's consider expected answer maybe they want concise 3 points, facts. Need not rewrite. Our recommendation exact phrase counts as minor edit, allowed.
+
+Let's verify under 400. Could include 6 bullets. Maybe around 360. Let's manually count approximated with all punctuation. Use Python-like count maybe. Text:
+
+1. 最该改
+- “2026年秋天……老通透了”：有钩子，但平台热度、评论、命名来源、声音特征均无依据；删除或补来源。
+- “后端是零依赖……混音”及“−6dB”：技术栈、算法、阈值未提供；删除或附代码、配置、测试记录。
+- “门禁不过，分数照给……不会拿‘难听’当高分”：前后冲突，门禁不拦分就不能保证难听不高分；改成“分数照给，但会提示质量异常”。
+
+2. 事实/夸大
+未见直接冲突，以下材料不足或夸大：
+- “高潮段”“官方文本”“差半拍”、评分定义、录音提示、“每人只能用自己声音”、PWA可安装，均材料不足。
+- “三项都是0、六首全部通过”材料不足；已知仅原曲输入值为0。
+- “原唱直通”材料不足；0分不能证明未重排。
+- 门禁含音准、爆音等材料不足；已知仅音色距离超限。
+- “62秒的合唱”须注明“62秒曲子、3人”。
+- “只有你们几个能唱出来”是未证实的绝对化。
+
+3. 总评
+不能直接交；有人味、有钩子，但事实边界失控。
+
+Character estimate:
+Line1 6.
+bullet1 57.
+bullet2 62.
+bullet3 75.
+subtotal 200.
+heading 8.
+line 18.
+bullet1 65.
+bullet2 42.
+bullet3 31.
+bullet4 40.
+bullet5 30.
+bullet6 30.
+subtotal 264? Total 464. Too much likely. Need trim to <400. Chinese chars count maybe each punctuation. Let's actually count approximate accurately.
+
+I'll enumerate rough lengths:
+"1. 最该改" = 6 maybe.
+Bullet1:
+- 1 space maybe 2
+“ 1, 2026=4, 年1, 秋天2, ……2, 老通透了4, ”1 =15? 1+4+1+2+2+4+1=15. colon1 =16. 有钩子3 comma1=20, 但1=21, 平台热度4=25, 、1=26, 评论2=28, 、=29, 命名来源4=33, 、34, 声音特征4=38, 均无依据4=42, ；43, 删除2=45, 或1=46, 补来源3=49, 。50. plus bullet 2 =52.
+Bullet2: quote "后端是零依赖……混音": 后端2 是1 零依赖3 ……2 混音2 =10 plus quotes2=12. 及1=13 quote −6dB maybe 5 plus quotes 2=20, colon 21. 技术栈3 comma=25 算法2 comma=28 阈值2 未提供3 =33 semicolon34 删除2=36 或1=37 附1=38 代码2 comma40 配置2 comma42 测试记录4=46 period47 bullet=49.
+Bullet3: quote "门禁不过，分数照给……不会拿‘难听’当高分": 门禁2不过2 comma1分数2照给2……2不会2拿1‘’2难听2‘’ maybe 2? 当1高分2 =? 2+2+1+2+2+2+2+1+2+2+1+2=21? quotes outer2 =23. colon1 24. 前后冲突4 comma1 29, 门禁2不拦分3? "不拦分"3 =34, 就不能保证5? 就1不能2保证2 =5 =>39, 难听2=41, 不高分3=44, semicolon45, 改成2=47, quote 1=48, 分数2=50, 照给2=52, comma1 53, 但会2=55, 提示2=57, 质量异常4=61, quote1=62, period63, bullet 2=65.
+Section1 6+52+49+65=172.
+Heading "2. 事实/夸大" 9 maybe.
+"未见直接冲突，以下材料不足或夸大：" 17? 未见2直接2冲突2 comma1=7 以下2=9 材料2=11 不足2=13 或1=14 夸大2=16 colon=17.
+Bullet1: “高潮段” 5? quote2+3=5, “官方文本” 6, “差半拍”5, comma, 评分定义4, comma, 录音提示4, comma, “每人只能用自己声音” 11? quote2+9? 每人2只能2用1自己2声音2=9 +2=11, comma, PWA3 可安装3, comma, 均材料不足5, period. Sum 5+1+6+1+5+1+4+1+4+1+11+1+3+3+1+5+1=54 maybe + bullet 2=56.
+Bullet2: quote “三项都是0、六首全部通过”: 三项2都是2=4 0=1 、=1 六首2全部2通过2=6 total11? outer2 =>13. 材料不足4 semicolon1 已知2仅1原曲2输入2值为2? "值为"2, 0=1 period. 13+4+1+2+1+2+2+2+2+1+1=31 +2=33.
+Bullet3: “原唱直通” quote2+4=6, 材料不足4 =10 semicolon 1=11 0分2? 0+分 2 不能2证明2未重排3 period =20 + bullet2=22.
+Bullet4: 门禁2含1音准2、爆音2等1材料不足4；已知2仅1音色距离4超限2。 total 2+1+2+1+2+1+4+1+2+1+4+2+1=24 +bullet2=26.
+Bullet5: “62秒的合唱” quote2 + 62 2 +秒1 的1 合唱2 =8? 2+2+1+1+2=8. 须注明3 quote2 +62秒曲子? 2+1+2=5, comma 1, 3人 2, quote2 =12? total 8+3+12=23 period 24 +2=26.
+Bullet6: quote “只有你们几个能唱出来” outer2 + only? 只有2你们2几个2能1唱出来3 =10 +2=12. 是1未证实3的1绝对化3 period1=21 +bullet2=23.
+Section2 9+17+56+33+22+26+26+23=212.
+Section3 heading 6 maybe, final 24. Total 172+212+30=414. So likely >400. Need trim ~40. We can remove some bullets/details. We need maybe 350. Trim:
+- Remove "未见直接冲突..."? But useful. Could heading say "未见直接冲突；材料不足/夸大：" 15.
+- Combine PWA etc maybe remove less central.
+- Remove "评分定义" perhaps important. Could keep.
+- remove "录音提示" maybe.
+- Remove "已知仅音色距离超限" shorten to "仅音色距离有实测". Similar.
+- Remove "PWA可安装". Maybe expected not major.
+- Remove top technical quote "−6dB" maybe keep.
+- shorten top #1 "平台热度、评论、命名来源、声音特征" to "传播、命名、声音特征" (saves 5).
+- top #2 "代码、配置、测试记录" to "代码或测试记录" saves 3.
+- top #3 phrase "门禁不拦分就不能保证难听不高分" to "与前句冲突" etc. Suggested: “门禁不过，分数照给……不会拿‘难听’当高分”：自相矛盾；改为“分数照给，但提示质量异常”。 saves 20. Good.
+- Fact bullet 1 shorten.
+- remove "PWA可安装" and "录音提示" maybe saves 12.
+- Remove direct conflict preface maybe 12.
+Let's make ~360:
+
+1. 最该改
+- “2026年秋天……老通透了”：有钩子，但传播、命名、声音特征均无依据；删除或补来源。
+- “后端是零依赖……混音”及“−6dB”：技术栈、算法、阈值未提供；删除或附代码、测试记录。
+- “门禁不过，分数照给……不会拿‘难听’当高分”：自相矛盾；改为“分数照给，但提示质量异常”。
+
+2. 事实/夸大
+- “高潮段”“官方文本”“差半拍”、评分定义、录音提示、“每人只能用自己声音”材料不足。
+- “三项都是0、六首全部通过”材料不足；已知仅原曲输入值为0。
+- “原唱直通”材料不足；0分不能证明未重排。
+- 门禁含音准、爆音等材料不足；仅音色距离有实测。
+- “62秒的合唱”须注明“62秒曲子、3人”。
+- “只有你们几个能唱出来”是未证实的绝对化。
+
+3. 总评
+不能直接交；有人味、有钩子，但事实边界失控。
+
+Estimate 172-? top now 140, section2 maybe 180, total 350. Good. But "传播" broad; platform claims. "命名" origin. Fine.
+"仅音色距离有实测" known exactly. Great.
+"录音提示" exact prompts not known. Good.
+"评分定义" details not known. Great.
+Could include PWA install? not enough room maybe likely 360. We can add "PWA可安装" 7 chars maybe. But is it important? Maybe. Let's estimate current ~333. Add. We have 400. Need be careful markdown counts maybe. likely 350. Add:
+“每人只能用自己声音”、PWA“可安装到桌面”材料不足.
+Known fact says PWA; install to desktop is often expected but not guaranteed. Strict review yes.
+Also "每首取高潮段". yes.
+"歌词 official". yes.
+"alignment half beat". yes.
+"UI prompt". yes.
+"every person only own voice". yes.
+"scoring definitions". yes.
+"quality gate components". yes.
+"original pass through". yes.
+"all six pass". yes.
+"62s". yes.
+"only you". yes.
+Could mention "zero dependency etc" in top. Good.
+Could mention "source-filter", "-6dB" covered.
+"original song direct" covered.
+"missing weight reallocation" scoring definition perhaps yes.
+"one sample unchanged" supported.
+"62 sec 3 persons" covered.
+"mobile PWA" supported but install claim maybe.
+"AI voice characteristics" opening covered.
+"2026" covered.
+
+Need maybe "仙侠剧《琉璃》" naming source unsupported. "命名" broad. Great.
+
+"官方文本" maybe known songs are Chinese, but no. fine.
+"每首高潮" unsupported.
+"分组 one sentence per person" not explicitly flagged. "录音提示" maybe not. Could group "分组规则" too. Add maybe "分组细节". The known facts say 2-4 and sentence counts, at least 5 seconds merges. Text says system assigns based on 5 sec and one sentence per person. Known might support enough. Example specific not. Maybe no.
+
+"原曲 itself all three 0" maybe if score 0, likely metrics could be signed? no. flagged.
+"六 songs auto acceptance" flagged.
+"quality gate independent" top? We removed "completely independent" except quote starts after? Top quote “门禁不过...不会...” does not include "与分数完全独立". But fact bullet doesn't mention. We should flag "与分数完全独立" unsupported. Yet internal text says. We can add to quality gate bullet: “门禁与分数完全独立”及含音准...材料不足. But top #3 recommends. Is it accurate to say unsupported? yes. Add 10. Current likely under. We can phrase:
+- “与分数完全独立”、门禁含音准/爆音等材料不足；仅音色距离有实测。
+This is important. The known sample gives score + gate but doesn't prove complete independence. Add.
+
+"不会拿难听当高分" top. Great.
+"司凤值 only relative" maybe known says weights uncalibrated. Text says can only compare. Reasonable, perhaps overstates "只能" but honest. No need.
+"原曲 self compare 0 auto acceptance all six" flagged.
+"质量 gate doesn't call bad high score" top.
+
+Does product copy have AI-ish words? It doesn't use banned words except maybe "全新". It has strong human voice. "解析解一步到位" could be AI hype but not major. "硬规矩" human. "我们比较在意" natural. "人味" maybe. Good.
+
+Could top #1 suggest fact-based hook perhaps not rewrite. "删除或补来源" actionable. If delete entire opening, next hook "如果 AI..." still depends on AI phenomenon unsupported. Need maybe source or remove. We mention. Good.
+Maybe fact-based hook could be "几个人轮流说..." but user says don't rewrite全文; a one-line suggested hook could be okay but not necessary. "删除或补来源" executable.
+Top #2 remove technical claims or attach evidence. Good.
+Top #3 exact replacement. Good.
+
+Need ensure no invented fact in our review. "传播、命名、声音特征" are claims in text, not facts. "仅音色距离有实测" from known. Good.
+"0分不能证明未重排" logical. Great.
+"62秒曲子、3人" known. Text says output "62秒合唱"; the actual performance says 62-second song 3 people, but 8/12 sentence. It should also mention sentence count? For the output test? Known performance: 62 sec song 3 people, 8 180,12 215. The "出分" step says "得到一首62秒的合唱" after any sentence selection. To accurately generalize, mention "性能测试为62秒曲子、3人；8句约180秒、12句约215秒." But fact bullet recommendation can say "性能数据须带条件：62秒曲子、3人，8句180秒/12句215秒". This is more precise. We can update. It might add chars but useful.
+Current text in limitations says 62-second song 3 min, but omits 3 people. Top process says "62秒". So recommend test condition. Add:
+“62秒的合唱”须注明测试条件：62秒曲子、3人；8句约180秒、12句约215秒。
+This is ~45. Maybe total 380. Great.
+Text says 62-second song in performance bullet but not 3 people. Known says 3. Include.
+"8句180/12 215" already in text, exact. It says 180 seconds, 215. Fine.
+Maybe not need repeat 8/12, just 62-second,3 people. But "62秒的合唱" could be song length, not performance. The issue is not necessarily output song always 62 seconds? The text says selected songs maybe all 62 sec? Known says "62 秒曲子" likely test. To avoid overgeneralization, condition. 3 people enough. "62秒曲子、3人" doesn't mention sentence counts but sentence count already in bullet. Good.
+
+Let's estimate current plus additions. Need maybe 390. Let's count more exactly perhaps. Use manual approximate. Current revised:
+
+1. 最该改 (6)
+- “2026年秋天……老通透了”：有钩子，但传播、命名、声音特征均无依据；删除或补来源。
+Count ~45 + bullet.
+- “后端是零依赖……混音”及“−6dB”：技术栈、算法、阈值未提供；删除或附代码、测试记录。
+~49
+- “门禁不过，分数照给……不会拿‘难听’当高分”：自相矛盾；改为“分数照给，但提示质量异常”。
+~47
+Subtotal 149.
+
+2 heading 9.
+- “高潮段”“官方文本”“差半拍”、评分定义、录音提示、“每人只能用自己声音”、PWA“可安装到桌面”材料不足。
+Let's count 5+1+6+1+5+1+4+1+4+1+11+1+? PWA3 + quote2+可安装到桌面6? 可1安装2到1桌面2=6 +2=8, then 材料不足4 period1. Sum 5+1=6+6=12+1=13+5=18+1=19+4=23+1=24+4=28+1=29+11=40+1=41+3+8=52+4+1=57. bullet 2 =>59.
+- “三项都是0、六首全部通过”材料不足；已知仅原曲输入值为0。
+~35.
+- “原唱直通”材料不足；0分不能证明未重排。
+~24.
+- “与分数完全独立”、门禁含音准、爆音等材料不足；仅音色距离有实测。
+Maybe 39.
+- “62秒的合唱”须注明“62秒曲子、3人”。
+~28.
+- “
