@@ -80,9 +80,13 @@ function splitEvenly(words, nChunks) {
  * @param {number} p.personCount 2..4
  * @returns {{persons:Array, words:Array, policy:object, warnings:string[]}}
  */
-export function assignLines({ lines, words, personCount }) {
+export function assignLines({ lines, words, personCount, capacities }) {
   const warnings = [];
   const n = Math.max(2, Math.min(4, personCount | 0));
+  // 容量：每人实际录到的可用音节数。None = 未知（未录音阶段），按等分处理。
+  // 产品逻辑：**先录后分**，谁说得少就少唱，剩下的分给说得多的人；
+  // 只有在容量相近时才退化成"时长尽量平均"。
+  const cap = Array.isArray(capacities) ? capacities.map((c) => Math.max(0, Math.floor(c))) : null;
   const usable = words.filter((w) => w.syllables > 0);
   if (!usable.length) throw new Error('没有可用歌词词条（words 为空）');
 
@@ -92,6 +96,38 @@ export function assignLines({ lines, words, personCount }) {
   if (ranges.some((r) => r.syllables < 2)) {
     warnings.push('词条过少，退化为按句分配');
     ranges = splitContiguous(lines.map((l) => ({ syllables: SYL(l.text), targetDur: l.endSec - l.startSec })), n);
+  }
+
+  // **按容量修正**：如果某人实际录到的音节数少于分给他的量，他根本填不满——
+  // 实测 3 人时 A 只有 6 个音节却要填 14 个位置，algo 直接把他判成"没声音"。
+  // 这里按容量把词条边界往回挪：说得多的人多唱，说得少的人少唱，仍保持**连续分段**。
+  if (cap && cap.some((c) => Number.isFinite(c))) {
+    const totalCap = cap.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+    if (totalCap > 0) {
+      // 期望份额 = 容量占比（容量全 0 时跳过）
+      let acc = 0;
+      const bounds = [0];
+      for (let i = 0; i < n - 1; i += 1) {
+        acc += cap[i] / totalCap;
+        bounds.push(Math.round(acc * usable.length));
+      }
+      bounds.push(usable.length);
+      // 保证单调、且每段至少 1 个词
+      for (let i = 1; i < bounds.length; i += 1) bounds[i] = Math.max(bounds[i], bounds[i - 1]);
+      for (let i = 1; i < bounds.length - 1; i += 1) bounds[i] = Math.min(bounds[i], usable.length - (bounds.length - 1 - i));
+      const next = [];
+      for (let i = 0; i < n; i += 1) {
+        const from = bounds[i], to = bounds[i + 1];
+        const seg = usable.slice(from, to);
+        let syl = 0, dur = 0;
+        for (const w of seg) { syl += w.syllables; dur += w.targetDur; }
+        next.push({ from, to, syllables: syl, durSec: dur });
+      }
+      if (next.every((r) => r.to > r.from)) {
+        ranges = next;
+        warnings.push('已按各人实际录到的音节数重新分配（说得多的人多唱）');
+      }
+    }
   }
 
   const persons = ranges.map((r, pid) => {

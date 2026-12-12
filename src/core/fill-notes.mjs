@@ -88,9 +88,25 @@ export function trimUnit(unit, maxDurSec, sampleRate) {
  *   voices: [{samples, cacheKey, aligned}] 多个音源——供需不平衡时用多个录音补足候选
  *   opts: { aligned, fill=0.95, vocalTargetDb, reverb, engine, ... }
  */
+/**
+ * 探测"这段录音能提供几个可用音节"——用的是**和 fillNotes 完全相同**的切分器与默认参数。
+ *
+ * 为什么需要它：多人分配必须知道每个人实际能唱多少。早先用 transcribe 的音符数估算，
+ * 实测严重高估（C 估 17、fillNotes 实际只认 0），因为 fillNotes 还有浊音比例、最短区域、
+ * 时长范围等更严的门槛。用同一把尺子量，分配才不会把人分到"填不满"的位置上。
+ */
+export function probeSyllableCount(samples, sampleRate, opts = {}) {
+  try {
+    const r = collectSyllables(samples, sampleRate, opts);
+    return r.units.length;
+  } catch {
+    return 0;
+  }
+}
+
 export function fillNotes(cfg) {
   const { accompaniment, sampleRate, notes: notesIn } = cfg;
-  const opts = cfg.opts ?? {};
+  let opts = cfg.opts ?? {};
   const fill = opts.fill ?? 0.95;
   // 移调硬约束的**当前生效值**：默认 9，兜底轮会临时放宽到 12/15。
   // 渲染前必须按这个值重验——因为 trimUnit 会重算 f0Median，早先只验未裁剪单元，
@@ -173,7 +189,15 @@ export function fillNotes(cfg) {
     stats.candidates = units.length;
   }
   if (units.length < notes.length) {
-    return { ok: false, code: 'NOT_ENOUGH_UNITS', message: `候选音节 ${units.length} 个，少于音符数 ${notes.length}（已尝试扩大扫描）。请增加人声源数量/时长，或去掉 --noalign 让切分走强制对齐。` };
+    // "字数不足"是产品里必然发生的情况（用户只说了一句话，却要填一句歌词）。
+    // 早先一律报错，等于让这个人一个音都唱不出来——正是多人场景下最糟的结果。
+    // 现在按 PRD 约定处理：**先延长元音、再允许复用**，并把复用次数记进报告。
+    // 只有在连一个音节都拿不到时才真的失败（那不是字数不足，是没有可用的声音）。
+    if (units.length === 0) {
+      return { ok: false, code: 'NOT_ENOUGH_UNITS', message: '这段录音里没有可用的浊音音节，无法填入。请重录一句更长、更清晰的话。' };
+    }
+    opts = { ...opts, allowUnitReuse: true };
+    stats.unitReuseForShort = notes.length - units.length;
   }
 
   // 人声八度：按**模拟复用压力**选，而不是只看覆盖率——
@@ -456,6 +480,8 @@ for (let idx = 0; idx < targets.length; idx += 1) {
       ...ranked[k].filter((u) => !renderedSpans.has(spanOf(u)) && (badSpans.get(spanOf(u)) ?? 0) >= 2),
       ...ranked[k].filter((u) => renderedSpans.has(spanOf(u))),
     ];
+    // 注：`unusedFirst` 已把"用过的片段"排在最后，所以字数不足时自然会复用；
+    // 之前真正卡住的只是前面那句 NOT_ENOUGH_UNITS 早退（现在只在 0 个音节时才失败）。
     // 同源优先（第 3 轮）：相邻音节来自不同录音时，整串会"换人"——
     // 实测换源率 46/53/78%、相邻源谱跳变 0.71/0.82/1.08dB，而逐音节音色看不出这件事。
     // 只在**时值与音高都仍然合格**的候选里做偏好：间隔短、片段没用过、伸缩 0.8~1.2、移调 ≤ 上限。

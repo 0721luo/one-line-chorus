@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeWav, encodeWav, resample } from '../core/voice/dsp.js';
 import { assignLines } from '../core/assign.mjs';
 import { renderMultiPerson } from '../core/multi-person.mjs';
+import { probeSyllableCount } from '../core/fill-notes.mjs';
 import { computeSifeng } from '../core/sifeng.mjs';
 import { formantDistance } from '../core/formant.mjs';
 import { frameRatioStats, hasReliableOriginalVocal, energyShare } from '../core/voice/balance.mjs';
@@ -53,12 +54,34 @@ let origVocal = null;
 if (fs.existsSync(vocalPath)) origVocal = decodeWav(new Uint8Array(fs.readFileSync(vocalPath))).channels[0];
 
 // ---- 一个人的"录音" = 一段说话 ----
+// 真实产品里每人只录 3–8 秒。样本文件有 40 多秒，不截短会让候选池爆炸（实测 2 人要 90 秒，
+// 超了"整场 <90s"的验收线）。`--clip-sec N` 把样本截成一段真实长度的录音，既快也更贴近实际输入。
+const clipSec = Number(args['clip-sec'] ?? 0);
 const persons = voicePaths.map((p, i) => {
   const w = readWav(p);
+  let samples = w.sampleRate === sr ? w.channels[0] : resample(w.channels[0], w.sampleRate, sr);
+  if (clipSec > 0) {
+    // 别死取中间一段：样本文件里中间常常是静音或杂音（实测某段中间 7 秒一个浊音都没有）。
+    // 在整段里滑动取若干窗口，选"可用音节最多"的那一段——真实产品里这相当于
+    // "从用户的一次录音里挑出最清楚的一段"，是对的做法。
+    const want = Math.round(clipSec * sr);
+    if (samples.length > want) {
+      const steps = 6;
+      let best = samples.slice(0, want), bestN = -1;
+      for (let i = 0; i < steps; i += 1) {
+        const from = Math.floor((samples.length - want) * (i / (steps - 1)));
+        const cand = samples.slice(from, from + want);
+        const n = probeSyllableCount(cand, sr);
+        if (n > bestN) { bestN = n; best = cand; }
+      }
+      samples = best;
+      console.log(`  ${String.fromCharCode(65 + i)}: 选窗后可用音节 ${bestN}`);
+    }
+  }
   return {
     id: i,
     name: `${String.fromCharCode(65 + i)}`,
-    samples: w.sampleRate === sr ? w.channels[0] : resample(w.channels[0], w.sampleRate, sr),
+    samples,
     rawSr: w.sampleRate,
   };
 });
@@ -68,15 +91,21 @@ const words = (song.words ?? []).map((w) => ({
   lineIndex: w.lineIndex, index: w.index ?? 0, text: w.text, syllables: w.syllables ?? 1,
   startSec: w.startSec, endSec: w.endSec, targetDur: Math.max(0.05, w.endSec - w.startSec),
 }));
-const assignment = assignLines({ lines: song.lyrics, words, personCount: persons.length });
+
+// 转谱工具要在"估容量"之前就绪（ESM 的 import 声明会提升，但这里是动态 import）
+const { transcribe, charsFromAlignment } = await import('./transcribe.mjs');
+
+// 容量估计：每个人录到的浊音音节数。分配必须按容量走——
+// 实测 3 人时 A 只有 6 个音节却分到 14 个位置，算法直接判他"没有声音"。
+const capacities = persons.map((p) => probeSyllableCount(p.samples, sr));
+console.log('每人可用音节：', persons.map((p, i) => `${p.name}=${capacities[i]}`).join(' '));
+const assignment = assignLines({ lines: song.lyrics, words, personCount: persons.length, capacities });
 
 // ---- 时间线音符：用预处理时的对齐字，兜底用 words 自身 ----
 const notes = (song.words ?? []).map((w) => ({
   text: w.text, startSec: w.startSec, durSec: Math.max(0.06, w.endSec - w.startSec), midi: null,
 }));
 
-// 旋律来自原曲人声的逐字音高；这里用 transcribe 结果对齐到字上
-const { transcribe, charsFromAlignment } = await import('./transcribe.mjs');
 let timeline = notes;
 if (origVocal) {
   const tr = transcribe(origVocal, sr);

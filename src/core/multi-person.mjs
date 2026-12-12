@@ -104,20 +104,29 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
   const notes = song.notes;
   if (!Array.isArray(notes) || !notes.length) throw new Error('曲库缺少 notes（时间线音符）');
 
-  // 音符 → 属于哪一句 → 分给了谁
-  const lineOfNote = (k) => {
+  // 音符 → 第几个词（**按词索引，不按句子**）。
+  // 之前按 lineIndex 归属，而分配是按"词"连续切段的，切点会落在一句中间，
+  // 于是 A 负责 [0,1] 句、B 负责 [1,2] 句，第 1 句被两个人各填一次——
+  // 实测 3 人填出 33 个槽位，而时间线只有 21 个位置。这是分配越界，不是音质问题。
+  const wordIndexOfNote = (k) => {
     const t = notes[k].startSec;
-    const w = (song.words ?? []).find((x) => t >= x.startSec - 0.12 && t < x.endSec + 0.12);
-    return w ? w.lineIndex : null;
+    let idx = -1;
+    (song.words ?? []).forEach((x, i) => {
+      if (t >= x.startSec - 0.12 && t < x.endSec + 0.12) idx = i;
+    });
+    return idx;
   };
 
   const buses = [];
   const perPerson = [];
   for (const person of persons) {
-    const ownerLines = new Set((assignment.persons.find((x) => x.id === person.id)?.lines) ?? []);
+    const owner = assignment.persons.find((x) => x.id === person.id);
+    // 归属用**词区间**（左闭右开），保证每个词只属于一个人 → 每个时间位置只被填一次。
+    const wFrom = owner?.wordFrom ?? 0;
+    const wTo = owner?.wordTo ?? (song.words?.length ?? 0);
     const mine = notes.filter((n, k) => {
-      const li = lineOfNote(k);
-      return li !== null && ownerLines.has(li);
+      const wi = wordIndexOfNote(k);
+      return wi >= wFrom && wi < wTo;
     });
     if (!mine.length) {
       buses.push(new Float32Array(accompaniment.length));
@@ -141,6 +150,10 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
         ltasEq: false,
       },
     });
+    if (r.ok === false) {
+      // 之前只看 filled/skipped，失败会伪装成"这个人一个字都没分到"，很难查。
+      console.log(`    [person ${person.id}] fillNotes 失败：${r.code} ${r.message ?? ''}（候选 ${mine.length} 个音符）`);
+    }
     const rows = r.report?.rows ?? [];
     buses.push(r.vocalBus ?? new Float32Array(accompaniment.length));
     perPerson.push({

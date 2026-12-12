@@ -1,0 +1,10 @@
+file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:183
+    opts = { ...opts, allowUnitReuse: true };
+         ^
+
+TypeError: Assignment to constant variable.
+    at fillNotes (file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/fill-notes.mjs:183:10)
+    at renderMultiPerson (file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/multi-person.mjs:127:15)
+    at file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/render-multi.mjs:106:13
+
+Node.js v26.12.1

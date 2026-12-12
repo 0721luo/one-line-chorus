@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="760" viewBox="0 0 1180 760" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 z" fill="#5b8cff"/>
+    </marker>
+    <style>
+      .box{fill:#1a1f2b;stroke:#2b3446;stroke-width:2;rx:12}
+      .box2{fill:#151a24;stroke:#2b3446;stroke-width:2}
+      .t{fill:#e8ecf4;font-size:17px}
+      .s{fill:#8f9bb3;font-size:14px}
+      .hi{fill:#ffd166;font-size:17px;font-weight:600}
+      .line{stroke:#5b8cff;stroke-width:2.5;fill:none;marker-end:url(#a)}
+      .dash{stroke:#3a455c;stroke-width:2;stroke-dasharray:6 6;fill:none}
+    </style>
+  </defs>
+  <rect width="1180" height="760" fill="#0f1115"/>
+  <text x="40" y="52" fill="#e8ecf4" font-size="26" font-weight="700">多人轮流发声重唱 · 用户流程</text>
+  <text x="40" y="82" class="s">一首歌 + 几个人各说一句话 → 被填进旋律 → 生成多人合唱版 → 司凤值（千分制）</text>
+
+  <!-- 1 选歌 -->
+  <rect class="box" x="40" y="120" width="240" height="130"/>
+  <text x="60" y="152" class="hi">① 选歌</text>
+  <text x="60" y="182" class="t">曲库 4 首 · 各 29s</text>
+  <text x="60" y="208" class="s">雨爱 / 两只老虎</text>
+  <text x="60" y="230" class="s">奇迹再现 / 幸福定义</text>
+
+  <!-- 2 定人数 -->
+  <rect class="box" x="330" y="120" width="240" height="130"/>
+  <text x="350" y="152" class="hi">② 定人数</text>
+  <text x="350" y="182" class="t">2–4 人，默认 3</text>
+  <text x="350" y="208" class="s">显示分配预览：</text>
+  <text x="350" y="230" class="s">每人唱哪一句、几个字</text>
+
+  <!-- 3 轮流录音 -->
+  <rect class="box" x="620" y="100" width="290" height="170" stroke="#ffd166"/>
+  <text x="640" y="132" class="hi">③ 轮流录音（核心）</text>
+  <text x="640" y="162" class="t">你的声音会被合成进歌里</text>
+  <text x="640" y="190" fill="#e8ecf4" font-size="20" font-weight="600">「就像是你多变的表情」</text>
+  <text x="640" y="218" class="t">可以随便说，不相关也行</text>
+  <text x="640" y="242" class="s">录完即反馈：正常/偏短/偏长/走调/听不清</text>
+
+  <!-- 4 生成 -->
+  <rect class="box" x="330" y="330" width="580" height="120"/>
+  <text x="350" y="362" class="hi">④ 生成（七阶段进度）</text>
+  <text x="350" y="392" class="s">分离 → 扒谱 → 按人填入 → 句界拼接 → 响度平衡 → 混音 → 评分</text>
+  <text x="350" y="418" class="s">显示"预计还需 X 秒"；可取消，已录的不丢</text>
+
+  <!-- 5 结果 -->
+  <rect class="box" x="330" y="500" width="580" height="180"/>
+  <text x="350" y="532" class="hi">⑤ 结果页</text>
+  <text x="350" y="562" class="t">播放器 · 可重录某人 · 换一首</text>
+  <text x="350" y="596" fill="#ffd166" font-size="30" font-weight="700">司凤值 734</text>
+  <text x="560" y="580" class="t">频谱差异 821</text>
+  <text x="560" y="604" class="t">顺序乱度 667</text>
+  <text x="560" y="628" class="t">换人对比 610</text>
+  <text x="350" y="660" class="s">门禁不过 → 红色横幅「质量异常」，分数照给但不参与排名</text>
+
+  <!-- 连线 -->
+  <path class="line" d="M280,185 L326,185"/>
+  <path class="line" d="M570,185 L616,185"/>
+  <path class="line" d="M765,270 L765,326" />
+  <path class="line" d="M620,390 L620,496"/>
+  <path class="line" d="M910,185 C1010,185 1020,300 960,330" stroke-dasharray="6 6"/>
+  <text x="930" y="300" class="s">重录某人</text>
+
+  <!-- 底部说明 -->
+  <rect class="dash" x="40" y="500" width="250" height="180"/>
+  <text x="60" y="532" class="t">边界处理</text>
+  <text x="60" y="562" class="s">· 变调：按目标旋律重合成</text>
+  <text x="60" y="586" class="s">· 字数不足：延长元音补齐</text>
+  <text x="60" y="610" class="s">· 字数超出：择优截取</text>
+  <text x="60" y="634" class="s">· 听不清：强制重录</text>
+  <text x="60" y="662" class="s">· 伴奏逐样本不变</text>
+</svg>

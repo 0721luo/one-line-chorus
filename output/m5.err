@@ -1,0 +1,11 @@
+file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/multi-person.mjs:126
+      return wi >= wFrom && wi < wTo;
+                   ^
+
+ReferenceError: wFrom is not defined
+    at file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/multi-person.mjs:126:20
+    at Array.filter (<anonymous>)
+    at renderMultiPerson (file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/core/multi-person.mjs:124:24)
+    at file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/render-multi.mjs:125:13
+
+Node.js v26.12.1
