@@ -12,6 +12,7 @@
 
 import { fft } from './dsp.js';
 
+// 粗档：7 段固定中心（历史行为，保留以便对照）
 const BAND_DEFS = [
   { fc: 125, q: 0.9 },
   { fc: 250, q: 0.9 },
@@ -93,6 +94,7 @@ function median(a) {
  */
 export function planBandGains(curDb, tgtDb, bands, opts = {}) {
   const lo = opts.bandGainMin ?? -4, hi = opts.bandGainMax ?? 3;
+  const totalCap = opts.totalNegativeCap ?? -9;
   const r = bands.map((b, i) => (curDb[i] === null || tgtDb[i] === null ? null : curDb[i] - tgtDb[i]));
   // 参照区内（250–4000Hz）的中位残差：整条链的整体电平差不算"音色"，先减掉
   const refIdx = bands.map((b, i) => (b.fc >= 250 && b.fc <= 4000 && r[i] !== null ? r[i] : null)).filter((v) => v !== null);
@@ -105,8 +107,9 @@ export function planBandGains(curDb, tgtDb, bands, opts = {}) {
       return win.length ? median(win) : v;
     });
   }
-  // 取最近的带作为 7 个控制点
-  const gains = BAND_DEFS.map((def) => {
+  // 取最近的带作为控制点（默认 7 段；opts.fine 时用 1/3 倍频程细档）
+  const defs = opts.fine ? fineBandDefs(opts.fineLo ?? 100, opts.fineHi ?? 8000) : BAND_DEFS;
+  const gains = defs.map((def) => {
     let best = null, bestD = Infinity;
     bands.forEach((b, i) => {
       const dd = Math.abs(Math.log2(b.fc / def.fc));
@@ -114,13 +117,14 @@ export function planBandGains(curDb, tgtDb, bands, opts = {}) {
     });
     if (best === null) return { fc: def.fc, q: def.q, gainDb: 0, residualDb: null };
     // 目标是把这个残差抵掉 3/4（抵满容易过冲，抵一半作用太弱——实测 0.5 时低频段几乎没动）
-    const g = Math.max(lo, Math.min(hi, -0.75 * best));
+    const k = Number.isFinite(opts.amount) ? opts.amount : 0.75;
+    const g = Math.max(lo, Math.min(hi, -k * best));
     return { fc: def.fc, q: def.q, gainDb: +g.toFixed(2), residualDb: +best.toFixed(2) };
   });
   // 同向累计限幅：避免低频连续几段一起 -4dB 把声音抽空
   const totalNeg = gains.reduce((s, g) => s + Math.min(0, g.gainDb), 0);
-  if (totalNeg < -9) {
-    const k = 9 / -totalNeg;
+  if (totalNeg < totalCap) {
+    const k = totalCap / -totalNeg;
     for (const g of gains) if (g.gainDb < 0) g.gainDb = +(g.gainDb * k).toFixed(2);
   }
   return gains;
@@ -178,6 +182,13 @@ export function applyBandGains(x, sampleRate, gains) {
     if (Math.abs(g.gainDb) < 0.05) continue;
     out = peaking(out, sampleRate, g.fc, g.gainDb, g.q);
   }
+  return out;
+}
+
+/** 细档：100Hz–8kHz 的 1/3 倍频程控制点（约 19 段）。 */
+export function fineBandDefs(loHz = 100, hiHz = 8000) {
+  const out = [];
+  for (let fc = loHz; fc <= hiHz * 1.001; fc *= 2 ** (1 / 3)) out.push({ fc: +fc.toFixed(1), q: 1.1 });
   return out;
 }
 

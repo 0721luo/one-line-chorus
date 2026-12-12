@@ -213,6 +213,10 @@ const res = fillNotes({
     // 频响对齐的目标谱（原曲干声逐带电平）；缺失时自动跳过 EQ
     ...(origVocalLtas ? { targetVocalLtas: origVocalLtas } : {}),
     ...(args.noltaseq ? { ltasEq: false } : {}),
+    // 细档 EQ：1/3 倍频程控制点，允许更深削减（默认关，需显式开启以便对照）
+    ...(args.eqfine ? { ltasEqOpts: { fine: true, bandGainMin: -6, bandGainMax: 4, totalNegativeCap: -15, amount: 0.7 } } : {}),
+    // 低架深度可调：默认 −3.5，试验档 −6
+    ...(args.lowshelf ? { lowShelfOpts: { lowShelfMin: -Number(args.lowshelf) } } : {}),
     balanceSource,
     ...(args.noreverb ? { reverb: false } : {}),
     // 润色链的三个开关：默认全开（听感更"成品"），要最大保真时逐个关掉
