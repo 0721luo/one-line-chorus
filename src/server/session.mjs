@@ -14,6 +14,16 @@ export function invalid(message) {
   return new ApiError(400, 'INVALID_REQUEST', message, '请检查请求参数后重试。');
 }
 
+
+/** 把逐字文本拼成可读的句子：字间时间空隙超过 0.3 秒就补逗号。 */
+function joinWithPauses(ws) {
+  return ws.reduce((out, w, i) => {
+    if (i === 0) return w.text;
+    const gap = (w.startSec ?? 0) - (ws[i - 1].endSec ?? 0);
+    return out + (gap > 0.3 ? '，' : '') + w.text;
+  }, '');
+}
+
 function assign(song, personCount, names = [], options = {}) {
   if (!Number.isInteger(personCount) || personCount < 2 || personCount > 4) {
     throw invalid('请选择 2 至 4 位参与者。');
@@ -38,7 +48,7 @@ function assign(song, personCount, names = [], options = {}) {
     const lastDur = last ? last.endSec - last.startSec : Infinity;
     if (last && lastDur < 5) {
       last.endSec = line.endSec;
-      last.text += line.text;
+      last.text += '，' + line.text;
       last.srcLines.push(line.index);
     } else {
       merged.push({ ...line, srcLines: [line.index] });
@@ -49,7 +59,7 @@ function assign(song, personCount, names = [], options = {}) {
     if (tail.endSec - tail.startSec < 5) {
       const prev = merged[merged.length - 2];
       prev.endSec = tail.endSec;
-      prev.text += tail.text;
+      prev.text += '，' + tail.text;
       prev.srcLines.push(...tail.srcLines);
       merged.pop();
     }
@@ -79,6 +89,7 @@ function assign(song, personCount, names = [], options = {}) {
       `每人至少唱 ${MIN_SEC} 秒，当前 ${personCount} 人共 ${totalSec.toFixed(1)} 秒不够分。`,
       `请把"唱几句"调多（当前 ${lineCount} 句），或把人数改少。`);
   }
+  const mergedLines = lines;
   return {
     persons: persons.map(({ id, lines, lyricText, syllables, durSec, wordFrom, wordTo }) => {
       const mine = words.slice(wordFrom ?? 0, wordTo ?? words.length);
@@ -89,7 +100,8 @@ function assign(song, personCount, names = [], options = {}) {
         if (!ws.length) continue;
         segments.push({
           lineIndex,
-          text: ws.map((w) => w.text).join(''),
+          // 合并句以 lines[..].text 为准（里面有逗号）
+          text: mergedLines[lineIndex]?.text ?? joinWithPauses(ws),
           startSec: +ws[0].startSec.toFixed(3),
           endSec: +ws[ws.length - 1].endSec.toFixed(3),
           words: ws.map((w) => ({ text: w.text, startSec: +w.startSec.toFixed(3), endSec: +w.endSec.toFixed(3) })),

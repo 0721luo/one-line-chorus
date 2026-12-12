@@ -29,12 +29,15 @@ node src/server/index.mjs --port 0
 
 后端在会话响应里给每人下发 `segments = [{ lineIndex, text, startSec, endSec, words: [{ text, startSec, endSec }] }]`（一位歌手一句或多句，时间**相对整首片段**）。兼容字段 `lyricWords`（整段所有字）仍会返回，但前端只用 `segments`；缺失时用 `lyricWords`/`lyricText` 合成“一整段”兜底，逐句流程退化为一句录完。
 
-- **高亮由 `audio.currentTime` 驱动**：点“开始录音”时用 `<audio>` 播放这首歌的 `audioUrl`（整首片段），并 `currentTime = segment.startSec`；`requestAnimationFrame` 每帧读 `audio.currentTime`，把 `startSec <= currentTime` 的字标成 `sung`（变色 + text-shadow 描边）。播放快慢就是高亮快慢，不另算时间。
+- **高亮由 `audio.currentTime` 驱动**：点“开始录音”时用 `<audio>` 播放这首歌的 `audioUrl`（整首片段），并 `currentTime = segment.startSec`；`requestAnimationFrame` 每帧读 `audio.currentTime` 当播放位置。播放快慢就是高亮快慢，不另算时间。
+- **逐字纵向分界线**：每个字自己一段进度 `p = clamp((t - startSec) / max(0.05, endSec - startSec), 0, 1)`，写成 CSS 变量 `--p`。字用 `linear-gradient(90deg, 高亮色 var(--p), 正文色 var(--p))` + `background-clip: text` 填充已唱部分，`::after` 是一根 2px、带发光的竖线，`left: var(--p)`。未开始 `--p: 0%`（线在字左），唱完 `--p: 100%`（整字高亮、线停在字右）。
+- **每帧只碰 1 个字**：`paintLyric()` 用只前进的下标，每帧只给“正在唱的那个字”写 `--p`；越过一个字时把上一个定稿成 100%（并去掉分界线），其余字不写样式（CSS 默认 `--p: 0%`）。页面不可见时 rAF 会被冻结，这时自动换成 300ms 定时器接力，回到前台再换回逐帧，保证到句末仍会自动停。
+- **降级**：原曲加载失败、`play()` 被浏览器策略拒绝或播放被中断时，从最后一次位置改用 `performance.now()` 按原速推进，页面给一行小字说明，不阻塞录音，也不卡住“自动停止”。浏览器不支持文字裁剪、或系统开启“减少动态效果”时，退化为“整字变色”（无移动分界线、无渐变），见 `styles.css` 的 `@supports` / `prefers-reduced-motion` 分支。
+- **没有逐字时间**：`segments[].words` 缺失时整句静态显示，不参与高亮、不抛错。
 - **到句末自动停**：位置到达 `segment.endSec` 时自动停止录音并 `audio.pause()`。句长来自 `endSec - startSec`，计时器不足句长时转警示色。
 - **跟唱开关**：默认开。关掉时**不是暂停**，而是 `audio.volume = 0` 继续播放，高亮仍由 `currentTime` 驱动，节奏与开着完全一致。
-- **降级**：原曲加载失败、`play()` 被浏览器策略拒绝或播放被中断时，从最后一次位置改用 `performance.now()` 按原速推进，页面给一行小字说明，不阻塞录音，也不卡住“自动停止”。
 - **上传**：每次一句，`multipart` 字段为 `sessionId`、`personId`、`audio` 与 `lineIndex`；`lineIndex` 取 `segments[].lineIndex` 原值（整个片段里的第几行，不是“这个人的第几句”）。同一句重录就是同 `lineIndex` 再传一次，由后端覆盖；**不再调用 `/api/retry`**，因为它会把这位歌手其他句子一起作废。
-- **为什么用 text-shadow 加粗**：改 `font-weight` 会让整行重新排版，逐字点亮时后面的字会左右跳；描边只影响绘制，位置不动。
+- **为什么用 `background-clip: text`**：一个 `<span>` 就够，不用再叠一层克隆文字去对齐；渐变是绘制层，不触发重排，逐字推进时后面的字不会左右跳。
 
 ## 录音页的时长提示
 

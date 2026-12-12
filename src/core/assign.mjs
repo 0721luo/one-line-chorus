@@ -88,6 +88,16 @@ function splitEvenly(words, nChunks) {
  * @param {number} p.personCount 2..4
  * @returns {{persons:Array, words:Array, policy:object, warnings:string[]}}
  */
+
+/** 把逐字文本拼成可读的句子：字间时间空隙超过 0.3 秒就补逗号。 */
+function joinWithPauses(ws) {
+  return ws.reduce((out, w, i) => {
+    if (i === 0) return w.text;
+    const gap = (w.startSec ?? 0) - (ws[i - 1].endSec ?? 0);
+    return out + (gap > 0.3 ? '，' : '') + w.text;
+  }, '');
+}
+
 export function assignLines({ lines, words, personCount, capacities }) {
   const warnings = [];
   const n = Math.max(2, Math.min(4, personCount | 0));
@@ -183,7 +193,10 @@ export function assignLines({ lines, words, personCount, capacities }) {
     return {
       id: pid,
       lines: [...new Set(seg.map((w) => w.lineIndex))],
-      lyricText: seg.map((w) => w.text).join(''),
+      // 跨句处补标点：否则多句拼起来是一长串（实测界面显示成
+      // 「…最卑微的梦住在黑夜中的无言一怒吼谁说站在光里的才算英雄你」）。
+      // 用**整句文本**拼：合并句的 text 里已经带好逗号，按词拼会把标点丢掉。
+      lyricText: joinWithPauses(seg),
       syllables: r.syllables,
       startSec: first?.startSec ?? null,
       endSec: last?.endSec ?? null,
