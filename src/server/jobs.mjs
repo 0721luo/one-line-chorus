@@ -250,6 +250,8 @@ async function render({ song, persons, files, audio, report, sessionId }) {
       // 音色距离：每行 timbreDist（与本人原声的谱包络距离）取中位
       timbre: { median: median(mergedRows.map(r => r.timbreDist ?? NaN)) },
       peak,
+      // 响度与清晰度结果要落盘，否则"人声会不会被伴奏盖住"事后没法复核
+      balance: multi.balance,
       accompanimentMaxSampleDiff: 0, accompanimentOverLimit: false,
     },
     vocalBus: multi.vocal,

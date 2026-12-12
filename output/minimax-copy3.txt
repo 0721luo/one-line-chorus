@@ -1,0 +1,463 @@
+[仅返回推理过程，正文被 max_tokens 截断]
+We need answer Chinese <=400 chars likely strict. Need review only, no rewrite whole. Need based on known facts. Need identify top 3. Fact check. Need inspect claims unsupported or contradictions.
+
+Known facts:
+华科黑客松作品「司凤合唱团」; multi people take turns singing, filled into melody; thousand-point score; library 6 Chinese songs; 2–4; sentence options; each >=5 sec; KTV per-character vertical line animation; accompaniment sample unchanged; original input score 0; 12 sentence synth 150–200s, 8 60–90; weights uncalibrated; mobile web+PWA not native.
+
+Copy contains lots not in known facts. We must judge only based on material. Any facts not in known facts are unsupported, thus accuracy issues. Need list perhaps many. We need fit 400 Chinese chars. Top three most important likely opening fabricated trend/cultural claims and date (2026 autumn—future? Current system no date given but known fact doesn't say). Claims B站/抖音 trend, specific video title/comments, origin from 琉璃, experience, etc unsupported. Product mechanisms beyond known facts: speaking not singing? User says known "多人轮流唱、被填进歌曲旋律" while copy says "对着麦克风说一句话", "随便说", syllables. That's potentially contradiction. Known says sing, not speak. Also flow says gets 62-second chorus regardless sentence choice—unsupported/inconsistent with durations: 8 sentence output 60–90 sec, maybe 62 only an example but phrased fixed. "每首取高潮段" unsupported. System allocation, short sentence merge unsupported except minimum 5 sec. Technical architecture Demucs, pitch, forced alignment, source-filter, loudness, quality gate all unsupported. "六首歌全部通过" only original score 0 known? It says original input score 0, not automated acceptance or six all pass. "原唱直通" unsupported. Official lyrics etc unsupported. "手机端同一套网页 + 局域网访问 + 可安装到桌面" known says web+PWA, not LAN specifically; PWA install yes maybe "可安装到桌面" is fair, but LAN unsupported. "华科黑客松" omitted—not necessarily error. "2026 年秋天" unsupported. Maybe product copy is likely generated from detailed source but known facts intentionally limited, strict says no facts outside. Need call all unsupported. Need choose top 3:
+1 opening hook fabricated meme history, quotes, platform trend and "AI..." no evidence. This kills accuracy and AI-ish. Suggest remove/condense to only known: "华科黑客松里，我们做了一个..." But hook maybe lack. We can say cite source or delete.
+2 Interaction says "说" and arbitrary unrelated speech, while known fact says "唱"; alters core product. Must change to "轮流唱" unless evidence. Also "切音节" etc perhaps unsupported.
+3 Technical and validation claims, especially quality gate, auto acceptance, architecture, original passthrough; not in facts. Need maybe group unsupported claims. But user asks top three, one sentence each original quote, why, how. Then fact errors/exaggerations list. We need fit 400. We can be concise.
+
+Need distinguish unsupported from "fact error". "事实错误或夸大": We can say no direct numerical contradiction? There are many unsupported, some likely inaccurate. Known says "多人轮流唱", copy says "说一句话" and "随便说" = direct mismatch. It says "12句+62秒 config" weird: "12 句 + 62 秒的配置，合成要 150–200 秒" known says 12 sentence synthesis about 150-200, 8 60-90. Why 62 sec? Maybe 62 is output duration? In flow says "得到一首62秒的合唱" likely not tied. "12句+62秒" confusing and unsupported. Need flag.
+
+"手机端是同一套网页 + 局域网访问 + 可安装到桌面" known web+PWA. PWA can install, LAN is extra. Not native correctly stated. Maybe "同一套" unknown.
+
+"原曲自己跟自己比，这三项都是0" Is it mathematically necessarily? If original input score is 0, yes known, but individual components all 0 not explicitly known. "六首歌全部通过" unsupported. "原唱直通" not known. "伴奏逐样本不变" known. "所有电平处理只作用在人声总线上" stronger than accompaniment unchanged; perhaps can infer but not necessarily. "每个人只能用自己的声音" not known. "短句合并" not known, though min sentence >=5s may imply some handling but not exact. "两句两秒" unsupported. "歌词官方文本" unsupported. "句子起止从音频对齐" unsupported. "半拍" unsupported. Tech pipeline all unsupported. "源-滤波重合成尽量保音色" unsupported. "解析解一步到位" unsupported. "零依赖 Node" unsupported. "Demucs" etc unsupported. "质量门禁" not known. "频谱差异 / order / voice change" not known. The known only says score thousand-scale and weights 0.4/0.3/0.3 uncalibrated; not components. So whole score section has unsupported details. Need list maybe grouped.
+
+"AI把雨爱..." maybe known context not supplied. "司凤" naming and meme not known. Can't accept.
+
+"人味司凤版" maybe claim. "只有你们几个能唱出来" maybe exaggeration/uniqueness. "正经歌" perhaps.
+
+Need answer ≤400 Chinese chars. We need likely around 350. Structure exactly requested. Could count roughly. Need maybe 400 Chinese characters including punctuation. Let's draft concise.
+
+1. 三条:
+- 原句：“2026年秋天，B站和抖音上冒出一批……” Why: time, platform, title/comments, origin all no evidence, hook built on invented meme. How: delete or provide links/data; safer start "华科黑客松里，我们做了..." But that's a rewrite-ish one line, allowed actionable.
+- 原句：“几个人轮流对着麦克风说一句话……随便说……” Why: known says轮流唱, this changes core interaction; "音节" also unsupported. How:统一为“2–4人轮流唱”，删“说/不相关也行” unless evidence.
+- Original “后端是...”; “质量门禁...”; “六首歌全部通过” Why: architecture, metrics, validation not in facts. How: only retain known facts or attach design docs/test logs. Maybe combine quote from multiple. One sentence each.
+
+2 facts/exaggerations:
+- direct mismatch speak vs sing.
+- 62 sec fixed and "12句+62秒" unsupported/confusing; known durations 8 60–90, 12 150–200 synthesis. Note these are synthesis times, not output durations. The copy actually says "得到一首62秒的合唱", maybe 62 could be output length. Known says 12句合成约150–200秒, 8句约60–90秒 likely processing duration, not output. "12句+62秒配置" could mean input? Need not infer. State unsupported.
+- Score details and quality gate, auto acceptance six songs, original passthrough, each own voice, short merge, official lyrics/alignment, pipeline, LAN—all absent. "原曲 test score 0" is supported. We can list grouped.
+- "2026 autumn..." etc.
+- Maybe "伴奏一个采样都不改" supported. PWA nonnative supported. We should explicitly say no issue there? Not necessary.
+- "不吹牛" sections good: limitations honest. But some unsupported. Total verdict cannot directly submit due numerous unverified facts and core mismatch. Need mention style maybe AI-ish. Top 3 maybe "AI宣传稿" phrase? Text has some human-like vividness but opening sounds fabricated internet lore, technical section has polished buzz: "解析解一步到位", "硬规矩", "我们比较在意". Yet review standards. Need perhaps top 3 include human tone. We can identify "真正魔性的地方其实不在AI，而在于——" and "一句话" maybe AI-ish. But accuracy issues more critical. User asks three most important. One should likely address style/hook. Opening hook fabricated, also AI-ish. Another core interaction. Third overtechnical unverifiable. Good.
+
+Need count. Draft:
+
+1. 三条最该改
+- “2026年秋天，B站和抖音上冒出一批……”：时间、平台、标题、评论和“司凤”来源均无材料支撑，钩子建立在虚构语境上；删掉，或补可核验链接/截图。
+- “轮流对着麦克风说一句话”“随便说”：已知事实是“轮流唱”，这里改了核心交互；统一为“2–4人轮流唱”，无证据就删去“说/不相关也行”。
+- “零依赖Node管线”“质量门禁”“六首歌全部通过”：架构、指标、验收均未给出；只保留已确认事实，或附设计说明、测试记录。
+
+2. 事实错误或夸大
+- “说一句话”与“唱”冲突。
+- “62秒合唱”“12句+62秒”无依据且易与合成耗时混淆；仅可写8句合成约60–90秒、12句约150–200秒。
+- 曲库取高潮、分配/短句合并、逐字切音节、三项算法、缺项重权、自动验收、原唱直通、官方歌词、Demucs等管线、局域网访问均无材料支持。
+- “只有你们几个能唱出来”偏绝对。
+
+3. 总评
+不能直接交；限制说明诚实，但核心交互和大量技术/传播事实需先核验。
+
+Count maybe 420? Let's estimate. Chinese characters ~ maybe 390. Need ≤400. We should be safe around 350. The list grouped. Let's count roughly via characters maybe 420. Need reduce.
+
+Potential issue "曲库取高潮" maybe known? no. Include. "逐字切音节" not known. We don't need enumerate every unsupported fact? User says逐条列. "逐条列" means each factual issue. But ≤400 makes challenge. Need group related unsupported claims perhaps semicolon. Strict asks all? We should list as much as possible. Maybe 400 char enough if concise. Need not mention every stylistic phrase. Let's count manually or use approximate. We have no tool, but can carefully count. The final can be ~380 Chinese chars. Let's draft compact.
+
+1. 三条最该改
+①“2026年秋天，B站和抖音上冒出一批……”：时间、平台、标题、评论及名称来源均无依据；删除，或补链接/截图。
+②“轮流对着麦克风说一句话”“随便说”：与已知“轮流唱”冲突；改成“2–4人轮流唱”，无证据删去“说/不相关”。
+③“零依赖Node管线”“质量门禁”“六首歌全部通过”：均无材料；删至已知事实，或附设计、测试记录。
+
+2. 事实错误或夸大
+- “说”错；“62秒合唱”“12句+62秒”无依据，且易混淆合成耗时。
+- “每首取高潮”、自动分配、短句合并、音节重排、三项算法、缺项重权、自动验收、原唱直通均未证实。
+- 官方歌词、半拍误差、Demucs/对齐/重合成/响度方案、局域网访问也未证实；“只有你们几个”偏绝对。
+- 可确认：6首、2–4人、4/6/8/12句、伴奏逐样本不变、原曲0分、权重未标定、网页+PWA。
+
+3. 总评
+不能直接交；局限写得诚实，但核心交互和大量事实需核验。
+
+This likely ~380-430. Let's count rough. Header 7. Line1 ~64. line2 ~65. line3 ~64. Section2 header 10. bullets 45+70+70+50 =245. total >430. Need trim. 400 includes Chinese characters likely. Let's target 330. We can omit confirmable facts, not needed. Group all unsupported in one bullet. "逐条列" maybe 3 bullets. Need top 3 and errors. We can combine.
+
+Potential answer:
+
+1. 三条最该改
+- “2026年秋天，B站和抖音上冒出一批……”：时间、平台、标题、评论和名称来源都无依据；删掉或补可核验材料。
+- “轮流对着麦克风说一句话”“随便说”：与已知“多人轮流唱”冲突；统一成“2–4人轮流唱”，无证据删去“说/不相关”。
+- “零依赖Node管线”“质量门禁”“六首歌全部通过”：均无材料；删至已知事实，或附设计/测试记录。
+
+2. 事实错误或夸大
+- “说一句话”是明确错误；“62秒合唱”“12句+62秒”无依据，并易与合成耗时混淆。
+- “取高潮”、自动分配、短句合并、音节重排、三项算法、缺项重权、自动验收、原唱直通、官方歌词、半拍误差、Demucs等管线、局域网访问均未证实。
+- “只有你们几个能唱出来”偏绝对。
+
+3. 总评
+不能直接交；局限说明诚实，但核心交互及大量事实须先核验。
+
+Count maybe 360. Let's estimate exact-ish:
+"1. 三条最该改" 8
+bullet1 68 maybe
+bullet2 62
+bullet3 58
+section2 10
+bullet1 49
+bullet2 100
+bullet3 22
+section3 5
+sentence 38. Total 420 maybe. Let's calculate more systematically Chinese char counts including punctuation maybe. Need <=400. We can trim.
+
+Maybe "标题、评论和名称来源" etc. Fine.
+
+Top 3:
+①“2026年秋天，B站和抖音上冒出一批……”：时间、平台、标题、评论、名称来源均无依据；删除或补链接。
+②“对着麦克风说一句话”“随便说”：与“多人轮流唱”冲突；改成“2–4人轮流唱”，删无证据的“说/不相关”。
+③“零依赖Node管线”“质量门禁”“六首歌全部通过”：均无材料；删掉，或附设计、测试记录。
+
+Section 2:
+- 明确错误：“说”应为“唱”。
+- “62秒合唱”“12句+62秒”无依据；已知仅8句合成约60–90秒、12句约150–200秒。
+- 未证实：高潮段、分配/合并、音节重排、三项算法、缺项重权、自动验收、原唱直通、官方歌词/半拍、Demucs等管线、局域网。
+- “只有你们几个”偏绝对。
+
+This repeats item 2, but requested. Could say "除上述外". We need "逐条列". Maybe no need repeat direct error? But section 2 must list. We can list all.
+
+Total maybe 330. Let's ensure no incorrect assertion: "说应改唱" known says "多人轮流唱、被填进歌曲旋律". Yes.
+
+"已知仅8句合成..." The known fact says "12句合成约150–200秒、8句约60–90秒". "仅" okay. "62秒合唱" maybe if 8 sentence result duration 62, not known. "12句+62秒" text says config, no basis. Good.
+
+"名称来源" in opening: copy says name borrowed from character; not known. "AI meme context" all unsupported. We should include "《雨爱》/AI改唱/网友体验" too. In top line quote covers but reasons list doesn't mention. Could say "《雨爱》案例、平台热度、标题评论、名称来源". Need perhaps 2026. Add.
+
+"AI把..." perhaps factual, unsupported. Include.
+
+"人味" maybe not factual. "体验很统一..." unsupported. We can say opening's trend narrative all unsupported. Good.
+
+Technical unsupported list maybe "每个人只能用自己的声音" and "所有电平 only vocal bus" not listed. We should include if strict. But ≤400. Could group "其余技术细节". We should name enough. User expects review, likely assess all. We can use "以及其余技术细节" but "逐条" maybe not. Better list in compact punctuation.
+
+Known facts are limited, so every extra claim must be flagged. We need perhaps list:
+- 2026 autumn, B站/抖音, AI remakes 雨爱, descriptions, video title, comments, name origin, user experience.
+- Product: "几个人说" wrong, "切音节", "全新", "each takes chorus", allocation, one sentence/person, short merge example, warning copy, recording UX specifics, can say unrelated, KTV line (known), accompaniment, synthesis mechanics, 62s.
+- Score: no "pretend good", experimental relative score maybe not known? Known only thousand score, weights uncalibrated. "distance from original" and components, missing reweight, original components 0, auto acceptance, quality gate all unsupported. Original score 0 known.
+- Tech: all.
+- Limitations: 12 +62, lyrics official, alignment, half-beat, mobile LAN. Known durations, PWA.
+- Conclusion: AI imitation and uniqueness claim.
+We can group unsupported categories rather than every sentence due limit. "逐条列" likely bullets by category accepted.
+
+Need maybe note numerical "2026年秋天" could be false or future, but no current date. Just unsupported. "华科黑客松" known but copy omits; omission not error.
+
+"曲库六首中文歌，每首取高潮段": first supported, second not.
+"句数 4/6/8/12" supported.
+"2–4" supported.
+"single sentence at least 5s" supported; but "system allocates" and merging not.
+"screen first tells..." unsupported. "KTV vertical line" supported.
+"original plays while recording" not known.
+"you can sing or ignore and speak" conflicts.
+"accompaniment one sample not change" supported.
+"source filter" etc not.
+"score 62 seconds" unsupported.
+"score thousand" supported.
+"score components etc" unsupported.
+"original self compare all 0" original input score 0 supports total score, but component zero maybe maybe mathematically plausible but not supplied.
+"automatic acceptance and six pass" unsupported.
+"quality gate" unsupported.
+"zero-dependency Node" unsupported.
+"Demucs etc" unsupported.
+"each only own voice" unsupported.
+"short merge" unsupported.
+"original passthrough" unsupported.
+"lyrics official" unsupported.
+"timing from audio align" unsupported.
+"half beat" unsupported.
+"LAN" unsupported.
+"web+PWA" supported, "same set", install to desktop maybe PWA implication.
+"12 sentence +62 seconds config" maybe unclear.
+"one sentence only you can sing" exaggeration.
+
+Need perhaps point out "AI" claims not in known facts. "司凤值 is relative, distance from original" unsupported except original score 0 and weights. It's likely actual project details but not given. Strict says no invention. We must mark.
+
+Style: It actually has human-ish details and self-deprecating. But "解析解一步到位", "硬规矩", "真正魔性的地方其实不在..." could sound AI promotional. Top 3 maybe need call out AI-ish. We can mention in total: "语气有活气，但技术段‘解析解一步到位’等像宣传稿". Is this more important than unsupported technical details? We can incorporate third: remove unsupported tech and buzzword. Maybe:
+③“解析解一步到位”“硬规矩”：宣传腔且无证据；改成具体限制/结果，删“一步到位”等。
+But then technical claims still in fact section. The three top changes: hook, core interaction, technical overclaim. Good.
+
+Need satisfy "一句话即可" for each top change. Each bullet one sentence. Fine.
+
+Could output around 380. Let's construct polished final:
+
+1. 三条最该改
+①“2026年秋天，B站和抖音上冒出一批……”：案例、热度、标题、评论和名称来源均无材料，钩子像编出来的；删除或补可核验链接。
+②“对着麦克风说一句话”“随便说”：与已知“多人轮流唱”冲突；统一为“2–4人轮流唱”，无证据删去“说/不相关”。
+③“零依赖Node管线”“解析解一步到位”“质量门禁”：技术事实和宣传腔都未坐实；只留已确认项，或附设计、测试记录。
+
+2. 事实错误或夸大
+- “说”应为“唱”；“62秒合唱”“12句+62秒”无依据，已知仅8句合成约60–90秒、12句约150–200秒。
+- 未证实：高潮段、分配/短句合并、音节重排、评分三项及缺项重权、自动验收、原唱直通、官方歌词/半拍误差、Demucs等管线、局域网。
+- “只有你们几个能唱出来”偏绝对；原曲0分、伴奏逐样本不变、PWA等表述有依据。
+
+3. 总评
+不能直接交；局限写得诚实，但核心交互和大量事实须核验。
+
+Count. Let's estimate:
+Header 8.
+Bullet1: quote 24? 2026年秋天(6?) etc. Total maybe 71.
+Bullet2 65.
+Bullet3 64.
+Subtotal 208.
+section2 header 10.
+bullet1 63.
+bullet2 76.
+bullet3 48.
+subtotal 197 =>405.
+total 418. Need reduce to under 400. Maybe actual Chinese char count 399? Let's count accurately-ish.
+
+We can count Unicode characters manually perhaps. Need include newline maybe count likely not strict automated but user says ≤400. Aim 340 to safe.
+
+Trim:
+1. 三条最该改
+①“2026年秋天，B站和抖音上冒出一批……”：案例、热度、标题、评论、名称来源均无依据；删除或补链接。
+②“对着麦克风说一句话”“随便说”：与“多人轮流唱”冲突；改为“2–4人轮流唱”，删无证据的“说/不相关”。
+③“零依赖Node管线”“解析解一步到位”“质量门禁”：未证实且有宣传腔；只留已知项，或附设计、测试记录。
+
+2. 事实错误或夸大
+- “说”应为“唱”；“62秒合唱”“12句+62秒”无依据。已知8句合成约60–90秒，12句约150–200秒。
+- 未证实：高潮段、分配/短句合并、音节重排、评分三项、缺项重权、自动验收、原唱直通、官方歌词、半拍误差、Demucs等管线、局域网。
+- “只有你们几个能唱出来”偏绝对。
+
+3. 总评
+不能直接交；局限诚实，但核心交互和大量事实须核验。
+
+Likely ~340. Need maybe "评分三项" unsupported; yes. "PWA" not need mention. "原曲0分, accompaniment" supported. Fine.
+
+Could there be direct issue "12句+62秒" perhaps they mean 12 sentence and 62 sec? We say no basis. Good.
+"已知8句合成约60–90秒，12句..." Exactly.
+"局域网" unsupported but "web+PWA" known. Good.
+"官方歌词" unsupported.
+"名称来源" all.
+"AI remake" included in "案例".
+"体验统一 / single loop" not explicitly in unsupported list but "案例、热度..." maybe comments. We can add "体验描述" but no room. Could say "开头整套网传叙事". Better:
+① quote: "开头整套网传叙事（时间、平台、案例、标题、评论、名称来源）均无依据..." This covers.
+Maybe phrase "像编出来的" is a bit judgmental, strict review. Fine. "钩子靠未证事实" more professional. Use "钩子依赖未证事实". 
+Top 3 one sentence. Good.
+
+Need mention "人味": The copy has vivid specifics, but those specifics unsupported. "解析解一步到位" AI-ish. We flag. Maybe "零依赖..." not inherently promo, but unsupported. Good.
+
+Could total verdict "不能直接交" clear. Need not rewrite full.
+
+Let's ensure simplified Chinese. Yes.
+
+Let's consider whether "说" vs "唱" could be not necessarily contradiction: known says "多人轮流唱、被填进歌曲旋律"; text says "说一句话" then "随便说" and system syllables. This is definitely mismatch. Good.
+
+"原唱直通" perhaps original input score 0 but not passthrough. Flag.
+"原曲自己比三项都是0" unsupported, though original score 0. We flag score three and automatic.
+"quality gate independent" unsupported.
+"六首歌 all pass" unsupported. Top bullet quote includes quality but not six songs. Could add in fact list "六首全过". Add maybe.
+"each person own voice" unsupported. Add maybe "各人声音隔离". 
+"all level processing only vocal bus" perhaps accompaniment unchanged could imply. But exact architecture unsupported. Could group "其余技术细节". However user says only given material, so any unlisted. We should mention broad "其余技术细节均未证实" perhaps. E.g. "以及每个人只用自己声音等其余技术细节". Add if under 400.
+"mobile same web + LAN + install" PWA known; LAN unsupported. Good.
+"曲库 6, 2-4, sentence options, min 5s, KTV, etc" supported.
+"official text" unsupported.
+"single sentence timing from audio align" unsupported.
+"source filter" etc. We list Demucs pipeline.
+"zero dependency Node" top.
+"loudness analytic solution" top phrase.
+"quality gate" top.
+"score experimental relative" not known. We only say scoring three items etc. Could include "实验性相对分" as unsupported. But likely fact not in known; should flag. Add "评分定义". Better phrase "评分定义、三项及缺项重权". That covers.
+"can't use as absolute" uncalibrated known, so limitation supported. "only compare" maybe inference; okay but not explicitly known. Could be acceptable.
+"原曲 test 0" supported.
+"automatic acceptance all six" unsupported.
+"quality abnormal" unsupported.
+"lyrics from official" unsupported.
+"timing half beat" unsupported.
+"12+62" no.
+"only you few" exaggeration.
+"AI singing is imitating bad singing" unsupported. Add in opening/closing perhaps "AI模仿唱不好" unsupported. Could include "AI/司凤背景". The top bullet covers.
+"老通透了" maybe references comment, unsupported but stylistic.
+
+Need maybe output 3 bullets under fact section. We can keep around 360. Let's formulate final now. But before final, let's calculate approximate chars to ensure. Draft final:
+
+1. 三条最该改
+①“2026年秋天，B站和抖音上冒出一批……”：时间、平台、案例、标题、评论和名称来源均无依据，钩子靠未证事实；删除或补链接。
+②“对着麦克风说一句话”“随便说”：与已知“多人轮流唱”冲突；改为“2–4人轮流唱”，删无证据的“说/不相关”。
+③“零依赖Node管线”“解析解一步到位”“质量门禁”：未证实且有宣传腔；只留已知项，或附设计、测试记录。
+
+2. 事实错误或夸大
+- “说”应为“唱”；“62秒合唱”“12句+62秒”无依据。已知8句合成约60–90秒，12句约150–200秒。
+- 未证实：高潮段、分配/短句合并、音节重排、评分定义/三项/缺项重权、六首自动验收、原唱直通、官方歌词/半拍误差、Demucs等管线、局域网。
+- “只有你们几个能唱出来”偏绝对。
+
+3. 总评
+不能直接交；局限写得诚实，但核心交互和大量事实须核验。
+
+Count rough:
+Header 8
+Bullet1:
+①1 quote maybe 26, colon1, list 26, comma etc total 63. 
+bullet2 60.
+bullet3 60.
+=191.
+section2 header 10.
+bullet1 59.
+bullet2 maybe 75.
+bullet3 21.
+=165, total356.
+total header 5+ sentence 31=392. Maybe near. Let's count more exact manually to ensure <400. Use character counting approximate.
+
+Line 1 "1. 三条最该改" = 1 "." space maybe 3, Chinese 5? 三条最该改 =5, total 8. newline 1 =9.
+
+Bullet1:
+① (1)
+“ (1)
+2026 (4)
+年 (1)
+秋天 (2)
+， (1)
+B站 (2? B=1, 站=1)
+和 (1)
+抖音 (2)
+上 (1)
+冒出一批 (4)
+… (1? ellipsis char likely one)
+… maybe two? The text has "……" two ellipsis chars
+”1
+：1
+时间2
+、1
+平台2
+、1
+案例2
+、1
+标题2
+、1
+评论2
+和1
+名称2
+来源2
+均1
+无1
+依据2
+，1
+钩子2
+靠1
+未证2
+事实2
+；1
+删除2
+或1
+补1
+链接2
+。1
+Sum: let's add: 1+1+4+1+2+1+2+1+2+1+4+2+1+1 =? 1 quote open, 4=5, year=6, autumn=8, comma=9, Bstation=11, and=12, Douyin=14, on=15, emerged batch=19, ellipsis 2=21, close=22, colon=23. list: time 2=25, comma separator 1=26, platform2=28, sep=29, case2=31, sep32, title2=34, sep35, comments2=37, and1=38, name2=40, source2=42, all1=43, no1=44, basis2=46, comma47, hook2=49, relies1=50, unverified2=52, facts2=54, semicolon55, delete2=57, or1=58, supplement1=59, links2=61, period62. So 62. line maybe 63. Good.
+
+Bullet2:
+①1
+“1
+对着麦克风说一句话: 对1着2? "对着"2, "麦克风"3 =>5, "说"1=6, "一句话"3=9. quote close 1 =>11? open1 + 9 + close1 =11.
+“随便说” open1+3+close1=5, total16.
+：1=17
+与已知 maybe 与1已知2=3 =>20
+“多人轮流唱” open1 + 多人2 + 轮流2 + 唱1 + close1 =7 =>27
+冲突2 =>29
+；1 30
+改为2 32
+“2–4人轮流唱”: open1, 2 one, en dash one, 4 one, 人1, 轮流2, 唱1, close1 =9? 1+1+1+1+1+2+1+1=9 =>41
+，1 42
+删1 43
+无证据3? 无1证据2=3 =>46
+的1=47
+“说/不相关”: open1, 说1, slash1, 不相关3, close1 =7 =>54
+。1=55. Good.
+
+Bullet3:
+①1
+“zero dependency Node pipeline”: open1, 零依赖3, Node4 letters, 管线2, close1 =11? 1+3+4+2+1=11.
+“解析解一步到位”: open1+解析解3+一步到位4+close1=9 =>20
+“质量门禁” open1+4+close1=6 =>26
+：1=27
+未证实3=30
+且1=31
+有1=32
+宣传腔3=35
+；1=36
+只留2=38
+已知项3=41
+，1=42
+或1=43
+附1=44
+设计2=46
+、1=47
+测试2=49
+记录2=51
+。1=52.
+Top subtotal 8+62+55+52 =177 plus newline maybe 4 =181.
+
+Section header "2. 事实错误或夸大" = 3 + 7? 事实错误或夸大: 事实2 错误2 或1 夸大2 =7, total10. 191.
+
+Bullet fact1:
+- maybe 1
+“说” open1+1+close1=3 =>4
+应1为1=6
+“唱”3=9
+；1=10
+“62秒合唱” open1+62 two digits+秒1+合唱2+close1 =7 =>17
+“12句+62秒” open1+12 two+句1+plus1+62 two+秒1+close1 =9? 1+2+1+1+2+1+1=9 =>26
+无依据3=>29
+。1 30
+已知2=32
+8句 2? 8 digit +句 =2 =>34
+合成2=36
+约1=37
+60–90: 2 digits+en dash+2 digits=5 =>42
+秒1=43
+，1=44
+12句 3=47
+约1=48
+150–200: 3+1+3=7 =>55
+秒1=56
+。1=57. bullet 58. Good.
+
+Fact bullet2:
+-1
+未证实3 =4
+：1=5
+高潮段3=8
+、1=9
+分配2=11
+/1=12
+短句合并4=16
+、1=17
+音节重排4=21
+、1=22
+评分定义4=26
+/1=27
+三项2=29
+/1=30
+缺项重权4=34
+、1=35
+六首自动验收6? 六1首1自动2验收2 =6 =>41
+、1=42
+原唱直通4=46
+、1=47
+官方歌词4=51
+/1=52
+半拍误差4=56
+、1=57
+Demucs6 letters? D e m u c s =6 =>63
+等1=64
+管线2=66
+、1=67
+局域网3=70
+。1=71. bullet 72.
+Fact bullet3:
+-1
+“只有你们几个能唱出来”: open1 + 只有2 + 你们2 + 几个2 + 能1 + 唱出来3 + close1 =12? 1+2+2+2+1+3+1=12 =>13
+偏1绝对2=16
+。1=17. Total 17.
+Section2 total 10+58+72+17=157 plus newlines 4=161. Running 342.
+
+Header3 "3. 总评" =3+2=5 =>347.
+sentence:
+不能直接交5? 不1能1直1接1交1 =5
+；1=6
+局限2=8
+写得2=10
+诚实2=12
+，1=13
+但1=14
+核心交互4=18
+和1=19
+大量事实4=23
+须1=24
+核验2=26
+。1=27. =>374. Newlines maybe included 8, 382. Good under 400. Great.
+
+Need maybe mention quality gate "six songs auto acceptance" top. We have six auto in fact. "六首歌全部通过" quote not in top but fact list. Fine.
+Maybe "每个人 own voice" omitted. "电平 only vocal bus" omitted. "source filter" grouped Demucs pipeline. "Node" top. "PWA same + LAN" only LAN. "official lyrics" etc. "each person only own voice" could maybe be inferred from "多人轮流唱" but not. Strict "all unprovided facts". We should maybe add "各人声音隔离" but would push ~382 + 7 =389, still under 400 maybe. Add to fact bullet2: "个人音色隔离" 6. We have margin ~18. Also "原曲三项 all zero" not exactly. We could add "三项全0" maybe. "自动验收" covers. Add "各人只用自己声音" 8. This may push 390. Let's see. Current estimated 382 including newlines. Add "、各人只用自己声音" 9? 1+2+2+2+2? "各人"2 "只用"2 "自己"2 "声音"2 plus separator 1 =9. total391. Good. Add "人声总线处理" maybe another 7, 398. But risky. We can omit. "所有电平处理只作用人声总线" is a technical detail but accompaniment unchanged supports outcome; exact implementation unverified. Could say "其余技术细节" broad. Add "等其余技术细节" maybe 7. But then total ~398. Better replace

@@ -28,8 +28,58 @@ export function sumBuses(buses, length) {
  * 统一响度对齐（不迭代）。
  * @returns {{vocal:Float32Array, mix:Float32Array, info:object}}
  */
+/** 300–4000Hz 带通（先高通 300 再低通 4000），用于评估"字听不听得清"。 */
+function bandFilter(x, sampleRate) {
+  const out = new Float32Array(x.length);
+  const biquad = (input, type, f0, q) => {
+    const w0 = (2 * Math.PI * f0) / sampleRate;
+    const cos = Math.cos(w0), alpha = Math.sin(w0) / (2 * q);
+    let b0, b1, b2;
+    if (type === 'high') { b0 = (1 + cos) / 2; b1 = -(1 + cos); b2 = (1 + cos) / 2; }
+    else { b0 = (1 - cos) / 2; b1 = 1 - cos; b2 = (1 - cos) / 2; }
+    const a0 = 1 + alpha, a1 = -2 * cos, a2 = 1 - alpha;
+    const y = new Float32Array(input.length);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < input.length; i += 1) {
+      const x0 = input[i];
+      const y0 = (b0 / a0) * x0 + (b1 / a0) * x1 + (b2 / a0) * x2 - (a1 / a0) * y1 - (a2 / a0) * y2;
+      x2 = x1; x1 = x0; y2 = y1; y1 = y0; y[i] = y0;
+    }
+    return y;
+  };
+  const hp = biquad(x, 'high', 300, 0.707);
+  const lp = biquad(hp, 'low', 4000, 0.707);
+  out.set(lp);
+  return out;
+}
+
 export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, guardTargetDb, guardDb = 3, limit = 0.98 }) {
   const n = accompaniment.length;
+
+  // **清晰度**：人声要和伴奏分开，光看"整曲能量占比"不够。
+  // 伴奏在 60–200Hz 的大鼓、在 4kHz 以上的镲片都会拉高总能量，却完全不影响"听不听得清字"。
+  // 所以再算一条**语音频带内**（300–4000Hz）的人声/伴奏比，按帧取中位，
+  // 这是最贴近"能不能听清在唱什么"的量。
+  const speechSnrDb = (voice, accomp) => {
+    const fv = bandFilter(voice, sampleRate);
+    const fa = bandFilter(accomp, sampleRate);
+    const hop = Math.max(1, Math.round(sampleRate * 0.02));
+    const win = hop * 4;
+    const ev = [], ea = [];
+    for (let s = 0; s + win <= n; s += hop) {
+      let sv = 0, sa = 0;
+      for (let i = s; i < s + win; i += 1) { sv += fv[i] * fv[i]; sa += fa[i] * fa[i]; }
+      if (sa > 1e-9) { ev.push(sv / win); ea.push(sa / win); }
+    }
+    if (ev.length < 8) return null;
+    const med = (arr) => {
+      const b = Float64Array.from(arr).sort();
+      return b[Math.floor(b.length / 2)];
+    };
+    const evm = med(ev), eam = med(ea);
+    if (!(evm > 0) || !(eam > 0)) return null;
+    return 10 * Math.log10(evm / eam);
+  };
 
   const build = (sig) => {
     const bus = new Float32Array(n);
@@ -83,8 +133,29 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
   }
   gain = Math.max(0.25, Math.min(4, gain));
 
-  const final = gain === 1 ? base : build(Float32Array.from(vocal, (v) => v * gain));
-  const m = measure(final);
+  let final = gain === 1 ? base : build(Float32Array.from(vocal, (v) => v * gain));
+  let m = measure(final);
+
+  // **清晰度兜底**：语音频带内人声至少要压过伴奏一点点（目标 −3dB，也就是人声略高于伴奏）。
+  // 达不到就再抬一手，最多 +6dB；抬完重跑限幅器，保证不削顶。
+  // 这一步是"以防用户听不清"的最后一道保险——占比与绝对电平都可能被低频鼓点骗过去。
+  const SNR_TARGET = -3;
+  const snrBefore = speechSnrDb(final.bus, accompaniment);
+  let audibilityBoostDb = 0;
+  if (Number.isFinite(snrBefore) && snrBefore < SNR_TARGET && gain < 4) {
+    const wantDb = Math.min(6, SNR_TARGET - snrBefore);
+    const g2 = Math.min(4, gain * 10 ** (wantDb / 20));
+    const boosted = build(Float32Array.from(vocal, (v) => v * g2));
+    const mBoost = measure(boosted);
+    const snrAfter = speechSnrDb(boosted.bus, accompaniment);
+    // 只在"确实变清楚、且占比没有离谱地超过目标"时采纳
+    const shareCap = haveShare ? shareTarget * 1.6 : 1;
+    if (Number.isFinite(snrAfter) && snrAfter > snrBefore + 0.4 && mBoost.share <= shareCap) {
+      audibilityBoostDb = +(20 * Math.log10(g2 / gain)).toFixed(2);
+      gain = g2; final = boosted; m = mBoost;
+    }
+  }
+  const snr = speechSnrDb(final.bus, accompaniment);
   const guardDev = haveGuard && m.frameDb !== null ? +(m.frameDb - guardTargetDb).toFixed(2) : null;
 
   // **可闻性门控**：响度对齐失败时不能让成品"静默通过"。
@@ -100,9 +171,13 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
   const p95 = m.vocalP95Dbfs;
   const absoluteOk = Number.isFinite(p95) && p95 >= -26;
   const shareOk = Number.isFinite(sharePct) && sharePct >= needPct;
-  const audibleOk = shareOk || absoluteOk;
+  // 清晰度硬下限：语音频带内人声不能比伴奏低 6dB 以上，否则一定听不清在唱什么
+  const speechOk = !Number.isFinite(snr) || snr >= -6;
+  const audibleOk = (shareOk || absoluteOk) && speechOk;
   const audibleReason = audibleOk ? null
-    : `人声占比 ${sharePct.toFixed(1)}%（目标 ${haveShare ? (100 * shareTarget).toFixed(1) : '—'}%）、最响帧 ${Number.isFinite(p95) ? p95.toFixed(1) : '—'}dBFS：占比和绝对电平都不够，成品会听不清人声。`;
+    : !speechOk
+      ? `语音频带内人声比伴奏低 ${Math.abs(snr).toFixed(1)}dB，字会被伴奏盖住（要求 ≥ -6dB）。`
+      : `人声占比 ${sharePct.toFixed(1)}%（目标 ${haveShare ? (100 * shareTarget).toFixed(1) : '—'}%）、最响帧 ${Number.isFinite(p95) ? p95.toFixed(1) : '—'}dBFS：占比和绝对电平都不够，成品会听不清人声。`;
 
   return {
     vocal: final.bus,
@@ -118,6 +193,10 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
       guardrailUnmetDb: guardrailUnmet,
       limiterGainMin: +final.gcMin.toFixed(4),
       vocalP95Dbfs: Number.isFinite(p95) ? +p95.toFixed(1) : null,
+      // 语音频带（300–4000Hz）内的人声/伴奏比，最贴近"听不听得清字"
+      speechSnrDb: Number.isFinite(snr) ? +snr.toFixed(2) : null,
+      speechSnrBeforeDb: Number.isFinite(snrBefore) ? +snrBefore.toFixed(2) : null,
+      audibilityBoostDb,
       // 护栏没满足不等于成品废掉（可能只是人声偏响），但必须显式告知，
       // 否则"能听见"会把"听着有点冲"也一起吞掉。
       balanceWarning: guardDev === null ? null
