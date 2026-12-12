@@ -1,0 +1,197 @@
+:root {
+  color-scheme: dark;
+  --bg: #101112;
+  --panel: #1c1d20;
+  --line: #35363a;
+  --dim: #b6b7c0;
+  --accent: #ccfa56;
+  --red: #ff8888;
+  --gold: #ffd168;
+  font: 18px/1.55 "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  background: var(--bg);
+  color: #f7f7f6;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, ol, p { margin: 0 }
+ol { padding: 0; list-style: none }
+button, input, select { color: inherit; font: inherit }
+button, summary { cursor: pointer }
+button { padding: 0; border: 0; background: none; transition: background .16s, color .16s, transform .16s }
+button:disabled { cursor: default; opacity: .48 }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
+button:enabled:active { transform: scale(.98) }
+.symbols { position: absolute; width: 0; height: 0 }
+.icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.wrap { width: min(1200px, 89%); margin: auto }
+header { border-bottom: 1px solid #ffffff18 }
+.bar { min-height: 84px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center }
+.brand, #steps, #steps li, .row, .actions, .switch, .levels, .playback, .songInfo, .duration, .options label {
+  display: flex; align-items: center; gap: 12px;
+}
+.brand { font-size: 23px; font-weight: 900; letter-spacing: 1px; white-space: nowrap }
+.brand svg { width: 42px; color: var(--accent) }
+#steps { counter-reset: step; font-weight: 600; color: #9a9aa3; font-size: 16px }
+#steps li { gap: 9px; counter-increment: step }
+#steps li::before {
+  content: counter(step); display: grid; place-items: center; width: 28px; height: 28px;
+  border: 1px solid #47474c; border-radius: 50%; font: bold 15px Arial;
+}
+#steps li:not(:last-child)::after { content: ""; width: clamp(20px, 3.4vw, 56px); background: var(--line); height: 1px; margin-left: 4px }
+#steps [aria-current], #steps .past::before, em, #who, #percent, #score, .good { color: var(--accent) }
+#steps [aria-current]::before { background: var(--accent); border-color: var(--accent); color: var(--bg) }
+#steps .past::before { content: "✓"; border-color: #79913b }
+#demo, #live { position: relative; justify-self: end; font-size: 15px; color: var(--dim) }
+summary { list-style: none; display: flex; align-items: center; gap: 9px; padding: 7px 13px; border-radius: 99px; border: 1px solid var(--line) }
+summary::before, #live::before { content: ""; background: var(--accent); width: 7px; height: 7px; border-radius: 50%; display: inline-block }
+#live::before { margin-right: 8px }
+summary::after { content: ""; width: 6px; height: 6px; border: solid; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); margin-left: 2px }
+.panel { border: 1px solid var(--line); background: var(--panel); border-radius: 22px; padding: clamp(20px, 3vw, 40px) }
+.options.panel { position: absolute; right: 0; width: min(340px, 90vw); top: calc(100% + 12px); padding: 20px; z-index: 2; box-shadow: 0 14px 40px #0009; color: white }
+.options label { margin-bottom: 14px }
+select, input { border-radius: 9px; padding: 8px; border: 1px solid #49494f; background: var(--bg); min-width: 0; accent-color: var(--accent) }
+select { flex: 1 }
+input[type=checkbox] { width: 18px; height: 18px }
+main { padding-bottom: 30px }
+h1 { font-size: clamp(30px, 3.1vw, 44px); line-height: 1.3 }
+h2 { font-size: 25px }
+p, small, #turn, .back { color: var(--dim) }
+.hero { position: relative; display: flex; align-items: center; min-height: clamp(225px, 31vh, 330px); padding: 36px 0 }
+.hero h1 { font-size: clamp(40px, 4.65vw, 70px); font-weight: 900; letter-spacing: -.035em }
+em { font-style: normal; display: inline-block; transform: skew(-7deg) }
+.hero p { font-size: clamp(17px, 1.5vw, 22px); margin-top: 16px }
+.vinyl { position: absolute; right: 0; width: 43%; max-height: 94%; color: var(--accent) }
+.row { justify-content: space-between; flex-wrap: wrap }
+.library { margin-bottom: 20px }
+.library small { font: 500 17px Arial; margin-left: 6px }
+.switch { border: 1px solid #303136; background: #1a1b1e; border-radius: 12px; padding: 4px; gap: 3px }
+.switch button { display: grid; place-items: center; color: var(--dim); padding: 8px 12px; border-radius: 8px }
+.switch svg { width: 20px; height: 20px }
+.switch button:hover, .secondary:hover, summary:hover { background: var(--line); color: white }
+.switch [aria-pressed=true] { color: var(--accent); background: #35363a }
+#songs { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: clamp(14px, 1.7vw, 26px) }
+.song { text-align: left; background: var(--panel); border-radius: 20px; border: 1px solid #ffffff12; overflow: hidden }
+.cover { display: block; position: relative; aspect-ratio: 320/260; overflow: hidden }
+.cover > svg { display: block; width: 100%; height: 100% }
+.duration { position: absolute; right: 12px; bottom: 12px; font: 600 14px Arial; background: #11121be0; border-radius: 8px; gap: 6px; padding: 6px 9px; color: white }
+.duration .icon { width: 16px; height: 16px }
+.songInfo { padding: clamp(14px, 1.5vw, 23px); justify-content: space-between; min-width: 0 }
+.songInfo b { display: block; font-size: clamp(20px,1.68vw,26px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.songInfo small { display: block; margin-top: 3px; font-size: 16px }
+.songInfo > span:first-child { min-width: 0 }
+.circle { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #303135; flex: none }
+.song:enabled:hover, .song:focus-visible { transform: translateY(-5px); border-color: var(--accent) }
+.song:enabled:hover .circle, .song:focus-visible .circle, #people [aria-pressed=true] { color: var(--bg); background: var(--accent) }
+.song:disabled { opacity: .7; filter: grayscale(1) }
+.song:disabled .cover > svg { opacity: .55 }
+#songs.list { grid-template-columns: 1fr; gap: 12px }
+.list .song, #chosen, #track { display: flex; align-items: center; padding: 12px 18px; border-radius: 14px }
+.list .cover, #chosen .cover, #track .cover { width: 84px; flex: none; border-radius: 10px }
+.list .songInfo { flex: 1; padding-block: 0; padding-right: 0 }
+.list .duration, #chosen .duration, #track .duration { display: none }
+.list .songInfo b, #track b, #chosen b { white-space: normal; font-size: 21px }
+
+.page { max-width: 940px; margin: clamp(24px, 5vh, 60px) auto 0 }
+.page h1 { margin-block: 22px }
+.back::before { content: "←"; margin-right: 10px }
+.back:hover { color: white }
+#chosen { padding: 0; margin-top: 20px }
+#chosen .songInfo, #track .songInfo { padding: 0 0 0 16px }
+#people button { padding: 8px 22px; font-weight: bold }
+#assign { padding-block: 8px; margin-top: 12px }
+.assignment { display: grid; gap: 20px; grid-template-columns: 36px minmax(130px, 24%) 1fr auto; align-items: center; padding: 17px 0 }
+.assignment + .assignment { border-top: 1px solid var(--line) }
+.assignment span { overflow-wrap: anywhere; white-space: pre-line }
+.assignment small { white-space: nowrap }
+.assignment b { color: var(--accent) }
+#warnings { margin: 18px 0; color: var(--gold) }
+.primary, .secondary, #retry { border-radius: 14px; padding: 14px 28px; font-weight: bold; display: inline-flex; gap: 10px; align-items: center; justify-content: center; overflow-wrap: anywhere }
+.primary, #retry { background: var(--accent); color: #121310 }
+.primary:enabled:hover, #retry:hover { background: #ddff88 }
+.secondary { background: #28292c; border: 1px solid #48494e }
+#start { display: flex; margin-left: auto }
+#record h1, .studio, #rendering { text-align: center }
+#who { font-size: 23px; overflow-wrap: anywhere }
+#lyric { font-weight: bold; font-size: clamp(34px, 4.5vw, 64px); line-height: 1.4; white-space: pre-line; margin: 16px auto; overflow-wrap: anywhere }
+.studio p { font-size: clamp(17px, 1.6vw, 23px) }
+.levels, .actions { justify-content: center; margin-top: 28px; gap: 18px }
+.actions { flex-wrap: wrap }
+.levels { margin-inline: auto; max-width: 550px }
+meter { flex: 1; height: 26px; min-width: 40px; accent-color: var(--accent) }
+meter::-webkit-meter-bar { background: #44454c; border: none }
+meter::-webkit-meter-optimum-value { background: var(--accent) }
+time { font: bold 23px monospace }
+#hint { margin-top: 18px; min-height: 1.55em; font-weight: bold }
+.bad { color: var(--red) }
+.warn { color: var(--gold) }
+.muted { color: var(--dim) }
+#capture::before { content: ""; width: 18px; height: 18px; background: currentColor; border-radius: 50% }
+#capture.recording { color: white; background: #cf3041 }
+#capture.recording::before { border-radius: 4px }
+#rendering { margin-top: 12vh; padding-block: 60px }
+#review { margin-top: 18px }
+#percent { font: bold 38px Arial }
+#stages { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; margin: 16px 0 36px; color: var(--dim) }
+#stages li::before { content: ""; display: block; height: 11px; background: linear-gradient(to right,var(--accent) var(--filled),#424349 var(--filled)); border-radius: 10px; margin-bottom: 12px }
+#stages [aria-current] { color: white; font-weight: bold }
+#banner, #error { background: #9f1f31; border-radius: 14px; padding: 16px 22px; font-weight: bold; color: white; font-size: 20px }
+#error { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; overflow-wrap: anywhere }
+#retry { padding: 8px 16px; background: white; flex: none }
+.playback { justify-content: space-between; padding-block: 20px }
+#track { min-width: 0; padding: 0 }
+audio { width: min(50%,460px) }
+.report { display: grid; grid-template-columns: 1fr 2fr; gap: 26px; margin-top: 20px }
+.report > div:first-child { display: grid; justify-items: center; align-content: center; gap: 12px }
+#score { font: 800 clamp(64px,7vw,98px)/1 Arial; letter-spacing: -.06em }
+#gate { border: 1px solid; padding: 4px 14px; border-radius: 30px; font-weight: bold; font-size: 16px }
+#components > div + div { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px }
+#components b { font-size: 22px }
+#components p { font-size: 16px; margin-top: 4px }
+@media (min-width: 801px) and (max-height: 820px) {
+  .page { margin-top: 20px }
+  .page h1 { margin-block: 16px }
+  #chosen { margin-top: 10px }
+  .assignment { padding-block: 12px }
+  .report { padding-block: 22px; margin-top: 14px }
+  .playback { padding-block: 14px }
+  #retakes { margin-top: 16px }
+  #components > div + div { margin-top: 10px; padding-top: 10px }
+}
+@media (max-width: 980px) {
+  .wrap { width: 92% }
+  .brand { font-size: 19px; gap: 6px }
+  #steps, #steps li { gap: 6px }
+  #steps li:not(:last-child)::after { width: 16px }
+  #songs { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .hero { min-height: 192px }
+}
+@media (max-width: 800px) {
+  .bar { grid-template-columns: 1fr auto; gap: 16px; padding: 16px 0 }
+  #steps { grid-area: 2 / 1 / 3 / 3; justify-content: center; font-size: 14px }
+  .hero { min-height: 150px }
+  .hero h1 { font-size: 5vw }
+  .hero p { max-width: 56vw }
+  .assignment { grid-template-columns: 28px 1fr auto; gap: 10px }
+  .assignment span { grid-row: 2; grid-column: 2 / -1 }
+  .playback { align-items: stretch; flex-direction: column }
+  audio { width: 100% }
+  .report { grid-template-columns: 1fr }
+  #stages { font-size: 15px }
+}
+@media (max-width: 540px) {
+  .hero h1 { font-size: 8.5vw }
+  .vinyl { display: none }
+  .hero p { max-width: none }
+  .hero { padding: 26px 0 }
+  #steps li:not(:last-child)::after { display: none }
+  #steps { justify-content: space-between }
+  .songInfo { padding: 10px; gap: 4px }
+  .songInfo b { font-size: 18px }
+  .songInfo small { font-size: 14px }
+  .circle { width: 28px; height: 28px; font-size: 14px }
+  .duration { bottom: 6px; right: 6px; font-size: 12px }
+  #stages { gap: 4px }
+  .actions > button, #start { width: 100% }
+  #people button { padding-inline: 16px }
+  #error { flex-wrap: wrap }
+}

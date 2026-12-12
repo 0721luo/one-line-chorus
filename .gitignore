@@ -32,3 +32,14 @@ output/*.err.txt
 # һ����̽�����
 output/song/probe*
 out-*.json
+
+# 曲库：只提交 4 段 29s 片段（各 2.4MB）+ 索引，不提交分离产物与整首歌
+samples/songs/*.webm
+samples/songs/*.m4a
+samples/songs/*-full.wav
+samples/songs/.stems-*/
+samples/songs/*.log
+
+# 会话录音与中间产物
+.cache/sessions/
+.cache/ffmpeg/ffmpeg.exe

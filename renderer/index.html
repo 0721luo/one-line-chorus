@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>怪声合唱团</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="spark" viewBox="-20 -20 40 40"><path d="M0-20Q2-2 20 0 2 2 0 20-2 2-20 0-2-2 0-20"/></symbol>
+      <linearGradient id="blue" x2=".2" y2="1"><stop stop-color="#3232a4"/><stop offset=".6" stop-color="#5863eb"/><stop offset="1" stop-color="#999bfb"/></linearGradient>
+      <pattern id="rain" width="41" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+        <path d="M6 0v51m19 7v26" stroke="#babaff" stroke-width="2"/><path d="M35 11v19" stroke="#272780" stroke-width="3"/>
+      </pattern>
+      <symbol id="yua" viewBox="0 0 320 260">
+        <path fill="url(#blue)" d="M0 0h320v260H0z"/><path fill="url(#rain)" d="M0 0h320v260H0z"/>
+        <g transform="rotate(-15 160 130)">
+          <path d="M160 37v154a17 17 0 1 1-34 0" stroke="#181747" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <path fill="#eeeaff" d="M38 147C47 17 273 17 282 147Q252 125 220 147Q160 122 100 147Q70 125 38 147"/>
+          <path fill="#ada9ff" d="M38 147Q64 61 160 50Q109 69 100 147Q70 125 38 147M160 50Q265 66 282 147Q252 125 220 147Q209 69 160 50"/>
+          <path fill="#8681ff" d="M160 50Q234 75 220 147Q252 125 282 147Q234 57 160 50"/>
+        </g>
+        <g fill="white"><use href="#spark" x="50" y="63" width="25" height="25"/><use href="#spark" x="251" y="160" width="34" height="34"/><use href="#spark" x="200" y="27" width="16" height="16"/></g>
+      </symbol>
+      <g id="cat" fill="#ff8a21" stroke="#261715" stroke-width="6">
+        <circle cx="-61" cy="-48" r="26"/><circle cx="61" cy="-48" r="26"/>
+        <rect x="-82" y="-66" width="164" height="136" rx="65"/>
+        <g fill="#261715" stroke="none">
+          <path d="M-12-66 0-26 12-66M-48-60-28-35-30-65M48-60 28-35 30-65M-81-18-49-5-82 0M81-18 49-5 82 0M-82 10-49 18-76 30M82 10 49 18 76 30"/>
+          <ellipse cx="-30" cy="0" rx="6" ry="10"/><ellipse cx="30" cy="0" rx="6" ry="10"/>
+          <ellipse cy="34" rx="47" ry="29" fill="#fff1bf"/>
+          <path d="M-14 12Q0 6 14 12Q0 36-14 12"/>
+        </g>
+        <path d="M-23 31q11 16 23-4 12 20 23 4" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </g>
+      <symbol id="tiger" viewBox="0 0 320 260">
+        <path fill="#ffbb39" d="M0 0h320v260H0z"/>
+        <path fill="#ffda67" d="M0 0h75l82 125L135 0h75l-50 125L287 0h33v58l-160 71 160-4v67l-160-60 98 128H72l84-131L0 212v-75l156-10L0 72z"/>
+        <use href="#cat" transform="translate(228 93) rotate(16) scale(.91)"/>
+        <use href="#cat" transform="translate(99 162) rotate(-16) scale(1.08)"/>
+        <path fill="#261715" d="M82 21v35c-25-3-22 20-6 16q13-2 13-13V35l25-4v18c-23 0-21 21-5 17q12-2 12-13V14z"/>
+        <use href="#spark" x="217" y="183" width="38" height="38" fill="#fff6cb"/>
+      </symbol>
+      <linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#811857"/><stop offset=".55" stop-color="#ff4866"/><stop offset="1" stop-color="#ff9864"/></linearGradient>
+      <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffac4"/><stop offset="1" stop-color="#ff9046"/></linearGradient>
+      <symbol id="miracle" viewBox="0 0 320 260">
+        <path fill="url(#sunset)" d="M0 0h320v260H0z"/>
+        <circle cx="163" cy="131" r="102" stroke="#ff9391" fill="none"/>
+        <circle cx="163" cy="131" r="80" fill="url(#sun)"/>
+        <path fill="#fff6c5" d="m103 105 168-74-152 78-25 8z"/>
+        <g fill="#fff"><use href="#spark" x="83" y="93" width="34" height="34"/><use href="#spark" x="49" y="37" width="20" height="20"/><use href="#spark" x="261" y="86" width="22" height="22"/></g>
+        <path fill="#bf2059" d="M0 119 65 148 85 143 140 177 182 155 194 157 264 122 320 151V260H0"/>
+        <path fill="#64184c" d="M0 159 74 186 114 173 158 193 209 169 225 176 320 124V260H0"/>
+        <path fill="#271437" d="M0 174 86 214 160 194 185 199 286 160 320 170V260H0"/>
+        <path fill="#ff5559" d="M158 194 138 209 172 217 73 260h94l31-44-43-9 10-13"/>
+      </symbol>
+      <symbol id="happy" viewBox="0 0 320 260">
+        <path fill="#538c90" d="M0 0h320v260H0z"/>
+        <g fill="none" stroke="#c9faff" stroke-width="2">
+          <circle cx="160" cy="130" r="112"/><circle cx="160" cy="130" r="97"/><circle cx="160" cy="130" r="130"/>
+        </g>
+        <path fill="#cfffe8" d="M160 206C-15 91 115 23 160 87 205 23 335 91 160 206"/>
+      </symbol>
+    </defs>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg viewBox="0 0 44 40" aria-hidden="true"><path d="M6 16v10m8-18v24m8-29v34m8-26v18m8-15v9" transform="skewX(-10) translate(3)" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/></svg>
+        怪声合唱团
+      </div>
+      <ol id="steps" aria-label="制作步骤"><li>选曲</li><li>分组</li><li>录音</li><li>作品</li></ol>
+      <details id="demo" hidden>
+        <summary>模拟模式</summary>
+        <div class="options panel">
+          <label>录音来源<select id="source"><option value="demo">模拟发声</option><option value="mic">真实麦克风</option><option value="mute">持续静音</option><option value="deny">拒绝权限</option></select></label>
+          <label>分析结果<select id="status"><option value="OK">正常</option><option value="SHORT">字数不足</option><option value="LONG">字数超出</option><option value="PITCHY">明显变调</option><option value="UNCLEAR">声音不清晰</option><option value="UNCLEAR_AUDIO">声音不清晰（接口报错）</option></select></label>
+          <label><input id="failGate" type="checkbox"> 质量门禁不通过</label>
+          <label><input id="failUpload" type="checkbox"> 下次上传失败</label>
+          <small>模拟模式仅播放示例旋律。声音不清晰和上传失败只触发一次。</small>
+        </div>
+      </details>
+      <span id="live" hidden>本地模式</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="error" role="alert" hidden><span></span><button id="retry">重试</button></div>
+    <section id="home" hidden>
+      <div class="hero">
+        <div>
+          <h1>选一首歌，<em>一起唱</em></h1>
+          <p>2–4 人轮流说句话，把你们的声音合成一首歌。</p>
+        </div>
+        <svg class="vinyl" viewBox="0 0 480 230" aria-hidden="true">
+          <defs>
+            <linearGradient id="shine" x1=".15" y1=".1" x2=".86" y2=".95">
+              <stop stop-color="#141517"/><stop offset=".25" stop-color="#535459"/><stop offset=".46" stop-color="#151518"/><stop offset=".76" stop-color="#36383b"/><stop offset="1" stop-color="#131415"/>
+            </linearGradient>
+          </defs>
+          <g transform="translate(295 118) rotate(-22) scale(1 .78)">
+            <circle r="130" fill="#0b0b0c" stroke="#494a4c" stroke-width="2"/>
+            <circle r="124" fill="url(#shine)"/>
+            <circle r="88" fill="none" stroke="#111214" stroke-width="68" stroke-dasharray="1 2" pathLength="1" opacity=".25"/>
+            <g fill="none" stroke="#101113" stroke-width="1.5">
+              <circle r="120"/><circle r="115"/><circle r="110"/><circle r="104"/><circle r="99"/><circle r="94"/><circle r="89"/><circle r="84"/><circle r="79"/><circle r="74"/><circle r="69"/><circle r="64"/><circle r="59"/>
+            </g>
+            <circle r="51" fill="currentColor"/><circle r="8" fill="#181a18"/>
+            <path d="M-32-13q5-16 24-20M32 13Q27 29 8 33" stroke="#171818" stroke-width="4" fill="none"/>
+          </g>
+          <path d="M15 145q70 41 118-43c38-68 55 18-5 44-65 29 28 92 207 27Q521 103 455 61" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+          <g fill="currentColor"><use href="#spark" x="144" y="26" width="42" height="42"/><use href="#spark" x="411" y="138" width="52" height="52"/></g>
+          <use href="#spark" fill="white" x="89" y="62" width="20" height="20"/>
+        </svg>
+      </div>
+      <div class="row library">
+        <h2>全部歌曲 <small id="count"></small></h2>
+        <div class="switch" aria-label="曲库布局">
+          <button id="grid" aria-label="网格视图" aria-pressed="true"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg></button>
+          <button id="list" aria-label="列表视图" aria-pressed="false"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2"><path d="M2 4h3m2 0h11M2 10h3m2 0h11M2 16h3m2 0h11"/></svg></button>
+        </div>
+      </div>
+      <div id="songs" aria-live="polite">正在载入曲库…</div>
+    </section>
+    <section id="setup" class="page" hidden>
+      <button class="back" id="changeSong">返回选曲</button>
+      <div id="chosen"></div>
+      <div class="row"><h1>谁来合唱？</h1><div id="people" class="switch" aria-label="合唱人数">
+        <button>2 人</button><button>3 人</button><button>4 人</button>
+      </div></div>
+      <form id="group">
+        <div id="assign" class="panel"></div>
+        <p id="warnings" role="status"></p>
+        <button class="primary" id="start">开始轮流录音 <svg class="icon"><use href="#arrow"/></svg></button>
+      </form>
+    </section>
+    <section id="record" class="page" hidden>
+      <div class="row"><button class="back" id="previous">上一位</button><span id="turn"></span></div>
+      <h1>你的声音会被合成进这首歌里</h1>
+      <div class="panel studio">
+        <strong id="who"></strong>
+        <div id="lyric"></div>
+        <p>可以随便说，和歌词不相关也行——只要大声说清楚</p>
+        <div class="levels">
+          <svg class="icon"><use href="#mic"/></svg>
+          <meter id="meter" min="-60" max="0" value="-60" aria-label="录音电平"></meter>
+          <time id="timer">00:00</time>
+        </div>
+        <div id="hint" role="status"></div>
+        <div class="actions"><button id="capture" class="primary"></button><button id="next" class="primary">下一位</button></div>
+      </div>
+    </section>
+    <section id="work" class="page" hidden>
+      <div id="rendering" class="panel" hidden>
+        <h1>正在合成你们的歌</h1>
+        <div class="row"><span id="message" role="status"></span><strong id="percent"></strong></div>
+        <ol id="stages"></ol>
+        <p id="eta"></p>
+        <button id="review" class="secondary" hidden>返回检查录音</button>
+      </div>
+      <div id="result" hidden>
+        <div id="banner" role="alert" hidden>质量异常</div>
+        <div class="row"><h1>合唱作品</h1><button id="again" class="secondary">重新选曲</button></div>
+        <div class="panel playback"><div id="track"></div><audio controls preload="metadata" aria-label="播放合唱作品"></audio></div>
+        <div class="panel report">
+          <div><h2>司凤值</h2><strong id="score"></strong><span id="gate"></span></div>
+          <div id="components"></div>
+        </div>
+        <div id="retakes" class="actions"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

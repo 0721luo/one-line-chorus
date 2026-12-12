@@ -1,0 +1,181 @@
+import http from 'node:http';
+import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { ApiError, changeRecord, createSessions, invalid } from './session.mjs';
+import { analyzeRecording, jobStatus, recordResponse, startJob } from './jobs.mjs';
+import { missing, root, serveFile } from './media.mjs';
+
+const maxAudio = 20 * 1024 * 1024;
+const maxJson = 64 * 1024;
+
+async function catalog() {
+  const { songs } = JSON.parse(await readFile(path.resolve(root, 'product/songs.json'), 'utf8'));
+  return songs;
+}
+
+function publicSong({ id, title, artist, clipStartSec = 0, clipEndSec, durationSec,
+  lyrics, audioUrl, accompUrl, vocalUrl, ready }) {
+  return {
+    id, title, artist, clipStartSec, clipEndSec: clipEndSec ?? +(clipStartSec + durationSec).toFixed(3),
+    durationSec, lyrics, audioUrl, accompUrl, vocalUrl, ready,
+  };
+}
+
+function json(res, data, status = 200) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+function tooLarge() {
+  return new ApiError(413, 'PAYLOAD_TOO_LARGE', '上传内容超过大小限制。', '请缩短录音，音频最大为 20 MB。');
+}
+
+async function readBody(req, limit) {
+  if (Number(req.headers['content-length']) > limit) throw tooLarge();
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > limit) throw tooLarge();
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+async function readJson(req) {
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'])) throw invalid('请使用 JSON 提交数据。');
+  const bytes = await readBody(req, maxJson);
+  let value;
+  try {
+    value = JSON.parse(bytes.toString('utf8'));
+  } catch {
+    throw invalid('请求正文不是有效的 JSON。');
+  }
+  if (!value || Array.isArray(value) || typeof value !== 'object') throw invalid('请求正文应为对象。');
+  return value;
+}
+
+async function record(req, sessions) {
+  const type = req.headers['content-type'];
+  if (!/^multipart\/form-data\s*;/i.test(type)) throw invalid('请使用表单上传录音。');
+  // 给边界和字段头预留少量空间，另对音频本身严格限长。
+  const bytes = await readBody(req, maxAudio + maxJson);
+  let form;
+  try {
+    form = await new Response(bytes, { headers: { 'Content-Type': type } }).formData();
+  } catch {
+    throw invalid('录音表单格式错误。');
+  }
+  const fields = ['sessionId', 'personId', 'audio'];
+  if ([...form.keys()].length !== fields.length || fields.some(k => !form.has(k))) {
+    throw invalid('请各提交一次会话编号、参与者编号和录音。');
+  }
+  const session = sessions.get(form.get('sessionId'));
+  const id = form.get('personId');
+  const audio = form.get('audio');
+  if (typeof id !== 'string' || !/^[0-3]$/.test(id)) throw invalid('参与者编号无效。');
+  if (audio.type !== 'audio/wav') {
+    throw new ApiError(415, 'UNSUPPORTED_AUDIO', '仅接受 audio/wav。', '请上传 WAV 格式的录音。');
+  }
+  if (audio.size > maxAudio) throw tooLarge();
+  const analysis = await changeRecord(session, Number(id), {
+    bytes: new Uint8Array(await audio.arrayBuffer()), analyze: analyzeRecording,
+  });
+  return recordResponse(Number(id), analysis);
+}
+
+async function route(req, res, sessions) {
+  const host = '127.0.0.1:' + req.socket.localPort;
+  const origin = req.headers.origin;
+  if (req.headers.host !== host || (origin && origin !== 'http://' + host)) {
+    throw new ApiError(403, 'FORBIDDEN', '请求来源不受信任。', '请从本地服务页面操作。');
+  }
+  // 先检查原始路径，避免网址解析器提前折叠父目录。
+  let url;
+  try {
+    url = decodeURIComponent(req.url.split('?')[0]);
+  } catch {
+    throw invalid('请求路径编码错误。');
+  }
+  if (!url.startsWith('/') || url.includes('..') || /[\\%\x00-\x1f]/.test(url)) {
+    throw invalid('请求路径无效。');
+  }
+
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    if (url === '/api/songs') return json(res, { ok: true, songs: (await catalog()).map(publicSong) });
+    if (url.startsWith('/api/job/')) {
+      const job = sessions.jobs.get(url.slice('/api/job/'.length));
+      if (!job) throw new ApiError(404, 'INVALID_SESSION', '任务不存在或已过期。', '请重新生成。');
+      sessions.get(job.sessionId);
+      return json(res, jobStatus(job));
+    }
+    if (url.startsWith('/api/result/')) {
+      const { job } = sessions.get(url.slice('/api/result/'.length));
+      if (job?.failure) throw job.failure;
+      if (!job?.result) throw new ApiError(409, 'RESULT_NOT_READY', '尚无成品。', '请先生成并等待完成。');
+      return json(res, { ok: true, result: job.result });
+    }
+    return serveFile(req, res, url, catalog, sessions);
+  }
+
+  if (req.method !== 'POST') throw missing();
+  if (url === '/api/record') return json(res, await record(req, sessions));
+  const body = await readJson(req);
+  if (url === '/api/session') {
+    const song = (await catalog()).find(s => s.id === body.songId);
+    if (!song?.ready) throw new ApiError(409, 'SONG_NOT_READY', '歌曲不存在或尚未准备好。', '请选择已准备好的歌曲。');
+    return json(res, { ok: true, ...sessions.create(song, body) });
+  }
+  if (url === '/api/render') {
+    const jobId = startJob(sessions.get(body.sessionId), sessions.jobs);
+    return json(res, { ok: true, jobId }, 202);
+  }
+  if (url === '/api/retry') {
+    await changeRecord(sessions.get(body.sessionId), body.personId);
+    return json(res, { ok: true });
+  }
+  throw missing();
+}
+
+export function createServer(cache = path.resolve(root, process.env.JAMROOM_CACHE_DIR || '.cache')) {
+  const sessions = createSessions(cache);
+  const server = http.createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'");
+    try {
+      await route(req, res, sessions);
+    } catch (err) {
+      if (res.headersSent || res.destroyed) return res.destroy();
+      if (!req.complete) {
+        res.setHeader('Connection', 'close');
+        req.resume();
+      }
+      const error = err instanceof ApiError ? err : err.code === 'ENOENT' ? missing() :
+        new ApiError(500, 'INTERNAL_ERROR', '本地服务处理失败。', '请检查曲库和缓存目录后重试。');
+      const { status, code, message, hint } = error;
+      json(res, { ok: false, code, message, hint }, status);
+    }
+  });
+  server.once('close', sessions.close);
+  return server;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const pos = process.argv.indexOf('--port');
+  const port = pos < 0 ? 0 : Number(process.argv[pos + 1]);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    console.error('端口必须是 0 至 65535 的整数。');
+    process.exitCode = 1;
+  } else {
+    const server = createServer();
+    server.on('error', () => {
+      console.error('本地服务监听失败，请检查端口是否被占用。');
+      process.exitCode = 1;
+    });
+    server.listen(port, '127.0.0.1', () => console.log(`READY ${server.address().port}`));
+    if (process.connected) process.once('disconnect', () => process.exit(0));
+  }
+}

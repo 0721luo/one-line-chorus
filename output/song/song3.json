@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T03:38:59.686Z",
+  "generatedAt": "2026-12-12T04:43:58.438Z",
   "song": "samples/tigers/BV1BndAYHEjg-22k.wav",
   "voice": {
     "candidates": 3276,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 21,
+          "prepMs": 20,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 501,
-          "scanMs": 58,
+          "scanMs": 74,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 15,
+          "prepMs": 20,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 691,
-          "scanMs": 86,
+          "scanMs": 107,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.401059179802804,
           "separateStrength": 0.16457708783246675,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 21,
+          "prepMs": 20,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 485,
-          "scanMs": 75,
+          "scanMs": 73,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -30.107567292897134,
           "separateStrength": 0.47874009447569754,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 25,
+          "prepMs": 23,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 464,
           "spans": 800,
           "candidates": 520,
-          "scanMs": 69,
+          "scanMs": 67,
           "scanCached": true
         }
       },
@@ -80,13 +80,13 @@
           "denoiseNsrDb": -23.139965137191957,
           "separateStrength": 0.0803053125089193,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 26,
+          "prepMs": 31,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 537,
-          "scanMs": 78,
+          "scanMs": 91,
           "scanCached": true
         }
       },
@@ -97,13 +97,13 @@
           "denoiseNsrDb": -31.6261036523736,
           "separateStrength": 0.7541408216563785,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 21,
+          "prepMs": 23,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 451,
           "spans": 800,
           "candidates": 542,
-          "scanMs": 73,
+          "scanMs": 63,
           "scanCached": true
         }
       }
@@ -112,13 +112,13 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 21,
+      "prepMs": 20,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 501,
-      "scanMs": 58,
+      "scanMs": 74,
       "scanCached": true
     },
     "octaveFolded": 99,
@@ -2164,15 +2164,16 @@
   "reuseWarning": null,
   "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\song3-baseline.wav",
   "timings": {
-    "scanMs": 571,
-    "planMs": 2334,
-    "renderMs": 14083,
-    "postMs": 6848
+    "scanMs": 614,
+    "planMs": 2312,
+    "renderMs": 14460,
+    "postMs": 6837
   },
   "contour": {
     "pairs": 189,
-    "distorted": 12,
+    "distorted": 0,
     "octaveJumps": 12,
+    "octaveJumpRate": 0.063,
     "worstSemitones": 12
   },
   "timbre": {
@@ -2222,7 +2223,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 464,
-  "renderSynthMs": 13874,
+  "renderSynthMs": 14216,
   "notes": 190,
   "filled": 190,
   "skipped": 0,

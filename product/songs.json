@@ -1,0 +1,979 @@
+{
+  "songs": [
+    {
+      "id": "happy",
+      "title": "我想知道你对于幸福的定义",
+      "artist": "乐正绫/洛天依",
+      "clipStartSec": 4,
+      "durationSec": 29,
+      "ready": true,
+      "audioUrl": "/media/songs/happy-clip.wav",
+      "accompUrl": "/media/songs/happy-accomp.wav",
+      "vocalUrl": "/media/songs/happy-vocal.wav",
+      "sourceSong": "samples/songs/happy-clip.wav",
+      "stemDir": "samples/songs/.stems-4d4e0c89",
+      "lyrics": [
+        {
+          "index": 0,
+          "text": "当我再次找回一本旧的日记",
+          "syllables": 12,
+          "startSec": 0.05,
+          "endSec": 3.05
+        },
+        {
+          "index": 1,
+          "text": "坐在角落里思索幸福的定义",
+          "syllables": 12,
+          "startSec": 3.05,
+          "endSec": 6.09
+        },
+        {
+          "index": 2,
+          "text": "如果说有人问我同样的问题",
+          "syllables": 12,
+          "startSec": 6.09,
+          "endSec": 10.07
+        },
+        {
+          "index": 3,
+          "text": "我又应该从何说起",
+          "syllables": 8,
+          "startSec": 10.07,
+          "endSec": 12.11
+        }
+      ],
+      "words": [
+        {
+          "lineIndex": 0,
+          "text": "日",
+          "syllables": 1,
+          "startSec": 0.05,
+          "endSec": 0.17
+        },
+        {
+          "lineIndex": 0,
+          "text": "记",
+          "syllables": 1,
+          "startSec": 0.17,
+          "endSec": 0.41
+        },
+        {
+          "lineIndex": 0,
+          "text": "坐",
+          "syllables": 1,
+          "startSec": 0.57,
+          "endSec": 0.69
+        },
+        {
+          "lineIndex": 0,
+          "text": "在",
+          "syllables": 1,
+          "startSec": 0.69,
+          "endSec": 0.93
+        },
+        {
+          "lineIndex": 0,
+          "text": "角",
+          "syllables": 1,
+          "startSec": 0.95,
+          "endSec": 1.11
+        },
+        {
+          "lineIndex": 0,
+          "text": "落",
+          "syllables": 1,
+          "startSec": 1.11,
+          "endSec": 1.35
+        },
+        {
+          "lineIndex": 0,
+          "text": "里",
+          "syllables": 1,
+          "startSec": 1.47,
+          "endSec": 1.71
+        },
+        {
+          "lineIndex": 0,
+          "text": "思",
+          "syllables": 1,
+          "startSec": 1.73,
+          "endSec": 1.97
+        },
+        {
+          "lineIndex": 0,
+          "text": "索",
+          "syllables": 1,
+          "startSec": 2.13,
+          "endSec": 2.37
+        },
+        {
+          "lineIndex": 0,
+          "text": "幸",
+          "syllables": 1,
+          "startSec": 2.47,
+          "endSec": 2.61
+        },
+        {
+          "lineIndex": 0,
+          "text": "福",
+          "syllables": 1,
+          "startSec": 2.61,
+          "endSec": 2.85
+        },
+        {
+          "lineIndex": 0,
+          "text": "的",
+          "syllables": 1,
+          "startSec": 2.85,
+          "endSec": 3.05
+        },
+        {
+          "lineIndex": 1,
+          "text": "电",
+          "syllables": 1,
+          "startSec": 3.05,
+          "endSec": 3.21
+        },
+        {
+          "lineIndex": 1,
+          "text": "影",
+          "syllables": 1,
+          "startSec": 3.21,
+          "endSec": 3.45
+        },
+        {
+          "lineIndex": 1,
+          "text": "如",
+          "syllables": 1,
+          "startSec": 3.61,
+          "endSec": 3.75
+        },
+        {
+          "lineIndex": 1,
+          "text": "果",
+          "syllables": 1,
+          "startSec": 3.75,
+          "endSec": 3.93
+        },
+        {
+          "lineIndex": 1,
+          "text": "说",
+          "syllables": 1,
+          "startSec": 3.93,
+          "endSec": 4.15
+        },
+        {
+          "lineIndex": 1,
+          "text": "有",
+          "syllables": 1,
+          "startSec": 4.15,
+          "endSec": 4.39
+        },
+        {
+          "lineIndex": 1,
+          "text": "人",
+          "syllables": 1,
+          "startSec": 4.45,
+          "endSec": 4.69
+        },
+        {
+          "lineIndex": 1,
+          "text": "问",
+          "syllables": 1,
+          "startSec": 4.87,
+          "endSec": 5.11
+        },
+        {
+          "lineIndex": 1,
+          "text": "我",
+          "syllables": 1,
+          "startSec": 5.17,
+          "endSec": 5.41
+        },
+        {
+          "lineIndex": 1,
+          "text": "同",
+          "syllables": 1,
+          "startSec": 5.51,
+          "endSec": 5.65
+        },
+        {
+          "lineIndex": 1,
+          "text": "样",
+          "syllables": 1,
+          "startSec": 5.65,
+          "endSec": 5.89
+        },
+        {
+          "lineIndex": 1,
+          "text": "的",
+          "syllables": 1,
+          "startSec": 5.89,
+          "endSec": 6.09
+        },
+        {
+          "lineIndex": 2,
+          "text": "问",
+          "syllables": 1,
+          "startSec": 6.09,
+          "endSec": 6.25
+        },
+        {
+          "lineIndex": 2,
+          "text": "题",
+          "syllables": 1,
+          "startSec": 6.25,
+          "endSec": 6.49
+        },
+        {
+          "lineIndex": 2,
+          "text": "我",
+          "syllables": 1,
+          "startSec": 6.61,
+          "endSec": 6.79
+        },
+        {
+          "lineIndex": 2,
+          "text": "又",
+          "syllables": 1,
+          "startSec": 6.79,
+          "endSec": 7.03
+        },
+        {
+          "lineIndex": 2,
+          "text": "应",
+          "syllables": 1,
+          "startSec": 7.07,
+          "endSec": 7.19
+        },
+        {
+          "lineIndex": 2,
+          "text": "该",
+          "syllables": 1,
+          "startSec": 7.19,
+          "endSec": 7.43
+        },
+        {
+          "lineIndex": 2,
+          "text": "从",
+          "syllables": 1,
+          "startSec": 7.53,
+          "endSec": 7.77
+        },
+        {
+          "lineIndex": 2,
+          "text": "何",
+          "syllables": 1,
+          "startSec": 7.85,
+          "endSec": 8.09
+        },
+        {
+          "lineIndex": 2,
+          "text": "时",
+          "syllables": 1,
+          "startSec": 8.21,
+          "endSec": 8.45
+        },
+        {
+          "lineIndex": 2,
+          "text": "起",
+          "syllables": 1,
+          "startSec": 8.45,
+          "endSec": 8.69
+        },
+        {
+          "lineIndex": 2,
+          "text": "走",
+          "syllables": 1,
+          "startSec": 9.63,
+          "endSec": 9.83
+        },
+        {
+          "lineIndex": 2,
+          "text": "经",
+          "syllables": 1,
+          "startSec": 9.83,
+          "endSec": 10.07
+        },
+        {
+          "lineIndex": 3,
+          "text": "的",
+          "syllables": 1,
+          "startSec": 10.07,
+          "endSec": 10.21
+        },
+        {
+          "lineIndex": 3,
+          "text": "山",
+          "syllables": 1,
+          "startSec": 10.21,
+          "endSec": 10.45
+        },
+        {
+          "lineIndex": 3,
+          "text": "林",
+          "syllables": 1,
+          "startSec": 10.49,
+          "endSec": 10.73
+        },
+        {
+          "lineIndex": 3,
+          "text": "里",
+          "syllables": 1,
+          "startSec": 10.91,
+          "endSec": 11.15
+        },
+        {
+          "lineIndex": 3,
+          "text": "呼",
+          "syllables": 1,
+          "startSec": 11.33,
+          "endSec": 11.51
+        },
+        {
+          "lineIndex": 3,
+          "text": "吸",
+          "syllables": 1,
+          "startSec": 11.51,
+          "endSec": 11.75
+        },
+        {
+          "lineIndex": 3,
+          "text": "新",
+          "syllables": 1,
+          "startSec": 11.75,
+          "endSec": 11.91
+        },
+        {
+          "lineIndex": 3,
+          "text": "鲜",
+          "syllables": 1,
+          "startSec": 11.91,
+          "endSec": 12.11
+        }
+      ],
+      "preparedAt": "2026-12-12T04:57:34.835Z"
+    },
+    {
+      "id": "miracle",
+      "title": "奇迹再现",
+      "artist": "毛华锋",
+      "clipStartSec": 8,
+      "durationSec": 29,
+      "ready": true,
+      "audioUrl": "/media/songs/miracle-clip.wav",
+      "accompUrl": "/media/songs/miracle-accomp.wav",
+      "vocalUrl": "/media/songs/miracle-vocal.wav",
+      "sourceSong": "samples/songs/miracle-clip.wav",
+      "stemDir": "samples/songs/.stems-a08612f4",
+      "lyrics": [
+        {
+          "index": 0,
+          "text": "就像阳光穿破黑夜",
+          "syllables": 8,
+          "startSec": 7.53,
+          "endSec": 9.81
+        },
+        {
+          "index": 1,
+          "text": "黎明悄悄划过天边",
+          "syllables": 8,
+          "startSec": 10.43,
+          "endSec": 12.73
+        },
+        {
+          "index": 2,
+          "text": "谁的身影穿梭轮回间",
+          "syllables": 9,
+          "startSec": 13.41,
+          "endSec": 16.725
+        },
+        {
+          "index": 3,
+          "text": "未来的路就在脚下",
+          "syllables": 8,
+          "startSec": 19.53,
+          "endSec": 21.75
+        }
+      ],
+      "words": [
+        {
+          "lineIndex": 0,
+          "text": "就",
+          "syllables": 1,
+          "startSec": 7.53,
+          "endSec": 7.73
+        },
+        {
+          "lineIndex": 0,
+          "text": "像",
+          "syllables": 1,
+          "startSec": 7.73,
+          "endSec": 7.93
+        },
+        {
+          "lineIndex": 0,
+          "text": "阳",
+          "syllables": 1,
+          "startSec": 7.93,
+          "endSec": 8.09
+        },
+        {
+          "lineIndex": 0,
+          "text": "光",
+          "syllables": 1,
+          "startSec": 8.09,
+          "endSec": 8.33
+        },
+        {
+          "lineIndex": 0,
+          "text": "穿",
+          "syllables": 1,
+          "startSec": 8.63,
+          "endSec": 8.87
+        },
+        {
+          "lineIndex": 0,
+          "text": "过",
+          "syllables": 1,
+          "startSec": 8.99,
+          "endSec": 9.23
+        },
+        {
+          "lineIndex": 0,
+          "text": "黑",
+          "syllables": 1,
+          "startSec": 9.27,
+          "endSec": 9.51
+        },
+        {
+          "lineIndex": 0,
+          "text": "夜",
+          "syllables": 1,
+          "startSec": 9.57,
+          "endSec": 9.81
+        },
+        {
+          "lineIndex": 1,
+          "text": "黎",
+          "syllables": 1,
+          "startSec": 10.43,
+          "endSec": 10.65
+        },
+        {
+          "lineIndex": 1,
+          "text": "明",
+          "syllables": 1,
+          "startSec": 10.65,
+          "endSec": 10.87
+        },
+        {
+          "lineIndex": 1,
+          "text": "悄",
+          "syllables": 1,
+          "startSec": 10.87,
+          "endSec": 11.07
+        },
+        {
+          "lineIndex": 1,
+          "text": "悄",
+          "syllables": 1,
+          "startSec": 11.07,
+          "endSec": 11.31
+        },
+        {
+          "lineIndex": 1,
+          "text": "划",
+          "syllables": 1,
+          "startSec": 11.57,
+          "endSec": 11.81
+        },
+        {
+          "lineIndex": 1,
+          "text": "过",
+          "syllables": 1,
+          "startSec": 11.95,
+          "endSec": 12.19
+        },
+        {
+          "lineIndex": 1,
+          "text": "天",
+          "syllables": 1,
+          "startSec": 12.23,
+          "endSec": 12.47
+        },
+        {
+          "lineIndex": 1,
+          "text": "边",
+          "syllables": 1,
+          "startSec": 12.49,
+          "endSec": 12.73
+        },
+        {
+          "lineIndex": 2,
+          "text": "谁",
+          "syllables": 1,
+          "startSec": 13.41,
+          "endSec": 13.65
+        },
+        {
+          "lineIndex": 2,
+          "text": "的",
+          "syllables": 1,
+          "startSec": 13.69,
+          "endSec": 13.83
+        },
+        {
+          "lineIndex": 2,
+          "text": "身",
+          "syllables": 1,
+          "startSec": 13.83,
+          "endSec": 14.03
+        },
+        {
+          "lineIndex": 2,
+          "text": "影",
+          "syllables": 1,
+          "startSec": 14.03,
+          "endSec": 14.27
+        },
+        {
+          "lineIndex": 2,
+          "text": "穿",
+          "syllables": 1,
+          "startSec": 14.59,
+          "endSec": 14.83
+        },
+        {
+          "lineIndex": 2,
+          "text": "梭",
+          "syllables": 1,
+          "startSec": 14.87,
+          "endSec": 15.11
+        },
+        {
+          "lineIndex": 2,
+          "text": "轮",
+          "syllables": 1,
+          "startSec": 15.21,
+          "endSec": 15.45
+        },
+        {
+          "lineIndex": 2,
+          "text": "回",
+          "syllables": 1,
+          "startSec": 15.47,
+          "endSec": 15.71
+        },
+        {
+          "lineIndex": 2,
+          "text": "间",
+          "syllables": 1,
+          "startSec": 15.83,
+          "endSec": 16.725
+        },
+        {
+          "lineIndex": 3,
+          "text": "未",
+          "syllables": 1,
+          "startSec": 19.53,
+          "endSec": 19.73
+        },
+        {
+          "lineIndex": 3,
+          "text": "来",
+          "syllables": 1,
+          "startSec": 19.73,
+          "endSec": 19.91
+        },
+        {
+          "lineIndex": 3,
+          "text": "的",
+          "syllables": 1,
+          "startSec": 19.91,
+          "endSec": 20.09
+        },
+        {
+          "lineIndex": 3,
+          "text": "路",
+          "syllables": 1,
+          "startSec": 20.09,
+          "endSec": 20.33
+        },
+        {
+          "lineIndex": 3,
+          "text": "就",
+          "syllables": 1,
+          "startSec": 20.65,
+          "endSec": 20.89
+        },
+        {
+          "lineIndex": 3,
+          "text": "在",
+          "syllables": 1,
+          "startSec": 20.99,
+          "endSec": 21.23
+        },
+        {
+          "lineIndex": 3,
+          "text": "脚",
+          "syllables": 1,
+          "startSec": 21.25,
+          "endSec": 21.49
+        },
+        {
+          "lineIndex": 3,
+          "text": "下",
+          "syllables": 1,
+          "startSec": 21.51,
+          "endSec": 21.75
+        }
+      ],
+      "preparedAt": "2026-12-12T04:55:58.091Z"
+    },
+    {
+      "id": "tiger",
+      "title": "两只老虎",
+      "artist": "儿歌",
+      "clipStartSec": 0,
+      "durationSec": 29,
+      "ready": true,
+      "audioUrl": "/media/songs/tiger-clip.wav",
+      "accompUrl": "/media/songs/tiger-accomp.wav",
+      "vocalUrl": "/media/songs/tiger-vocal.wav",
+      "sourceSong": "samples/songs/tiger-clip.wav",
+      "stemDir": "samples/songs/.stems-241791de",
+      "lyrics": [
+        {
+          "index": 0,
+          "text": "两只老虎",
+          "syllables": 4,
+          "startSec": 6.09,
+          "endSec": 8.275
+        },
+        {
+          "index": 1,
+          "text": "两只老虎",
+          "syllables": 4,
+          "startSec": 14.13,
+          "endSec": 15.43
+        },
+        {
+          "index": 2,
+          "text": "跑得快",
+          "syllables": 3,
+          "startSec": 16.69,
+          "endSec": 17.89
+        },
+        {
+          "index": 3,
+          "text": "跑得快",
+          "syllables": 3,
+          "startSec": 18.07,
+          "endSec": 19.31
+        }
+      ],
+      "words": [
+        {
+          "lineIndex": 0,
+          "text": "宝",
+          "syllables": 1,
+          "startSec": 6.09,
+          "endSec": 6.33
+        },
+        {
+          "lineIndex": 0,
+          "text": "宝",
+          "syllables": 1,
+          "startSec": 6.49,
+          "endSec": 6.73
+        },
+        {
+          "lineIndex": 0,
+          "text": "巴",
+          "syllables": 1,
+          "startSec": 6.89,
+          "endSec": 7.13
+        },
+        {
+          "lineIndex": 0,
+          "text": "士",
+          "syllables": 1,
+          "startSec": 7.17,
+          "endSec": 8.275
+        },
+        {
+          "lineIndex": 1,
+          "text": "两",
+          "syllables": 1,
+          "startSec": 14.13,
+          "endSec": 14.37
+        },
+        {
+          "lineIndex": 1,
+          "text": "只",
+          "syllables": 1,
+          "startSec": 14.53,
+          "endSec": 14.77
+        },
+        {
+          "lineIndex": 1,
+          "text": "老",
+          "syllables": 1,
+          "startSec": 14.93,
+          "endSec": 15.17
+        },
+        {
+          "lineIndex": 1,
+          "text": "虎",
+          "syllables": 1,
+          "startSec": 15.19,
+          "endSec": 15.43
+        },
+        {
+          "lineIndex": 2,
+          "text": "两",
+          "syllables": 1,
+          "startSec": 16.69,
+          "endSec": 16.93
+        },
+        {
+          "lineIndex": 2,
+          "text": "只",
+          "syllables": 1,
+          "startSec": 17.11,
+          "endSec": 17.35
+        },
+        {
+          "lineIndex": 2,
+          "text": "老",
+          "syllables": 1,
+          "startSec": 17.65,
+          "endSec": 17.89
+        },
+        {
+          "lineIndex": 3,
+          "text": "虎",
+          "syllables": 1,
+          "startSec": 18.07,
+          "endSec": 18.31
+        },
+        {
+          "lineIndex": 3,
+          "text": "两",
+          "syllables": 1,
+          "startSec": 18.67,
+          "endSec": 18.91
+        },
+        {
+          "lineIndex": 3,
+          "text": "只",
+          "syllables": 1,
+          "startSec": 19.07,
+          "endSec": 19.31
+        }
+      ],
+      "preparedAt": "2026-12-12T04:56:02.306Z"
+    },
+    {
+      "id": "yua",
+      "title": "雨爱",
+      "artist": "杨丞琳",
+      "clipStartSec": 20,
+      "durationSec": 29,
+      "ready": true,
+      "audioUrl": "/media/songs/yua-clip.wav",
+      "accompUrl": "/media/songs/yua-accomp.wav",
+      "vocalUrl": "/media/songs/yua-vocal.wav",
+      "sourceSong": "samples/songs/yua-clip.wav",
+      "stemDir": "samples/songs/.stems-7efa086d",
+      "lyrics": [
+        {
+          "index": 0,
+          "text": "窗外的天气",
+          "syllables": 5,
+          "startSec": 12.37,
+          "endSec": 14.67
+        },
+        {
+          "index": 1,
+          "text": "就像是你多变的表情",
+          "syllables": 9,
+          "startSec": 16.77,
+          "endSec": 20.865
+        },
+        {
+          "index": 2,
+          "text": "下雨了",
+          "syllables": 3,
+          "startSec": 22.45,
+          "endSec": 23.45
+        },
+        {
+          "index": 3,
+          "text": "雨陪我哭泣",
+          "syllables": 5,
+          "startSec": 24.29,
+          "endSec": 27.665
+        }
+      ],
+      "words": [
+        {
+          "lineIndex": 0,
+          "text": "窗",
+          "syllables": 1,
+          "startSec": 12.37,
+          "endSec": 12.61
+        },
+        {
+          "lineIndex": 0,
+          "text": "外",
+          "syllables": 1,
+          "startSec": 12.77,
+          "endSec": 13.01
+        },
+        {
+          "lineIndex": 0,
+          "text": "的",
+          "syllables": 1,
+          "startSec": 13.19,
+          "endSec": 13.43
+        },
+        {
+          "lineIndex": 0,
+          "text": "天",
+          "syllables": 1,
+          "startSec": 13.91,
+          "endSec": 14.15
+        },
+        {
+          "lineIndex": 0,
+          "text": "气",
+          "syllables": 1,
+          "startSec": 14.43,
+          "endSec": 14.67
+        },
+        {
+          "lineIndex": 1,
+          "text": "就",
+          "syllables": 1,
+          "startSec": 16.77,
+          "endSec": 17.01
+        },
+        {
+          "lineIndex": 1,
+          "text": "像",
+          "syllables": 1,
+          "startSec": 17.07,
+          "endSec": 17.31
+        },
+        {
+          "lineIndex": 1,
+          "text": "是",
+          "syllables": 1,
+          "startSec": 17.35,
+          "endSec": 17.59
+        },
+        {
+          "lineIndex": 1,
+          "text": "你",
+          "syllables": 1,
+          "startSec": 18.89,
+          "endSec": 19.13
+        },
+        {
+          "lineIndex": 1,
+          "text": "多",
+          "syllables": 1,
+          "startSec": 19.17,
+          "endSec": 19.39
+        },
+        {
+          "lineIndex": 1,
+          "text": "变",
+          "syllables": 1,
+          "startSec": 19.39,
+          "endSec": 19.55
+        },
+        {
+          "lineIndex": 1,
+          "text": "的",
+          "syllables": 1,
+          "startSec": 19.55,
+          "endSec": 19.79
+        },
+        {
+          "lineIndex": 1,
+          "text": "表",
+          "syllables": 1,
+          "startSec": 19.83,
+          "endSec": 20.07
+        },
+        {
+          "lineIndex": 1,
+          "text": "情",
+          "syllables": 1,
+          "startSec": 20.209,
+          "endSec": 20.865
+        },
+        {
+          "lineIndex": 2,
+          "text": "下",
+          "syllables": 1,
+          "startSec": 22.45,
+          "endSec": 22.69
+        },
+        {
+          "lineIndex": 2,
+          "text": "雨",
+          "syllables": 1,
+          "startSec": 22.87,
+          "endSec": 23.11
+        },
+        {
+          "lineIndex": 2,
+          "text": "了",
+          "syllables": 1,
+          "startSec": 23.21,
+          "endSec": 23.45
+        },
+        {
+          "lineIndex": 3,
+          "text": "雨",
+          "syllables": 1,
+          "startSec": 24.29,
+          "endSec": 24.53
+        },
+        {
+          "lineIndex": 3,
+          "text": "陪",
+          "syllables": 1,
+          "startSec": 24.75,
+          "endSec": 24.99
+        },
+        {
+          "lineIndex": 3,
+          "text": "我",
+          "syllables": 1,
+          "startSec": 25.11,
+          "endSec": 25.35
+        },
+        {
+          "lineIndex": 3,
+          "text": "哭",
+          "syllables": 1,
+          "startSec": 25.81,
+          "endSec": 26.05
+        },
+        {
+          "lineIndex": 3,
+          "text": "泣",
+          "syllables": 1,
+          "startSec": 26.29,
+          "endSec": 27.665
+        }
+      ],
+      "preparedAt": "2026-12-12T04:49:59.172Z"
+    }
+  ]
+}

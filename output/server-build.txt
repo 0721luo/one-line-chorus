@@ -1,0 +1,62 @@
+﻿已完成本地 HTTP 服务和 Electron 外壳，**新增 8 个文件，未修改指定目录之外的文件，未修改冻结的 API.md，后端零 npm 依赖。**
+
+## 一、交付文件
+
+| 文件 | 实现内容 |
+|---|---|
+| [src/server/index.mjs](src/server/index.mjs) | HTTP 路由、随机端口、上传解析、静态页面和统一错误处理。 |
+| [src/server/session.mjs](src/server/session.mjs) | 会话管理、歌词分配、录音管理和 TTL 清理。 |
+| [src/server/jobs.mjs](src/server/jobs.mjs) | 录音分析、七阶段后台任务、合成、司凤值与质量门禁。 |
+| [src/server/media.mjs](src/server/media.mjs) | 媒体文件映射、路径穿越防护和 Range 请求支持。 |
+| [src/server/README.md](src/server/README.md) | 启动命令、接口自测、目录及判定规则。 |
+| [electron/main.js](electron/main.js) | 启动后端子进程、解析 READY、创建窗口和退出清理。 |
+| [electron/preload.js](electron/preload.js) | 最小化预加载脚本，不暴露 Node 接口。 |
+| [electron/README.md](electron/README.md) | Electron 开发运行、入口配置和打包说明。 |
+
+## 二、验收结果
+
+启动命令：
+
+```bash
+node src/server/index.mjs --port 0
+```
+
+实测输出 `READY 62823`，端口由系统随机分配。
+
+| 验收项目 | 结果 |
+|---|---|
+| 曲库查询、2–4 人会话分配 | ✅ |
+| 未就绪歌曲拦截、会话过期清理 | ✅ |
+| WAV 上传、五种录音状态 | ✅ |
+| 20 MB 限制、非法格式、路径穿越 | ✅ |
+| HTTP 202、七阶段任务、进度轮询 | ✅ |
+| 成品下载、报告查询、重录清理 | ✅ |
+| Electron 子进程启动及退出 | ✅ 模拟窗口验证 |
+| Electron 原生窗口 | ⚠️ 未安装，未实测 |
+
+使用仓库两段真实语音样本合成《雨爱》，生成 **29 秒 WAV，司凤值 69.6，音高误差中位 0.94 音分，伴奏逐样本差为 0**，当前五项质量检查全部通过。
+
+## 三、尚未完成的部分
+
+- **多人拼接**按要求保留占位实现，目前使用 `fillNotes` 共享候选池，尚未严格按个人分配区间拼接。
+- 录音音节数、信噪比和变调判断采用估算，具体阈值已写入 README。
+- 质量门禁尚未覆盖完整的离线审计项目。
+- Electron 未安装，未验证原生窗口、麦克风授权及实际打包。根 `package.json` 缺少 `main`，且按要求未修改，因此暂不能直接使用 `npx electron .`。安装后可显式指定入口：
+
+```bash
+npx --offline electron ./electron/main.js
+```
+
+## 四、API.md 存在的矛盾与缺口
+
+| 位置 | 问题及当前处理 |
+|---|---|
+| 第 2 节 | 请求为 3 人，响应示例只有 2 人。实际严格返回请求人数。 |
+| 第 3 节 | `UNCLEAR` 同时定义为分析结果和失败错误码。可分析的不清晰录音返回 `usable:false`，分析异常且兜底失败返回 `UNCLEAR_AUDIO`。 |
+| 第 0、8 节 | 通用约定要求 JSON，但媒体接口需要返回音频。实际按文件类型响应。 |
+| 第 0、3 节 | 统一要求 dBFS，但信噪比是相对量。`snrDb` 使用 dB。 |
+| 第 1 节 | 曲库生成脚本没有写入 `clipEndSec`。服务端根据起点和时长计算，歌词时间沿用片段相对时间。 |
+| 第 2、6 节 | `assignLines` 的策略字段和 `computeSifeng` 的权重结构与契约示例不同，已在接口层转换。 |
+| 第 7、10 节 | 未定义重录成功响应、无效参数、超限上传等错误码。已补充对应处理，重录成功返回 `{ok:true}`。 |
+
+上述差异均在服务端适配，冻结契约保持原样。

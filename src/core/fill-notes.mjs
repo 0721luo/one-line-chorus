@@ -432,6 +432,9 @@ for (let idx = 0; idx < targets.length; idx += 1) {
   };
 
   for (let k = 0; k < notes.length; k += 1) {
+    // 多人模式：只填"属于这个人"的音符。noteFilter 由多人编排层传入，
+    // 它按"音符属于哪一句、那句分给了谁"判断。没有 filter 时行为与单人完全一致。
+    if (opts.noteFilter && !opts.noteFilter(k)) continue;
     const n = notes[k];
     const { hz, durSec } = targets[k];
     // 没有可行候选也要留下原因：早先这里只 skipped++，报告里看不出"为什么少了一个字"。
@@ -1194,7 +1197,17 @@ for (let idx = 0; idx < targets.length; idx += 1) {
       if (Math.abs(d - 12) < 1.5 || Math.abs(d - 24) < 1.5) contourOctave += 1;
     }
   }
-  const contour = { pairs: contourPairs, distorted: contourBad, octaveJumps: contourOctave, worstSemitones: +contourWorst.toFixed(1) };
+  // 口径修正：`distorted` 只统计**非整八度**的偏差（真的唱错了音程）；
+  // 整八度的折叠是算法主动做的取舍，单独记在 `octaveJumps`。
+  // 早先把两者都算进 `distorted`，导致"门禁要 0"这条永远不可能满足——
+  // 而留出验证时正是用这个被污染的数判了硬失败。
+  const contour = {
+    pairs: contourPairs,
+    distorted: contourBad - contourOctave,
+    octaveJumps: contourOctave,
+    octaveJumpRate: contourPairs > 0 ? +(contourOctave / contourPairs).toFixed(3) : 0,
+    worstSemitones: +contourWorst.toFixed(1),
+  };
 
   // 端到端音色保真汇总：成品音节相对其源音节的谱包络距离（越小越像同一个人）。
   // 分两组报：小移调（≤3 半音，基本只听得到"重合成"的代价）与大移调（>3 半音）。

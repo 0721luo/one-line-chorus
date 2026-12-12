@@ -1,0 +1,184 @@
+// 职责：多人编排——每个人只填自己负责的段落，把各自的人声总线相加，再统一做一次响度对齐。
+//
+// 三条设计取舍：
+// 1. **每人单独跑一次 fillNotes，只传属于他的那些音符**。
+//    不给 fillNotes 加内部过滤器（那会打断它自己的"填满"逻辑），而是给一条子时间线；
+//    它本来就是按**绝对时间**写进整长总线的，所以每条子总线天然对齐，直接相加即可。
+// 2. **平衡在相加之后统一做**，不是每人各做一次。
+//    各自平衡会把"嗓门大"和"嗓门小"抹平，多人可辨度直接下降（验收 A4 就是要听出不同的人）。
+// 3. **平衡用一步解析解，不迭代**。
+//    早先写成多轮迭代，在极端占比下会"放大增益→限幅器逼近→再放大"地卡死（实测 CPU 打满不返回）。
+//    占比目标单一，解析解一步到位；护栏只做"只减不增"的一次修正，避免两者互相拉扯。
+
+import { fillNotes } from './fill-notes.mjs';
+import { safeVocalGain } from './voice/levels.mjs';
+import { energyShare, gainForShare, frameRatioStats, gainForFrameDb } from './voice/balance.mjs';
+
+/** 若干条等长总线相加。 */
+export function sumBuses(buses, length) {
+  const out = new Float32Array(length);
+  for (const b of buses) {
+    const n = Math.min(length, b.length);
+    for (let i = 0; i < n; i += 1) out[i] += b[i];
+  }
+  return out;
+}
+
+/**
+ * 统一响度对齐（不迭代）。
+ * @returns {{vocal:Float32Array, mix:Float32Array, info:object}}
+ */
+export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, guardTargetDb, guardDb = 3, limit = 0.98 }) {
+  const n = accompaniment.length;
+
+  const build = (sig) => {
+    const bus = new Float32Array(n);
+    for (let i = 0; i < Math.min(sig.length, n); i += 1) bus[i] = sig[i];
+    // 注意：safeVocalGain 返回的是**逐样本增益曲线**（Float32Array），不是标量。
+    // 早先按标量用（bus[i] * gc）会得到 NaN，再拿 .toFixed() 抛异常——
+    // 而异常被 Start-Process 的 stderr 重定向吞掉，看起来像"卡死"。
+    const gc = safeVocalGain(accompaniment, bus, sampleRate, limit, 30);
+    const mix = new Float32Array(n);
+    let gcMin = 1;
+    for (let i = 0; i < n; i += 1) {
+      const g = gc[i] ?? 1;
+      mix[i] = accompaniment[i] + bus[i] * g;
+      if (g < gcMin) gcMin = g;
+    }
+    return { bus, mix, gcMin };
+  };
+  const measure = (b) => ({
+    share: energyShare(b.bus, accompaniment),
+    frameDb: frameRatioStats(b.bus, accompaniment, sampleRate).p90,
+  });
+
+  const haveShare = Number.isFinite(shareTarget) && shareTarget > 0 && shareTarget < 1;
+  const haveGuard = Number.isFinite(guardTargetDb);
+
+  const base = build(vocal);
+  const m0 = measure(base);
+  let gain = 1;
+  if (haveShare && m0.share > 0 && m0.share < 1) {
+    gain = Math.max(0.25, Math.min(4, gainForShare(shareTarget, m0.share)));
+  }
+  // 护栏修正：只减不增（往更高推力拉会和占比目标对打）
+  if (haveGuard && m0.frameDb !== null && gain > 1) {
+    const want = m0.frameDb + 20 * Math.log10(gain);
+    const hi = guardTargetDb + guardDb;
+    if (want > hi) gain = Math.min(gain, gainForFrameDb(hi, m0.frameDb));
+  }
+  gain = Math.max(0.25, Math.min(4, gain));
+
+  const final = gain === 1 ? base : build(Float32Array.from(vocal, (v) => v * gain));
+  const m = measure(final);
+  const guardDev = haveGuard && m.frameDb !== null ? +(m.frameDb - guardTargetDb).toFixed(2) : null;
+
+  return {
+    vocal: final.bus,
+    mix: final.mix,
+    info: {
+      gainDb: +(20 * Math.log10(gain)).toFixed(2),
+      achievedSharePct: +(100 * m.share).toFixed(2),
+      targetSharePct: haveShare ? +(100 * shareTarget).toFixed(2) : null,
+      frameRatioDb: m.frameDb === null ? null : +m.frameDb.toFixed(2),
+      frameRatioTargetDb: haveGuard ? +guardTargetDb.toFixed(2) : null,
+      guardDeviationDb: guardDev,
+      limitedBy: guardDev !== null && Math.abs(guardDev) >= guardDb - 0.02 ? 'guardrail' : 'share',
+      limiterGainMin: +final.gcMin.toFixed(4),
+    },
+  };
+}
+
+/**
+ * 多人渲染主入口。
+ *
+ * @param {object} p.song       曲库条目，需含 notes（时间线）与 words（逐字时间）
+ * @param {Array}  p.persons    [{ id, name, samples }]
+ * @param {object} p.accompWav   { channels:[Float32Array], sampleRate }
+ * @param {object} p.assignment  assignLines 的结果
+ * @param {object} p.opts        { shareTarget, guardTargetDb, guardDb }
+ */
+export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assignment, opts = {} }) {
+  const sr = accompWav.sampleRate;
+  const accompaniment = accompWav.channels[0];
+  const notes = song.notes;
+  if (!Array.isArray(notes) || !notes.length) throw new Error('曲库缺少 notes（时间线音符）');
+
+  // 音符 → 属于哪一句 → 分给了谁
+  const lineOfNote = (k) => {
+    const t = notes[k].startSec;
+    const w = (song.words ?? []).find((x) => t >= x.startSec - 0.12 && t < x.endSec + 0.12);
+    return w ? w.lineIndex : null;
+  };
+
+  const buses = [];
+  const perPerson = [];
+  for (const person of persons) {
+    const ownerLines = new Set((assignment.persons.find((x) => x.id === person.id)?.lines) ?? []);
+    const mine = notes.filter((n, k) => {
+      const li = lineOfNote(k);
+      return li !== null && ownerLines.has(li);
+    });
+    if (!mine.length) {
+      buses.push(new Float32Array(accompaniment.length));
+      perPerson.push({ id: person.id, name: person.name, filled: 0, skipped: 0, rows: [], slots: [] });
+      continue;
+    }
+    const r = fillNotes({
+      accompaniment,
+      sampleRate: sr,
+      notes: mine,
+      voices: [{ samples: person.samples }],
+      opts: {
+        ...opts,
+        // 关掉 fillNotes 内部的平衡与频响对齐：这两件事必须在"所有人相加之后"统一做。
+        // 只传 balanceSource:'none' 不够——内部 useBalance 分支会拿 undefined 反复迭代。
+        balanceSource: 'none',
+        balanceTargetDb: null,
+        balanceTargetShare: null,
+        frameRatioTargetStats: null,
+        targetVocalLtas: null,
+        ltasEq: false,
+      },
+    });
+    const rows = r.report?.rows ?? [];
+    buses.push(r.vocalBus ?? new Float32Array(accompaniment.length));
+    perPerson.push({
+      id: person.id,
+      name: person.name,
+      filled: r.report?.filled ?? 0,
+      skipped: r.report?.skipped ?? 0,
+      rows,
+      // 槽位身份要用**源音频起点**，不能用 sourceIndex：
+      // sourceIndex 是"第几个音源文件"，单人只有一个值，逆序对永远无定义（实测 order=null）。
+      slots: rows.map((row) => ({ at: row.startSec, sourceKey: row.srcStartSample ?? row.sourceIndex ?? 0 })),
+    });
+  }
+
+  const merged = sumBuses(buses, accompaniment.length);
+  const bal = balanceMulti({
+    vocal: merged,
+    accompaniment,
+    sampleRate: sr,
+    shareTarget: Number.isFinite(opts.shareTarget) ? opts.shareTarget : null,
+    guardTargetDb: Number.isFinite(opts.guardTargetDb) ? opts.guardTargetDb : null,
+    guardDb: opts.guardDb ?? 3,
+    limit: opts.limit ?? 0.98,
+  });
+
+  // 换人点：按时间排序后，相邻两个槽位属于不同人就算一次换人
+  const slots = [];
+  for (const p of perPerson) for (const s of p.slots) slots.push({ t: s.at, person: p.id });
+  slots.sort((a, b) => a.t - b.t);
+  const changePointsSec = [];
+  for (let i = 1; i < slots.length; i += 1) if (slots[i].person !== slots[i - 1].person) changePointsSec.push(slots[i].t);
+
+  return {
+    vocal: bal.vocal,
+    mix: bal.mix,
+    balance: bal.info,
+    perPerson,
+    changePointsSec,
+    origin: origVocalWav ? { hasOriginal: true } : { hasOriginal: false },
+  };
+}

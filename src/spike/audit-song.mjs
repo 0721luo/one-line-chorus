@@ -134,6 +134,8 @@ export const LIMITS = {
   fallbackRatioMaxDb: -6,
   fallbackShareMax: 20,
   polishMedianDb: 2,         // 润色层（EQ/压缩/混响）逐帧包络差中位上限
+  contourDistorted: 0,        // 非整八度的旋律轮廓失真处数（必须为 0）
+  octaveJumpRateMax: 0.12,    // 八度折叠占相邻音对的比例上限（主动取舍，但不能太多）
 };
 
 export function judge(row) {
@@ -167,6 +169,12 @@ export function judge(row) {
   push('音高中位音分', row.pitch?.medianCents, LIMITS.pitchMedianCents, '<=');
   push('音色中位', row.timbre.median, LIMITS.timbreMedian, '<=');
   push('移调越界数', row.shift.overLimit, LIMITS.shiftOverLimit, '<=');
+  // 轮廓失真：留出验证时才发现这个门禁一直是"只打印不判负"的
+  // （`BV13FC` 出现 1 处八度失真，门禁照样通过）。旋律走形是听感上最刺眼的问题，
+  // 必须进硬判据。阈值取 0：一首都不能有，除非是**刻意的**八度折叠（由生成端单独统计）。
+  // 两个口径分开判：非整八度的音程错误必须为 0；整八度折叠是主动取舍，用比例上限控制。
+  push('轮廓失真数', row.contour?.distorted, LIMITS.contourDistorted, '<=');
+  push('八度折叠占比', row.contour?.octaveJumpRate, LIMITS.octaveJumpRateMax, '<=');
   // 润色层是"送到耳朵前的最后一道"，它改了多少必须也进成品门禁
   // （逐帧口径修正后，实测中位 0.84~1.84dB，门限 2dB）
   if (row.polishDeltaDb !== null) push('润色增量中位dB', row.polishDeltaDb, LIMITS.polishMedianDb, '<=');

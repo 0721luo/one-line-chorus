@@ -1,0 +1,313 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { decodeWav, encodeWav, resample } from '../core/voice/dsp.js';
+import { pitchTrack } from '../core/voice/pitch.js';
+import { transcribe, charsFromAlignment } from '../spike/transcribe.mjs';
+import { songFile } from './media.mjs';
+import { ApiError, recording } from './session.mjs';
+
+const messages = {
+  separate: '正在读取已分离的伴奏和原唱',
+  transcribe: '正在识别旋律并对齐歌词',
+  fill: '正在填入音节',
+  splice: '正在整理各人实际演唱的片段',
+  balance: '正在检查人声与伴奏电平',
+  mix: '正在保存混音',
+  score: '正在计算司凤值',
+  done: '合成完成',
+};
+const stages = ['separate', 'transcribe', 'fill', 'splice', 'balance', 'mix', 'score'];
+// 首次用短片段的粗估，之后用本机各阶段的实际耗时修正。
+const seconds = { separate: 0.2, transcribe: 2, fill: 15, splice: 0.1, balance: 0.1, mix: 0.2, score: 0.2 };
+const hints = {
+  UNCLEAR: '声音过轻、缺少浊音或出现削波，请调整麦克风距离后重录。',
+  PITCHY: '检测到明显变调，将按目标旋律重新合成。',
+  SHORT: '音节不足，会延长元音补齐。',
+  LONG: '音节较多，会择优截取。',
+  OK: '音节数匹配，可以继续。',
+};
+
+const unsupported = () => new ApiError(415, 'UNSUPPORTED_AUDIO', '录音格式不支持或文件损坏。',
+  '请上传单声道、采样率至少 16 kHz 的 16 位 PCM WAV。');
+
+// 解码器按块头声明的长度分配数组，先检查边界，避免畸形小文件触发超大分配。
+function decodeRecording(b) {
+  if (b.length < 44 || b.toString('latin1', 0, 4) !== 'RIFF' ||
+      b.toString('latin1', 8, 12) !== 'WAVE' || b.readUInt32LE(4) + 8 !== b.length) throw unsupported();
+  let format = false;
+  for (let i = 12; i + 8 <= b.length;) {
+    const name = b.toString('latin1', i, i + 4);
+    const size = b.readUInt32LE(i + 4);
+    i += 8;
+    if (i + size > b.length) throw unsupported();
+    if (name === 'fmt ') {
+      if (size < 16 || format || b.readUInt16LE(i) !== 1 || b.readUInt16LE(i + 2) !== 1 ||
+          b.readUInt32LE(i + 4) < 16000 || b.readUInt16LE(i + 12) !== 2 ||
+          b.readUInt16LE(i + 14) !== 16) throw unsupported();
+      format = true;
+    }
+    if (name === 'data') {
+      if (!format || size < 2 || size % 2) throw unsupported();
+      return decodeWav(b);
+    }
+    i += size + size % 2;
+  }
+  throw unsupported();
+}
+
+async function analyze(file, requiredSyllables) {
+  const { channels: [raw], sampleRate } = decodeRecording(await readFile(file));
+  const durationSec = raw.length / sampleRate;
+  let clipped = 0;
+  for (const x of raw) if (Math.abs(x) >= 0.999) clipped++;
+  const x = sampleRate === 16000 ? raw : resample(raw, sampleRate, 16000);
+  // 20 毫秒帧的高低能量分位差近似信噪比，避免把连续长音误当作纯噪声。
+  const levels = [];
+  for (let i = 0; i < x.length; i += 320) {
+    let sum = 0;
+    const end = Math.min(i + 320, x.length);
+    for (let j = i; j < end; j++) sum += x[j] ** 2;
+    levels.push(10 * Math.log10(1e-10 + sum / (end - i)));
+  }
+  levels.sort((a, b) => a - b);
+  const high = levels[Math.floor(levels.length * 0.95)] ?? -100;
+  const snrDb = high - (levels[Math.floor(levels.length * 0.1)] ?? -100);
+  let providedSyllables = 0, voicedRatio = 0, pitchDriftRatio = 0;
+  if (x.length >= 1024 && high >= -50) {
+    try {
+      const { notes, stats } = transcribe(x, 16000);
+      voicedRatio = stats.voicedFrames / Math.max(1, stats.frames);
+      providedSyllables = notes.length;
+      const pitches = notes.map(n => n.midi).sort((a, b) => a - b);
+      const median = pitches[pitches.length >> 1];
+      pitchDriftRatio = pitches.filter(p => Math.abs(p - median) >= 7).length / Math.max(1, pitches.length);
+    } catch {
+      // 转谱异常时按连续浊音段估计音节。
+      const { voiced } = pitchTrack(x, 16000, { frame: 1024, hop: 160 });
+      voicedRatio = voiced.reduce((s, v) => s + v, 0) / voiced.length;
+      providedSyllables = voiced.filter((v, i) => v && !voiced[i - 1]).length;
+    }
+  }
+  const unclear = voicedRatio < 0.05 || clipped / raw.length >= 0.01 || !providedSyllables;
+  const status = unclear ? 'UNCLEAR' : pitchDriftRatio >= 0.3 ? 'PITCHY'
+    : providedSyllables < requiredSyllables ? 'SHORT'
+    : providedSyllables > requiredSyllables ? 'LONG' : 'OK';
+  return {
+    durationSec: +durationSec.toFixed(3), voicedRatio: +voicedRatio.toFixed(3), usable: !unclear,
+    providedSyllables, requiredSyllables, status, pitchDriftRatio: +pitchDriftRatio.toFixed(3),
+    snrDb: +snrDb.toFixed(1),
+  };
+}
+
+// 占位合成共用候选池，成品按实际选中的音源归属统计，不能用计划分段冒充实唱。
+function summarize(persons, rows) {
+  const perPerson = persons.map(({ id, name }) => ({
+    id, name, segmentsSec: [], slots: [], syllableDistances: [],
+  }));
+  const changePointsSec = [];
+  let previous;
+  for (const row of rows) {
+    const p = perPerson[row.sourceIndex];
+    p.slots.push({ sourceIndex: row.srcStartSample });
+    p.syllableDistances.push(row.timbreDist);
+    const end = +(row.startSec + row.durSec).toFixed(3);
+    const last = p.segmentsSec.at(-1);
+    if (previous && previous !== p) changePointsSec.push(row.startSec);
+    if (previous === p && last && row.startSec <= last[1] + 0.05) last[1] = Math.max(last[1], end);
+    else p.segmentsSec.push([row.startSec, end]);
+    previous = p;
+  }
+  return { perPerson, changePointsSec };
+}
+
+async function score(input) {
+  const keys = ['spectral', 'order', 'contrast'];
+  const moduleUrl = new URL('../core/sifeng.mjs', import.meta.url);
+  let scoring;
+  try {
+    scoring = await import(moduleUrl.href);
+  } catch (error) {
+    if (error.code !== 'ERR_MODULE_NOT_FOUND' || error.url !== moduleUrl.href) throw error;
+    const components = Object.fromEntries(keys.map(k =>
+      [k, { score: 0, weight: 0, detail: '评分模块缺失，暂用占位分。' }]));
+    return { stub: true, total: 0, components, weights: [0, 0, 0], missingComponents: keys };
+  }
+  const { total, components, missingComponents } = scoring.computeSifeng(input);
+  return {
+    total, missingComponents,
+    weights: keys.map(k => components[k].weight ?? 0),
+    components: Object.fromEntries(keys.map(k => {
+      const { score, weight, detail } = components[k];
+      return [k, { score, weight: weight ?? 0, detail }];
+    })),
+  };
+}
+
+function gate({ report: r, accompaniment }, original) {
+  // 直接比对输入与输出伴奏。混音减人声另含浮点舍入误差，单独检查三轨可加性。
+  let diff = 0;
+  for (let i = 0; i < original.length; i++) {
+    diff = Math.max(diff, Math.abs(original[i] - accompaniment[i]));
+  }
+  const checks = [
+    ['音高中位', r.pitch?.medianCents, 5],
+    ['音色距离中位', r.timbre?.median, 0.35],
+    ['伴奏最大采样差', diff, 0],
+    ['三轨可加性误差', r.accompanimentMaxSampleDiff, 2e-4],
+    ['混音峰值', r.peak, r.accompanimentOverLimit ? Math.max(0.99, r.accompanimentPeak) : 0.99],
+  ].map(([name, value, limit]) => ({
+    name, value: value ?? null, limit, pass: Number.isFinite(value) && value <= limit,
+  }));
+  return { passed: checks.every(c => c.pass), checks };
+}
+
+async function render({ song, persons, files, audio, report, sessionId }) {
+  const advance = stage => parentPort.postMessage({ stage });
+  const wav = async file => decodeWav(await readFile(file));
+  advance('separate');
+  const acc = await wav(await songFile(song, 'accompUrl'));
+  const vocal = await wav(await songFile(song, 'vocalUrl'));
+  const { sampleRate, channels: [accompaniment] } = acc;
+  const samplesAtRate = w => w.sampleRate === sampleRate ? w.channels[0]
+    : resample(w.channels[0], w.sampleRate, sampleRate);
+  const original = samplesAtRate(vocal);
+
+  advance('transcribe');
+  const { notes } = transcribe(original, sampleRate);
+  const units = song.words?.map(w => ({ text: w.text, start: w.startSec, end: w.endSec }));
+  const chars = charsFromAlignment({ units }, notes);
+  const voices = [];
+  for (const file of files) voices.push({ samples: samplesAtRate(await wav(file)) });
+
+  advance('fill');
+  const { fillNotes } = await import('../core/fill-notes.mjs');
+  const { frameRatioDb, frameRatioStats, hasReliableOriginalVocal, energyShare } =
+    await import('../core/voice/balance.mjs');
+  const { bandLevelsDb, bandsFor } = await import('../core/voice/ltaeq.mjs');
+  const ratio = frameRatioDb(original, accompaniment, sampleRate);
+  const balance = hasReliableOriginalVocal(ratio) ? {
+    balanceSource: 'original', balanceTargetDb: ratio.ratioDb,
+    balanceTargetShare: energyShare(original, accompaniment),
+    frameRatioTargetStats: frameRatioStats(original, accompaniment, sampleRate),
+    targetVocalLtas: bandLevelsDb(original, sampleRate, bandsFor(sampleRate)),
+  } : { balanceSource: 'fallback', balanceTargetDb: -6 };
+  const filled = fillNotes({
+    sampleRate, accompaniment: accompaniment.slice(), notes: chars.length ? chars : notes, voices,
+    // 短句录音比整首人声短得多，补充短音节候选，保留长音供延音使用。
+    opts: { noCache: true, minRegionSec: 0.12, syllableSecs: [0.14, 0.23, 0.35, 0.55, 0.85], ...balance },
+  });
+  if (!filled.ok) {
+    if (filled.code === 'NOT_ENOUGH_UNITS') {
+      throw new ApiError(422, 'RENDER_FAILED', '清晰音节不足以填满旋律。', '请尝试录一段更长、更清晰的话。');
+    }
+    throw new ApiError(500, 'RENDER_FAILED', filled.message, '请尝试重新录音或更换歌曲。');
+  }
+
+  // 现有填音器内部已经执行平衡与混音，后续阶段整理结果、检查电平并编码。
+  advance('splice');
+  const summary = summarize(persons, filled.report.rows);
+  advance('balance');
+  const qualityGate = gate(filled, accompaniment);
+  advance('mix');
+  await mkdir(path.dirname(audio), { recursive: true });
+  await writeFile(audio, encodeWav([filled.mix], sampleRate));
+  advance('score');
+  const sifeng = await score({ ...summary, vocal: filled.vocalBus, sampleRate });
+  const result = {
+    audioUrl: `/media/out/${sessionId}.wav`, durationSec: filled.mix.length / sampleRate,
+    persons: summary.perPerson.map(({ id, name, segmentsSec }) => ({ id, name, segmentsSec })),
+    sifeng, qualityGate, report: { jsonUrl: `/media/out/${sessionId}.json` },
+  };
+  await writeFile(report, JSON.stringify({ result, fill: filled.report, sharedVoicePool: true }));
+  return result;
+}
+
+// 把同步数字信号处理移出 HTTP 线程，限制同时运行的工作线程数量。
+let active = 0;
+const waiting = [];
+async function runWorker(data, progress) {
+  if (active >= 2) await new Promise(resolve => waiting.push(resolve));
+  active++;
+  try {
+    return await new Promise((resolve, reject) => {
+      const worker = new Worker(new URL(import.meta.url), { workerData: data, execArgv: [] });
+      worker.on('message', ({ stage, result, failure }) => {
+        if (stage) progress(stage);
+        else if (failure) reject(new ApiError(...failure));
+        else resolve(result);
+      });
+      worker.once('error', reject);
+      worker.once('exit', () => reject(new Error('工作线程未返回结果。')));
+    });
+  } finally {
+    active--;
+    waiting.shift()?.();
+  }
+}
+
+if (!isMainThread && workerData?.task) {
+  try {
+    const result = workerData.task === 'record'
+      ? await analyze(workerData.file, workerData.required)
+      : await render(workerData);
+    parentPort.postMessage({ result });
+  } catch (err) {
+    const failure = err instanceof ApiError ? [err.status, err.code, err.message, err.hint]
+      : workerData.task === 'record' ? [422, 'UNCLEAR_AUDIO', '录音分析失败。', '请重新录音。']
+      : [500, 'RENDER_FAILED', '音频处理失败。', '请检查分离音轨、录音及输出目录后重试。'];
+    parentPort.postMessage({ failure });
+  }
+}
+
+export function analyzeRecording(file, required) {
+  return runWorker({ task: 'record', file, required });
+}
+
+export function recordResponse(personId, analysis) {
+  return { ok: true, personId, analysis, hint: hints[analysis.status] };
+}
+
+export function startJob(session, jobs) {
+  if (session.busy || session.records.size !== session.persons.length) {
+    throw new ApiError(409, 'NO_RECORDS', '还缺少可用录音。', '请等所有人录音通过后再生成。');
+  }
+  if (session.job && !session.job.failure) return session.job.jobId;
+  if (session.job) jobs.delete(session.job.jobId);
+  const { sessionId, song, persons, audio, report } = session;
+  const jobId = 'j_' + randomUUID();
+  const job = { sessionId, jobId, stage: stages[0], started: Date.now(), running: true };
+  session.job = job;
+  jobs.set(jobId, job);
+  const files = persons.map(p => recording(session, p.id));
+  function advance(stage) {
+    const now = Date.now();
+    if (job.stage !== stage) {
+      seconds[job.stage] = (seconds[job.stage] + (now - job.started) / 1000) / 2;
+    }
+    job.started = now;
+    job.stage = stage;
+  }
+  runWorker({ task: 'render', sessionId, song, persons, files, audio, report }, advance)
+    .then(result => { job.result = result; advance('done'); })
+    .catch(error => {
+      job.failure = error instanceof ApiError ? error :
+        new ApiError(500, 'RENDER_FAILED', '合成任务异常中止。', '请重新生成。');
+    })
+    .finally(() => { job.running = false; session.touched = Date.now(); });
+  return jobId;
+}
+
+export function jobStatus(job) {
+  if (job.failure) throw job.failure;
+  const { jobId, stage, result } = job;
+  const count = result ? stages.length : stages.indexOf(stage);
+  const elapsed = (Date.now() - job.started) / 1000;
+  const remaining = stages.slice(count).reduce((sum, key) => sum + seconds[key], 0);
+  const etaSec = result ? 0 : Math.max(1, Math.ceil(remaining - elapsed));
+  return {
+    ok: true, jobId, stage, stages, done: stages.slice(0, count),
+    progress: +(count / stages.length).toFixed(3), etaSec, message: messages[stage], result,
+  };
+}
