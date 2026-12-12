@@ -904,7 +904,10 @@ function progress(job) {
   const ratio = Math.max(0, Math.min(1, job.progress));
   $('#message').textContent = job.message;
   $('#percent').textContent = Math.round(ratio * 100) + '%';
-  $('#eta').textContent = '预计还需 ' + Math.ceil(job.etaSec) + ' 秒';
+  // etaSec 为 null 表示服务端已经超时估不出来（继续报"还要 1 秒"是骗人）。
+  $('#eta').textContent = job.etaSec === null || job.etaSec === undefined
+    ? '快好了'
+    : '预计还需 ' + Math.ceil(job.etaSec) + ' 秒';
   $('#stages').replaceChildren(...job.stages.map(stage => {
     const item = element('li', stageNames[stage]);
     const active = stage === job.stage;

@@ -386,10 +386,28 @@ export function jobStatus(job) {
   const { jobId, stage, result } = job;
   const count = result ? stages.length : stages.indexOf(stage);
   const elapsed = (Date.now() - job.started) / 1000;
-  const remaining = stages.slice(count).reduce((sum, key) => sum + seconds[key], 0);
-  const etaSec = result ? 0 : Math.max(1, Math.ceil(remaining - elapsed));
+  // 进度不能只看"完成了几个阶段"：填词一个人就要跑一两分钟，
+  // 按阶段算的话进度条会一直卡在 2/7 = 29%，配上"预计还需 1 秒"更像卡死了。
+  // 改成按时长估计混合：已完成阶段的估计 + 当前阶段的估计 × 已跑比例。
+  const totalEst = stages.reduce((sum, k) => sum + (seconds[k] ?? 0), 0) || 1;
+  const doneEst = stages.slice(0, count).reduce((sum, k) => sum + (seconds[k] ?? 0), 0);
+  const curEst = Math.max(0.001, seconds[stage] ?? 0);
+  // 阶段内最多推进到 96%，把最后 4% 留给阶段切换，避免进度条先到 100% 再"倒退"。
+  // 超时之后（elapsed > 估计）用指数衰减继续慢爬，看起来仍在动，但不会越过下一个阶段。
+  const ratio = elapsed / curEst;
+  const inStage = result ? 1
+    : ratio <= 1 ? ratio * 0.96
+      : 0.96 + 0.04 * (1 - Math.exp(-(ratio - 1)));
+  const consumed = result ? totalEst : doneEst + curEst * inStage;
+  const progress = Math.max(count / stages.length, Math.min(1, consumed / totalEst));
+  // 估计已经明显超时时，不再报一个假的"还要 1 秒"，直接说"快好了"（前端据此显示文案）。
+  const overrun = !result && elapsed > curEst * 1.05;
+  const etaSec = result ? 0 : overrun ? null : Math.max(1, Math.ceil(totalEst - consumed));
   return {
     ok: true, jobId, stage, stages, done: stages.slice(0, count),
-    progress: +(count / stages.length).toFixed(3), etaSec, message: messages[stage], result,
+    progress: +progress.toFixed(3), etaSec, message: messages[stage], result,
+    // 当前阶段已经跑了多久、估计多久——界面上可以显示"填词 00:48 / 约 02:00"
+    stageElapsedSec: +elapsed.toFixed(1),
+    stageEstimateSec: +curEst.toFixed(1),
   };
 }
