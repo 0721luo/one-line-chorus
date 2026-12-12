@@ -28,6 +28,8 @@ export function splitContiguous(words, nChunks) {
   for (const w of words) { preSyl.push(preSyl.at(-1) + w.syllables); preDur.push(preDur.at(-1) + w.targetDur); }
   const totalSyl = preSyl[n], totalDur = preDur[n];
   const meanSyl = totalSyl / nChunks, meanDur = totalDur / nChunks;
+  // 句中切分惩罚：量级取「平均每段音节数的一半」的平方，与主目标同量纲
+  const lineCutPenalty = (meanSyl / 2) ** 2;
 
   // 动态规划：dp[k][i] = 前 i 个词分成 k 段的最小代价
   const INF = Infinity;
@@ -42,7 +44,11 @@ export function splitContiguous(words, nChunks) {
         const syl = preSyl[i] - preSyl[j];
         const dur = preDur[i] - preDur[j];
         // 主目标：音节数偏差（平方，惩罚极值）；次目标：时间偏差
-        const cost = dp[k - 1][j] + (syl - meanSyl) ** 2 + 0.25 * (dur - meanDur) ** 2;
+        let cost = dp[k - 1][j] + (syl - meanSyl) ** 2 + 0.25 * (dur - meanDur) ** 2;
+        // **别从句子中间切**：切点落在同一句的两个词之间时，用户看到的歌词是半句话
+        // （实测 3 人《雨爱》分出了「你多变的表情下 / 雨了雨陪我哭泣」）。
+        // 惩罚量取"半个平均音节"的平方量级，能改就改，改不动（人数多于句数）仍允许切。
+        if (j > 0 && i < n && words[j - 1].lineIndex === words[j].lineIndex) cost += lineCutPenalty;
         if (cost < dp[k][i]) { dp[k][i] = cost; cut[k][i] = j; }
       }
     }
@@ -90,9 +96,48 @@ export function assignLines({ lines, words, personCount, capacities }) {
   const usable = words.filter((w) => w.syllables > 0);
   if (!usable.length) throw new Error('没有可用歌词词条（words 为空）');
 
-  // 三人且词数富余时，允许"缩小片段"：只取前 n 个分段的等长部分。
-  // 这里先按 n 段切；若某些段音节数过少（<2），说明词太少，退回按句分。
-  let ranges = splitContiguous(usable, n);
+  // **人数不超过句数时，按整句分配**（一人至少一整句）。
+  // 理由：用户要看着"自己那句歌词"录音，切在句子中间会显示半句
+  // （实测 4 人《雨爱》切成「就像是你多变 / 的表情下雨了」，现场很难看）。
+  // 词级切分只在人数多于句数（必须拆句）时才用。
+  const lineWordIdx = new Map();
+  usable.forEach((w, i) => {
+    if (!lineWordIdx.has(w.lineIndex)) lineWordIdx.set(w.lineIndex, [i, i]);
+    else lineWordIdx.get(w.lineIndex)[1] = i;
+  });
+  const lineCount = lineWordIdx.size;
+  let ranges;
+  if (n <= lineCount) {
+    const lineChunks = splitContiguous(
+      lines.map((l) => ({ syllables: SYL(l.text), targetDur: Math.max(0.05, l.endSec - l.startSec) })),
+      n,
+    );
+    // 句子分段 → 词索引分段（每句的词在 usable 里是连续的）
+    ranges = [];
+    let cursor = 0;
+    for (const chunk of lineChunks) {
+      const group = [...lineWordIdx.entries()]
+        .filter(([li]) => li >= chunk.from && li < chunk.to)
+        .sort((a, b) => a[0] - b[0]);
+      if (!group.length) continue;
+      const from = group[0][1][0];
+      const to = group[group.length - 1][1][1] + 1;
+      let syl = 0, dur = 0;
+      for (let i = from; i < to; i += 1) { syl += usable[i].syllables; dur += usable[i].targetDur; }
+      ranges.push({ from, to, syllables: syl, durSec: dur });
+      cursor = to;
+    }
+    if (ranges.length === n) {
+      // 整句分配可读性好，但可能很偏（实测《雨爱》4 人时偏差 64%）。
+      // 只在偏差可接受时采用；否则回到词级切分（那里有"别切句中"的轻惩罚）。
+      const mean = ranges.reduce((a, r) => a + r.syllables, 0) / n;
+      const dev = mean > 0 ? Math.max(...ranges.map((r) => Math.abs(r.syllables - mean))) / mean : 0;
+      if (dev <= 0.35) warnings.push(`按整句分配（音节偏差 ${(dev * 100).toFixed(0)}%），保证每人拿到完整句子`);
+      else ranges = splitContiguous(usable, n);
+    } else ranges = splitContiguous(usable, n);
+  } else {
+    ranges = splitContiguous(usable, n);
+  }
   if (ranges.some((r) => r.syllables < 2)) {
     warnings.push('词条过少，退化为按句分配');
     ranges = splitContiguous(lines.map((l) => ({ syllables: SYL(l.text), targetDur: l.endSec - l.startSec })), n);
