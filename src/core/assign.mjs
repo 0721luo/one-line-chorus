@@ -44,7 +44,9 @@ export function splitContiguous(words, nChunks) {
         const syl = preSyl[i] - preSyl[j];
         const dur = preDur[i] - preDur[j];
         // 主目标：音节数偏差（平方，惩罚极值）；次目标：时间偏差
-        let cost = dp[k - 1][j] + (syl - meanSyl) ** 2 + 0.25 * (dur - meanDur) ** 2;
+        // 时长权重提高到 1.0：按句分配时句子本身长短不一，只看音节会把人分到 31s / 13s
+        // 这种差两倍的结果（实测《孤勇者》3 人）。
+        let cost = dp[k - 1][j] + 0.08 * (syl - meanSyl) ** 2 + 2.0 * (dur - meanDur) ** 2;
         // **别从句子中间切**：切点落在同一句的两个词之间时，用户看到的歌词是半句话
         // （实测 3 人《雨爱》分出了「你多变的表情下 / 雨了雨陪我哭泣」）。
         // 惩罚量取"半个平均音节"的平方量级，能改就改，改不动（人数多于句数）仍允许切。

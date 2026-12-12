@@ -51,13 +51,30 @@ function assign(song, personCount, names = [], options = {}) {
       `请把"唱几句"调多（当前 ${lineCount} 句），或把人数改少。`);
   }
   return {
-    persons: persons.map(({ id, lines, lyricText, syllables, durSec, wordFrom, wordTo }) => ({
+    persons: persons.map(({ id, lines, lyricText, syllables, durSec, wordFrom, wordTo }) => {
+      const mine = words.slice(wordFrom ?? 0, wordTo ?? words.length);
+      // **逐句录音**要用：把这个人负责的词按句分组，每句给出起止时间与逐字时间
+      const segments = [];
+      for (const lineIndex of lines ?? []) {
+        const ws = mine.filter((w) => w.lineIndex === lineIndex);
+        if (!ws.length) continue;
+        segments.push({
+          lineIndex,
+          text: ws.map((w) => w.text).join(''),
+          startSec: +ws[0].startSec.toFixed(3),
+          endSec: +ws[ws.length - 1].endSec.toFixed(3),
+          words: ws.map((w) => ({ text: w.text, startSec: +w.startSec.toFixed(3), endSec: +w.endSec.toFixed(3) })),
+        });
+      }
+      return {
       id, name: names[id]?.trim() || `${id + 1}号`, lines, lyricText, syllables, durSec,
+      segments,
       // KTV 逐字高亮要用到每个字的起止时间（相对片段起点）
       lyricWords: words.slice(wordFrom ?? 0, wordTo ?? words.length)
         .map(w => ({ text: w.text, startSec: +w.startSec.toFixed(3), endSec: +w.endSec.toFixed(3) })),
       minRecordSec: MIN_SEC,
-    })),
+      };
+    }),
     lineCount,
     availableLines: allLines.length,
     assignmentPolicy: {

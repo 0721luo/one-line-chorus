@@ -612,7 +612,15 @@ export function planUnits(targets, units, opts = {}) {
   let srcTotal = 0;
   if (posCost) {
     for (const u of pool) srcTotal = Math.max(srcTotal, u.endSample ?? 0);
-    if (srcTotal > 0) for (const u of pool) u.tPos = (u.startSample ?? 0) / srcTotal;
+    // 用"片段**中点** / 总长"作为位置坐标。
+    // 早先用"起点/总长"，和目标那边的"第 k 个音/(n-1)"不是同一把尺子，
+    // 结果排序被拽偏（实测把第 3、4 个音对调了）。
+    if (srcTotal > 0) {
+      for (const u of pool) {
+        const mid = ((u.startSample ?? 0) + (u.endSample ?? u.startSample ?? 0)) / 2;
+        u.tPos = mid / srcTotal;
+      }
+    }
   }
   const canRemove = pool.length > targets.length * 2;
   for (const { i } of order) {
