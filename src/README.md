@@ -94,6 +94,25 @@ node src/spike/render-multi.mjs --song yua --out multi1 \
   --voices samples/tigers/voice-a.wav,samples/tigers/voice-b.wav
 ```
 
+**真实 HTTP 端到端**（走产品实际路径：建会话 → multipart 上传 → 渲染任务 → 轮询 → 取结果）：
+
+```bash
+npm run e2e                 # 默认 3 人《雨爱》，录音用 samples/e2e/*-8s.wav 夹具
+node src/spike/e2e-server.mjs --song happy --out output/e2e
+```
+
+四首实测（3 人，每人 8 秒）：
+
+| 曲目 | 渲染耗时 | 司凤值 | 质量门禁 |
+|---|---|---|---|
+| 雨爱 | 42.6s | 602.8 | 5/5 通过 |
+| 两只老虎 | 25.2s | 596.8 | 5/5 通过 |
+| 奇迹再现 | 43.4s | 600.9 | 5/5 通过 |
+| 我想知道你对于幸福的定义 | 51.5s | 619.8 | 5/5 通过 |
+
+> 注意：司凤值在这四首上集中在 596–620，说明当前映射区间对这几首先验样本缺乏区分度。
+> 这是**未调参**的真实结果，没有为了好看去改阈值（改阈值会变成"对着样本打分"）。
+
 ## 五、已知边界（诚实清单）
 
 | 边界 | 现状 |

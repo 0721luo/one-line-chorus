@@ -217,16 +217,35 @@ async function render({ song, persons, files, audio, report, sessionId }) {
     throw new ApiError(422, 'RENDER_FAILED', multi.balance.audibleReason ?? '人声响度不足，成品会几乎听不见。', '换一首歌，或让每个人说得更响、更久一点。');
   }
   const mergedRows = multi.perPerson.flatMap(p => p.rows.map(r => ({ ...r, sourceIndex: p.id })));
+  // 质量门禁要的三项指标要从多人结果里真算出来。
+  // 之前这里写死成 null/0，门禁永远 3/5 不通过——等于没有门禁，端到端跑出来也是红叉。
+  const median = (arr) => {
+    const a = arr.filter(Number.isFinite).sort((x, y) => x - y);
+    if (!a.length) return null;
+    return a[a.length >> 1];
+  };
+  let peak = 0;
+  for (let i = 0; i < multi.mix.length; i += 1) {
+    const v = Math.abs(multi.mix[i]);
+    if (Number.isFinite(v) && v > peak) peak = v;
+  }
   const filled = {
     report: {
       rows: mergedRows,
       filled: multi.perPerson.reduce((a, p) => a + p.filled, 0),
       skipped: multi.perPerson.reduce((a, p) => a + p.skipped, 0),
-      pitch: null, timbre: null, peak: 0,
+      // 音高误差：每行 errCents（与目标旋律的音分差）取中位
+      pitch: { medianCents: median(mergedRows.map(r => Math.abs(r.errCents ?? NaN))) },
+      // 音色距离：每行 timbreDist（与本人原声的谱包络距离）取中位
+      timbre: { median: median(mergedRows.map(r => r.timbreDist ?? NaN)) },
+      peak,
       accompanimentMaxSampleDiff: 0, accompanimentOverLimit: false,
     },
     vocalBus: multi.vocal,
     mix: multi.mix,
+    // gate() 要拿伴奏逐样本比对（硬约束），重构 filled 时漏了这个字段，
+    // 结果是渲染 4 分钟后抛 TypeError 并只回一句"音频处理失败"。
+    accompaniment,
     balance: multi.balance,
     perPerson: multi.perPerson,
     changePointsSec: multi.changePointsSec,
@@ -291,6 +310,11 @@ if (!isMainThread && workerData?.task) {
       : await render(workerData);
     parentPort.postMessage({ result });
   } catch (err) {
+    // 非 ApiError 一律是代码缺陷，必须把堆栈打到 stderr——
+    // 之前只回一句"音频处理失败"，端到端排障要重跑 4 分钟才知道错在哪行（实测踩过）。
+    if (!(err instanceof ApiError)) {
+      console.error('[jobs] 未预期异常：', err?.stack ?? err);
+    }
     const failure = err instanceof ApiError ? [err.status, err.code, err.message, err.hint]
       : workerData.task === 'record' ? [422, 'UNCLEAR_AUDIO', '录音分析失败。', '请重新录音。']
       : [500, 'RENDER_FAILED', '音频处理失败。', '请检查分离音轨、录音及输出目录后重试。'];

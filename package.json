@@ -12,7 +12,8 @@
     "multi": "node src/spike/render-multi.mjs",
     "spike": "node src/spike/run.mjs",
     "audit": "node src/spike/audit-song.mjs final song2 song3 --check",
-    "spectral": "node src/spike/spectral-audit.mjs final song2 song3"
+    "spectral": "node src/spike/spectral-audit.mjs final song2 song3",
+    "e2e": "node src/spike/e2e-server.mjs --out output/e2e"
   },
   "engines": {
     "node": ">=20"

@@ -1,0 +1,1 @@
+✗ 渲染超时（243s），最后状态 {"ok":false,"code":"RENDER_FAILED","message":"音频处理失败。","hint":"请检查分离音轨、录音及输出目录后重试。"}

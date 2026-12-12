@@ -1,0 +1,5 @@
+[server] [jobs] 未预期异常： TypeError: Cannot read properties of undefined (reading '0')
+    at gate (file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/server/jobs.mjs:152:63)
+    at render (file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/server/jobs.mjs:238:23)
+    at async file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/server/jobs.mjs:291:9
+✗ 渲染超时（242s），最后状态 {"ok":false,"code":"RENDER_FAILED","message":"音频处理失败。","hint":"请检查分离音轨、录音及输出目录后重试。"}
