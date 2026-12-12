@@ -94,8 +94,12 @@ async function route(req, res, sessions) {
   }
   // 先检查原始路径，避免网址解析器提前折叠父目录。
   let url;
+  let query = '';
   try {
-    url = decodeURIComponent(req.url.split('?')[0]);
+    const raw = req.url ?? '/';
+    const qAt = raw.indexOf('?');
+    if (qAt >= 0) query = raw.slice(qAt + 1);
+    url = decodeURIComponent(raw.split('?')[0]);
   } catch {
     throw invalid('请求路径编码错误。');
   }
@@ -118,7 +122,13 @@ async function route(req, res, sessions) {
       return json(res, { ok: true, result: job.result });
     }
     // 开发模式下浏览器直接访问前端；Electron 里也可以用 file:// 打开同一份文件。
-    if (url === '/' ) { res.writeHead(302, { Location: '/renderer/index.html' }); return res.end(); }
+    // 注意保留查询串：Electron 用 `/?mock=0` 指定"走真实接口"，
+    // 早先这里直接跳 /renderer/index.html 把 ?mock=0 丢了，页面于是回落到模拟模式——
+    // 打包后的软件会拿假数据演示，属于最致命的一类 bug。
+    if (url === '/') {
+      res.writeHead(302, { Location: '/renderer/index.html' + (query ? `?${query}` : '') });
+      return res.end();
+    }
     if (url.startsWith('/renderer/')) return serveRenderer(req, res, url);
     return serveFile(req, res, url, catalog, sessions);
   }

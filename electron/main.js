@@ -53,11 +53,15 @@ function startBackend() {
 async function openWindow() {
   window = new BrowserWindow({
     width: 1120, height: 800, minWidth: 760, minHeight: 580,
+    // 产品化：去掉 Electron 默认的 File/Edit/View/Window 菜单栏。
+    // 演示时它会被评委看到，看起来像"没做完的壳"。
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.resolve(here, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true,
     },
   });
+  window.setMenuBarVisibility(false);
   const contents = window.webContents;
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   contents.on('will-navigate', (event, url) => {

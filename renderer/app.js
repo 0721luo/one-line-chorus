@@ -3,8 +3,11 @@ import { simulation, simulateMic } from './mock.js';
 import { startMic } from './recorder.js';
 
 // 优先沿用桌面端的注入值，静态演示默认离线。
+// 默认走**真实接口**；只有显式 `?mock=1` 才进模拟模式。
+// 早先按"路径里含 /renderer/ 就是模拟"来判，打包后的软件一定会拿假数据演示——
+// 这是最危险的一类默认值错误。
 const mode = new URLSearchParams(location.search).get('mock');
-window.__MOCK__ ??= mode === null ? location.pathname.includes('/renderer/') : mode === '1';
+window.__MOCK__ ??= mode !== null && mode !== '0';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
