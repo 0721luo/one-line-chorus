@@ -48,13 +48,19 @@ export function spectralVsOriginal(vocal, original, sampleRate, windows, windowS
   if (!dists.length) return { score: null, raw: null, detail: '没有可比较的时间窗' };
   dists.sort((x, y) => x - y);
   const med = dists[dists.length >> 1];
+  // 中位数对"个别音符偏得很厉害"几乎不敏感：一半音符原地不动、另一半彻底走形，
+  // 中位可能只有 0.1，听感却已经很怪。所以口径里同时给出 RMS（保留大偏差），
+  // 取两者较大的一个作为最终距离——既不放过离群，也不被个别噪声帧带跑。
+  const rms = Math.sqrt(dists.reduce((a, d) => a + d * d, 0) / dists.length);
+  const effective = Math.max(med, rms * 0.85);
   // 重合成本身会带来约 0.02–0.05 的底噪（变调/伸缩的谱包络重塑），减掉它才谈得上"0 分"。
-  const excess = Math.max(0, med - 0.05);
+  const excess = Math.max(0, effective - 0.05);
   return {
     score: Math.round(SCALE * clamp01((excess / 0.40) ** 0.7)),
     raw: +excess.toFixed(3),
     median: +med.toFixed(3),
-    detail: `成品与原曲的谱包络距离中位 ${med.toFixed(2)}（扣除重合成底噪 0.05 → ${excess.toFixed(2)}）`,
+    rms: +rms.toFixed(3),
+    detail: `成品与原曲的谱包络距离：中位 ${med.toFixed(2)}、均方根 ${rms.toFixed(2)}（取 ${effective.toFixed(2)}，扣底噪 0.05 → ${excess.toFixed(2)}）`,
     n: dists.length,
   };
 }

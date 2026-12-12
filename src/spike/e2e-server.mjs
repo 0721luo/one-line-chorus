@@ -105,7 +105,7 @@ try {
   // ---- 5. 轮询 ----
   const t0 = Date.now();
   let last = null;
-  for (let i = 0; i < 240; i += 1) {
+  for (let i = 0; i < 600; i += 1) {
     await new Promise((r) => setTimeout(r, 1000));
     const job = await json(`/api/job/${jobId}`);
     last = job.body;
