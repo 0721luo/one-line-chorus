@@ -124,8 +124,10 @@ export function planBandGains(curDb, tgtDb, bands, opts = {}) {
   // 同向累计限幅：避免低频连续几段一起 -4dB 把声音抽空
   const totalNeg = gains.reduce((s, g) => s + Math.min(0, g.gainDb), 0);
   if (totalNeg < totalCap) {
-    const k = totalCap / -totalNeg;
-    for (const g of gains) if (g.gainDb < 0) g.gainDb = +(g.gainDb * k).toFixed(2);
+    // 系数必须落在 (0,1)：totalCap 与 totalNeg 都是负数，写成 totalCap / -totalNeg
+    // 会得到 −0.75，把本应削弱的负增益**翻成正增益**（实测 −4dB → +3dB）。
+    const scale = totalCap / totalNeg;
+    for (const g of gains) if (g.gainDb < 0) g.gainDb = +(g.gainDb * scale).toFixed(2);
   }
   return gains;
 }
@@ -156,14 +158,21 @@ function lowShelf(x, sr, fc, gainDb, S = 0.7) {
 
 /**
  * 低频浅低架：只削不补。
- * 为什么单列：实测第一首人声 125Hz 比原曲干声多 +21dB，而 7 段 peaking 每段只允许 −4dB，
- * 且低架形状比 peaking 更贴合"整段低频偏多"这种宽而缓的偏差。
- * 增益取 125Hz 残差的 −0.18 倍，钳在 [−3.5, 0]，且**只在残差为正（偏多）时**启用。
+ * 为什么保留低架：低频过剩是"宽而缓"的形状（实测 +25dB 跨好几个带），
+ * 用 peaking 一段段削会削成锯齿；低架更贴合这种形状。
+ *
+ * **不再有独立魔数**：增益直接沿用与 peaking 段相同的策略
+ * （`−amount × 残差`，并受同一个 per-band 上限约束），
+ * 这样整个 EQ 只有一套参数（amount / bandGainMin / bandGainMax / totalNegativeCap），
+ * 不额外引入"为某一首歌调出来的"系（早先是 −0.18 倍、上限 −3.5dB，只为把 125Hz 收 1.6dB）。
  */
 export function planLowShelf(gains, residual125Db, opts = {}) {
-  if (!Number.isFinite(residual125Db) || residual125Db <= 0) return { fc: 150, gainDb: 0, S: 0.7, residualDb: residual125Db };
-  const lo = opts.lowShelfMin ?? -3.5;
-  const g = Math.max(lo, Math.min(0, -0.18 * residual125Db));
+  if (!Number.isFinite(residual125Db) || residual125Db <= 0) {
+    return { fc: 150, gainDb: 0, S: 0.7, residualDb: residual125Db };
+  }
+  const lo = opts.bandGainMin ?? -4;
+  const amount = Number.isFinite(opts.amount) ? opts.amount : 0.75;
+  const g = Math.max(lo, Math.min(0, -amount * residual125Db));
   return { fc: 150, gainDb: +g.toFixed(2), S: 0.7, residualDb: +residual125Db.toFixed(2) };
 }
 

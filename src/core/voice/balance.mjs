@@ -122,9 +122,19 @@ export function frameRatioStats(vocal, accomp, sampleRate = 44100, opts = {}) {
  * 依据：第三首的干声人声只占混音能量 0.00%、50ms 帧 P95 为 −63dBFS，那 190 个音符是从分离残留里扒的。
  * 判据同时看"占比"和"绝对电平"：只看占比会把很轻的真唱误判，只看电平会被压缩过的素材骗。
  */
+/**
+ * 原曲人声是否可信到能当"响度参照"。
+ *
+ * 下界早就有（.1% 能量 / P95 ≥ −50dBFS），**上界是留出验证补出来的**：
+ * 拿一首没参与调参的歌跑，Demucs 分离几乎失败，分出来的"人声"占了 100% 能量
+ * （P95 −17dBFS、逐帧比 47.65dB），算法把它当成真参照，把目标占比设成 100%，
+ * 全靠 ±3dB 护栏才没炸——这是**方法**的漏洞，不是那首歌的问题：
+ * 任何分离失败的输入都会命中。所以补上上界：人声独占 ≥98% 时也判不可信，走回退。
+ */
 export function hasReliableOriginalVocal(stats) {
   if (!stats || stats.ratioDb === null) return false;
   const shareOk = stats.vocalShare >= (stats.minShare ?? 0.001);          // ≥0.1% 能量
+  const notDominated = stats.vocalShare <= (stats.maxShare ?? 0.98);      // 不能几乎独占（分离失败）
   const levelOk = stats.vocalP95Dbfs !== null && stats.vocalP95Dbfs >= -50; // P95 ≥ −50dBFS
-  return shareOk && levelOk;
+  return shareOk && notDominated && levelOk;
 }

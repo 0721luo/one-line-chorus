@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T01:54:24.102Z",
+  "generatedAt": "2026-12-12T03:37:46.510Z",
   "song": "samples/tigers/BV1BUCwz8Ee6-22k.wav",
   "voice": {
     "candidates": 2183,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 19,
+          "prepMs": 31,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 496,
-          "scanMs": 76,
+          "scanMs": 91,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 13,
+          "prepMs": 19,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 697,
-          "scanMs": 92,
+          "scanMs": 119,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.401059179802804,
           "separateStrength": 0.16457708783246675,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 24,
+          "prepMs": 26,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 466,
-          "scanMs": 79,
+          "scanMs": 91,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -30.107567292897134,
           "separateStrength": 0.47874009447569754,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 17,
+          "prepMs": 19,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 464,
           "spans": 800,
           "candidates": 524,
-          "scanMs": 60,
+          "scanMs": 85,
           "scanCached": true
         }
       }
@@ -78,13 +78,13 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 19,
+      "prepMs": 31,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 496,
-      "scanMs": 76,
+      "scanMs": 91,
       "scanCached": true
     },
     "octaveFolded": 54,
@@ -4554,12 +4554,12 @@
     "balanceTargetDb": 16.07
   },
   "reuseWarning": null,
-  "baselinePath": "output/song/final-baseline.wav",
+  "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\final-baseline.wav",
   "timings": {
-    "scanMs": 381,
-    "planMs": 1164,
-    "renderMs": 15571,
-    "postMs": 8219
+    "scanMs": 482,
+    "planMs": 1562,
+    "renderMs": 20140,
+    "postMs": 12707
   },
   "contour": {
     "pairs": 137,
@@ -4584,15 +4584,15 @@
     "frames": 2172
   },
   "ltasEqDelta": {
-    "medianDb": 2.343,
-    "p90Db": 2.38,
+    "medianDb": 2.39,
+    "p90Db": 2.426,
     "frames": 3180
   },
   "ltasEq": {
     "enabled": true,
     "lowShelf": {
       "fc": 150,
-      "gainDb": -3.5,
+      "gainDb": -4,
       "S": 0.7,
       "residualDb": 25.31
     },
@@ -4640,9 +4640,9 @@
   "accompanimentPeak": 0.4647,
   "accompanimentOverLimit": false,
   "ltas": {
-    "rmseDb": 3.41,
-    "tiltDb": 3.15,
-    "corr": 0.865
+    "rmseDb": 3.45,
+    "tiltDb": 3.27,
+    "corr": 0.862
   },
   "beyondAccompaniment": 0,
   "sourceConsistency": {
@@ -4663,7 +4663,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 163,
-  "renderSynthMs": 11734,
+  "renderSynthMs": 15156,
   "notes": 138,
   "filled": 138,
   "skipped": 0,
@@ -4704,31 +4704,31 @@
   "balance": {
     "mode": "share",
     "targetSharePct": 90.19,
-    "achievedSharePct": 90.19,
-    "errorPct": 0,
-    "frameRatioDb": 37.92,
-    "frameRatioP50Db": 19.87,
-    "frameRatioMaxDb": 59.72,
+    "achievedSharePct": 90.09,
+    "errorPct": -0.1,
+    "frameRatioDb": 37.88,
+    "frameRatioP50Db": 19.83,
+    "frameRatioMaxDb": 59.64,
     "frameRatioTargetDb": 34.88,
     "frameRatioTargetP50Db": 16.07,
     "guardMetric": "p90",
-    "frameDeviationDb": 3.04,
+    "frameDeviationDb": 3,
     "guardDb": 3,
-    "limitedBy": "no-feasible",
-    "guardExcessDb": 0.04,
+    "limitedBy": "guardrail-high",
+    "guardExcessDb": 0,
     "gainDb": -1.34,
     "source": "original",
     "energyCap": null
   },
   "levels": {
-    "vocalRms": 0.0763,
+    "vocalRms": 0.0759,
     "accompRms": 0.0289,
-    "vocalOverAccompDb": 37.92,
-    "vocalSharePct": 90.19,
+    "vocalOverAccompDb": 37.88,
+    "vocalSharePct": 90.09,
     "targetRatioDb": null,
     "fallbackDb": 6
   },
-  "peak": 0.711,
+  "peak": 0.712,
   "accompanimentMaxSampleDiff": 2.9802322387695312e-8,
   "pitch": {
     "medianCents": 1.2,
@@ -7496,7 +7496,5 @@
       "timbreDist": 0.989,
       "text": "棉裤棉袄"
     }
-  ],
-  "deliveredAs": "final",
-  "deliveredAt": "2026-12-12T01:55:46.486Z"
+  ]
 }

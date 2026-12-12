@@ -1,0 +1,10 @@
+frameRatioGuardDb | 3 | policy | 3dB 是拍脑袋的听感规则，不是从样本拟合的；放宽到 4 只影响第一首占比 +0.9pp
+FALLBACK_BALANCE_DB | -6 | policy | 无原唱时的人声定位；与样本无关，换了歌也一样
+energyShareCap | 20% | policy | 无原唱时的上限，防止人声压过伴奏
+ltasEq amount | 0.75 | tuned | 阻尼系数；0.5/0.75 都试过，差别在质心 100~200Hz
+ltasEq bandGainMin/Max | -4/+3 | tuned | 按'不越改越怪'定的，样本上未见越界
+ltasEq totalNegativeCap | -9 | tuned | 同上
+lowShelf 系数/下限 | -0.18 / -3.5dB | tuned | 只为把第一首 125Hz 收 1.6dB 定的，最像过拟合的一个
+minFeasibleCandidates | 8 | tuned | 折叠阈值，样本上取候选数分位
+maxPreferShiftSemitones | 6 | tuned | 超过 6 半音音色明显变人
+compressRatio / reverbWet | 2 / 0.08 | tuned | 听感参数，未见盲听验证

@@ -475,6 +475,13 @@ for (let idx = 0; idx < targets.length; idx += 1) {
     const candidatesToTry = preferred.length
       ? [...preferred, ...unusedFirst.filter((u) => !preferred.includes(u))]
       : unusedFirst;
+    // 无原唱（回退分支）时多试几个候选并按音色距离择优；正常路径仍取第一个成功候选。
+    // 无原唱（回退分支）时可选"多试几个候选、按音色距离择优"。
+    // **默认关闭**：实测第三首音色中位 0.309→0.124 很好，但**复用 0→154**、
+    // 耗时 16s→712s（每音多渲染 2 个候选并算谱距离）。按"禁复用"这条硬约束必须回退，
+    // 保留为显式开关 `candidatePick: 'timbre'`，供有预算时再用。
+    const pickN = opts.candidatePick === 'timbre' ? Math.max(1, opts.candidatePickN ?? 3) : 1;
+    const picks = [];
     for (const unit of candidatesToTry) {
       tried += 1;
       // 目标比音节短很多时，先裁短元音尾部（不变速），而不是整体压缩
@@ -494,8 +501,26 @@ for (let idx = 0; idx < targets.length; idx += 1) {
       const res = renderSyllable(use, hz, durSec, sampleRate, { engine: opts.engine ?? 'vocoder2', envIters: opts.envIters });
       renderMs += Date.now() - _t0;
       if (res.ok === false) { lastErr = `${res.code} ${res.message}`; spanFails.set(spanOf(unit), (spanFails.get(spanOf(unit)) ?? 0) + 1); continue; }
-      done = { unit, use, res };
-      break;
+      // 候选优选（GPT 第二轮建议）：无原唱的歌没有"参照"，取第一个能渲染的候选
+      // 就等于把音色交给了排序。约束（音准/禁复用/移调）都已满足时，多试几个候选，
+      // 取**端到端音色距离**最小的那个。只对回退分支启用，正常路径仍取第一个，不拖慢。
+      if (pickN > 1) {
+        let d = NaN;
+        try {
+          const s0 = use.analysisSamples ?? use.samples;
+          if (s0 && res.coreSamples) d = formantDistance(s0, res.coreSamples, sampleRate);
+        } catch { /* 度量失败按首个候选处理 */ }
+        picks.push({ unit, use, res, d: Number.isFinite(d) ? d : Infinity });
+        if (picks.length < pickN) continue;   // 还没攒够，继续看下一个候选
+      } else {
+        done = { unit, use, res };
+        break;
+      }
+    }
+    // 攒够（或候选用尽）后按音色距离择优
+    if (!done && picks.length) {
+      picks.sort((a, b) => a.d - b.d);
+      done = { unit: picks[0].unit, use: picks[0].use, res: picks[0].res };
     }
     // 兜底：排名靠前的候选全都渲染失败时，从该位置的**全部可行候选**里再试一批。
     // （合并多音源后排名会变，前 5 名可能恰好都是渲染不出来的那种。）
@@ -975,6 +1000,8 @@ for (let idx = 0; idx < targets.length; idx += 1) {
     // 边界用**精确值**（只留浮点噪声量级容差）：早先写成 guardDb + 0.05，
     // 等于把 3dB 硬边界悄悄放宽到 3.05dB，报告却仍写着 ±3dB——口径必须和代码一致。
     const GUARD_EPS = 1e-6;
+    // 二分补救从**进循环前的原始信号**重建（绝对增益），所以先留一份快照。
+    const sig0 = sig, acc0 = acc;
     let best = null, fallback = null;
     for (let iter = 0; iter < 4; iter += 1) {
       const bus = buildBus(sig);
@@ -993,9 +1020,59 @@ for (let idx = 0; idx < targets.length; idx += 1) {
         if (wantDb > hi) g = gainForFrameDb(hi, frameDb);
         else if (wantDb < lo) g = gainForFrameDb(lo, frameDb);
       }
-      if (!Number.isFinite(g) || Math.abs(20 * Math.log10(g)) < 0.08) break;
+      if (!Number.isFinite(g) || Math.abs(20 * Math.log10(g)) < 0.08) {
+        // 早退只能是"已经在护栏内且占比也够准"；越界时提前退出会停在护栏外
+        // （实测第一首停在 +3.04dB，报告却写成受限于占比）。
+        if (frameDb === null || Math.abs(frameDb - guardTargetDb) <= guardDb) break;
+      }
       sig = scale(sig, g);
       acc *= g;
+    }
+    // 若一个"护栏内"的解都没有，对**人声增益**做二分把它逼回边界（只动人声，不碰伴奏）。
+    // 关键：每一步都从**同一份原始信号**按绝对增益重建，不在上一轮结果上累乘——
+    // 累乘会让 sig/acc 与候选记录的 acc 错位，恢复出来的总线对不上（上一版正是这个错）。
+    if (!best && fallback && fallback.frameDb !== null) {
+      const hiBound = guardTargetDb + guardDb, loBound = guardTargetDb - guardDb;
+      const baseSig = sig0;               // 进平衡块前的原始人声（已润色、已 EQ）
+      const baseAcc = acc0;
+      const evalAt = (gain) => {
+        const s2 = scale(baseSig, gain);
+        const b2 = buildBus(s2);
+        const st = frameRatioStats(b2.bus, accompaniment, sampleRate);
+        const sh = energyShare(b2.bus, accompaniment);
+        return { bus: b2.bus, share: sh, frameDb: st.p90, acc: baseAcc * gain, err: Math.abs(sh - shareTarget), stats: st };
+      };
+      // 先找到"护栏内"的一侧：从失败解出发，按需要的方向逐步放大修正量
+      let inSide = null, outSide = fallback;
+      for (let it = 1; it <= 8 && !inSide; it += 1) {
+        const dev = outSide.frameDb - guardTargetDb;
+        const tgt = dev > 0 ? hiBound : loBound;
+        // 让修正量随步数增大（阻尼迭代），直到跨进护栏内
+        const g = gainForFrameDb(tgt, outSide.frameDb) ** Math.min(1, 0.5 + 0.1 * it);
+        // 基准必须是**当前这一侧**（outSide），不是 fallback：
+        // 修正量 g 是按 outSide.frameDb 算的，乘在 fallback.acc 上会带着两者的差值跑偏
+        // （实测窄护栏下停在 +0.92dB、判成 no-feasible）。
+        const cand = evalAt(outSide.acc * g / baseAcc);
+        if (cand.frameDb === null) break;
+        if (Math.abs(cand.frameDb - guardTargetDb) <= guardDb) inSide = cand;
+        else outSide = cand;
+      }
+      // 再做 dB 域二分（8 次），保留"护栏内且占比误差最小"的解
+      if (inSide) {
+        let loG = Math.log10(outSide.acc), hiG = Math.log10(inSide.acc);
+        best = inSide;
+        for (let it = 0; it < 8; it += 1) {
+          const mid = (loG + hiG) / 2;
+          const cand = evalAt(10 ** mid / baseAcc);
+          if (cand.frameDb === null) break;
+          if (Math.abs(cand.frameDb - guardTargetDb) <= guardDb) {
+            if (cand.err < best.err) best = cand;
+            hiG = mid;
+          } else {
+            loG = mid;
+          }
+        }
+      }
     }
     // 若一个"护栏内"的解都没有（极端素材），退回误差最小的那个并如实标注
     const picked = best ?? fallback;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T01:55:21.548Z",
+  "generatedAt": "2026-12-12T03:38:59.686Z",
   "song": "samples/tigers/BV1BndAYHEjg-22k.wav",
   "voice": {
     "candidates": 3276,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 23,
+          "prepMs": 21,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 501,
-          "scanMs": 77,
+          "scanMs": 58,
           "scanCached": true
         }
       },
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 20,
+          "prepMs": 15,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 691,
-          "scanMs": 93,
+          "scanMs": 86,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.401059179802804,
           "separateStrength": 0.16457708783246675,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 17,
+          "prepMs": 21,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 485,
-          "scanMs": 53,
+          "scanMs": 75,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -30.107567292897134,
           "separateStrength": 0.47874009447569754,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 18,
+          "prepMs": 25,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 464,
           "spans": 800,
           "candidates": 520,
-          "scanMs": 53,
+          "scanMs": 69,
           "scanCached": true
         }
       },
@@ -80,13 +80,13 @@
           "denoiseNsrDb": -23.139965137191957,
           "separateStrength": 0.0803053125089193,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 19,
+          "prepMs": 26,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 537,
-          "scanMs": 59,
+          "scanMs": 78,
           "scanCached": true
         }
       },
@@ -97,13 +97,13 @@
           "denoiseNsrDb": -31.6261036523736,
           "separateStrength": 0.7541408216563785,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 23,
+          "prepMs": 21,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 451,
           "spans": 800,
           "candidates": 542,
-          "scanMs": 58,
+          "scanMs": 73,
           "scanCached": true
         }
       }
@@ -112,13 +112,13 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 23,
+      "prepMs": 21,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 501,
-      "scanMs": 77,
+      "scanMs": 58,
       "scanCached": true
     },
     "octaveFolded": 99,
@@ -2162,12 +2162,12 @@
     "balanceTargetDb": -6
   },
   "reuseWarning": null,
-  "baselinePath": "output/song/song3-baseline.wav",
+  "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\song3-baseline.wav",
   "timings": {
-    "scanMs": 513,
-    "planMs": 1823,
-    "renderMs": 10801,
-    "postMs": 5035
+    "scanMs": 571,
+    "planMs": 2334,
+    "renderMs": 14083,
+    "postMs": 6848
   },
   "contour": {
     "pairs": 189,
@@ -2222,7 +2222,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 464,
-  "renderSynthMs": 10647,
+  "renderSynthMs": 13874,
   "notes": 190,
   "filled": 190,
   "skipped": 0,
@@ -6092,7 +6092,5 @@
       "timbreDist": 0.168,
       "text": "二"
     }
-  ],
-  "deliveredAs": "song3",
-  "deliveredAt": "2026-12-12T01:55:46.511Z"
+  ]
 }

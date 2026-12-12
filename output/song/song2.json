@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T01:54:57.064Z",
+  "generatedAt": "2026-12-12T03:38:28.554Z",
   "song": "samples/tigers/BV1df4y1R7uw-22k.wav",
   "voice": {
     "candidates": 2183,
@@ -29,13 +29,13 @@
           "denoiseNsrDb": -52.59959653535425,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 17,
+          "prepMs": 19,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 363,
           "spans": 800,
           "candidates": 697,
-          "scanMs": 115,
+          "scanMs": 111,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.401059179802804,
           "separateStrength": 0.16457708783246675,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 25,
+          "prepMs": 18,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 466,
-          "scanMs": 89,
+          "scanMs": 84,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -30.107567292897134,
           "separateStrength": 0.47874009447569754,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 16,
+          "prepMs": 20,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 464,
           "spans": 800,
           "candidates": 524,
-          "scanMs": 69,
+          "scanMs": 81,
           "scanCached": true
         }
       }
@@ -5465,12 +5465,12 @@
     "balanceTargetDb": 0.22
   },
   "reuseWarning": null,
-  "baselinePath": "output/song/song2-baseline.wav",
+  "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\song2-baseline.wav",
   "timings": {
-    "scanMs": 442,
-    "planMs": 1170,
-    "renderMs": 10182,
-    "postMs": 10873
+    "scanMs": 445,
+    "planMs": 1505,
+    "renderMs": 13233,
+    "postMs": 14074
   },
   "contour": {
     "pairs": 135,
@@ -5495,15 +5495,15 @@
     "frames": 2028
   },
   "ltasEqDelta": {
-    "medianDb": 1.12,
-    "p90Db": 1.192,
-    "frames": 3136
+    "medianDb": 1.266,
+    "p90Db": 1.344,
+    "frames": 3135
   },
   "ltasEq": {
     "enabled": true,
     "lowShelf": {
       "fc": 150,
-      "gainDb": -0.47,
+      "gainDb": -1.94,
       "S": 0.7,
       "residualDb": 2.58
     },
@@ -5551,9 +5551,9 @@
   "accompanimentPeak": 0.9939,
   "accompanimentOverLimit": true,
   "ltas": {
-    "rmseDb": 4.73,
-    "tiltDb": 3.43,
-    "corr": 0.816
+    "rmseDb": 4.91,
+    "tiltDb": 3.78,
+    "corr": 0.804
   },
   "beyondAccompaniment": 0,
   "sourceConsistency": {
@@ -5574,7 +5574,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 151,
-  "renderSynthMs": 10034,
+  "renderSynthMs": 13046,
   "notes": 136,
   "filled": 136,
   "skipped": 0,
@@ -5608,18 +5608,18 @@
     "overCompressed": 0,
     "total": 136
   },
-  "peakGain": 0.9912,
-  "gainFloor": 0.169,
+  "peakGain": 0.991,
+  "gainFloor": 0.1635,
   "overallScaled": false,
   "normScale": 1,
   "balance": {
     "mode": "share",
     "targetSharePct": 49.31,
-    "achievedSharePct": 49.18,
-    "errorPct": -0.14,
-    "frameRatioDb": 12.21,
-    "frameRatioP50Db": -0.24,
-    "frameRatioMaxDb": 59.26,
+    "achievedSharePct": 49.15,
+    "errorPct": -0.16,
+    "frameRatioDb": 12.2,
+    "frameRatioP50Db": -0.29,
+    "frameRatioMaxDb": 59.16,
     "frameRatioTargetDb": 9.76,
     "frameRatioTargetP50Db": 0.22,
     "guardMetric": "p90",
@@ -5627,15 +5627,15 @@
     "guardDb": 3,
     "limitedBy": "share",
     "guardExcessDb": 0,
-    "gainDb": 7,
+    "gainDb": 7.1,
     "source": "original",
     "energyCap": null
   },
   "levels": {
-    "vocalRms": 0.1978,
+    "vocalRms": 0.1977,
     "accompRms": 0.1318,
-    "vocalOverAccompDb": 12.21,
-    "vocalSharePct": 49.18,
+    "vocalOverAccompDb": 12.2,
+    "vocalSharePct": 49.15,
     "targetRatioDb": null,
     "fallbackDb": 6
   },
@@ -8367,7 +8367,5 @@
       "timbreDist": 0.385,
       "text": "再"
     }
-  ],
-  "deliveredAs": "song2",
-  "deliveredAt": "2026-12-12T01:55:46.500Z"
+  ]
 }
