@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T12:46:41.817Z",
+  "generatedAt": "2026-12-12T01:55:21.548Z",
   "song": "samples/tigers/BV1BndAYHEjg-22k.wav",
   "voice": {
     "candidates": 3276,
@@ -12,13 +12,13 @@
           "denoiseNsrDb": -27.703278070840717,
           "separateStrength": 0,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 18,
+          "prepMs": 23,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 385,
           "spans": 800,
           "candidates": 501,
-          "scanMs": 71,
+          "scanMs": 77,
           "scanCached": true
         }
       },
@@ -35,7 +35,7 @@
           "alignedChars": 363,
           "spans": 800,
           "candidates": 691,
-          "scanMs": 97,
+          "scanMs": 93,
           "scanCached": true
         }
       },
@@ -46,13 +46,13 @@
           "denoiseNsrDb": -21.401059179802804,
           "separateStrength": 0.16457708783246675,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 22,
+          "prepMs": 17,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 485,
-          "scanMs": 67,
+          "scanMs": 53,
           "scanCached": true
         }
       },
@@ -63,13 +63,13 @@
           "denoiseNsrDb": -30.107567292897134,
           "separateStrength": 0.47874009447569754,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 21,
+          "prepMs": 18,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 464,
           "spans": 800,
           "candidates": 520,
-          "scanMs": 56,
+          "scanMs": 53,
           "scanCached": true
         }
       },
@@ -80,13 +80,13 @@
           "denoiseNsrDb": -23.139965137191957,
           "separateStrength": 0.0803053125089193,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 24,
+          "prepMs": 19,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 387,
           "spans": 800,
           "candidates": 537,
-          "scanMs": 68,
+          "scanMs": 59,
           "scanCached": true
         }
       },
@@ -97,13 +97,13 @@
           "denoiseNsrDb": -31.6261036523736,
           "separateStrength": 0.7541408216563785,
           "presenceHopSec": 0.005804988662131519,
-          "prepMs": 29,
+          "prepMs": 23,
           "prepCached": true,
           "source": "forced-alignment",
           "alignedChars": 451,
           "spans": 800,
           "candidates": 542,
-          "scanMs": 75,
+          "scanMs": 58,
           "scanCached": true
         }
       }
@@ -112,13 +112,13 @@
       "denoiseNsrDb": -27.703278070840717,
       "separateStrength": 0,
       "presenceHopSec": 0.005804988662131519,
-      "prepMs": 18,
+      "prepMs": 23,
       "prepCached": true,
       "source": "forced-alignment",
       "alignedChars": 385,
       "spans": 800,
       "candidates": 501,
-      "scanMs": 71,
+      "scanMs": 77,
       "scanCached": true
     },
     "octaveFolded": 99,
@@ -2164,10 +2164,10 @@
   "reuseWarning": null,
   "baselinePath": "output/song/song3-baseline.wav",
   "timings": {
-    "scanMs": 569,
-    "planMs": 1789,
-    "renderMs": 11867,
-    "postMs": 5395
+    "scanMs": 513,
+    "planMs": 1823,
+    "renderMs": 10801,
+    "postMs": 5035
   },
   "contour": {
     "pairs": 189,
@@ -2191,6 +2191,8 @@
     "p90Db": 4.334,
     "frames": 1317
   },
+  "ltasEqDelta": null,
+  "ltasEq": null,
   "peakLimit": 0.98,
   "accompanimentPeak": 0.5314,
   "accompanimentOverLimit": false,
@@ -2220,7 +2222,7 @@
     "maxDbLimit": 10
   },
   "renderAttempts": 464,
-  "renderSynthMs": 11675,
+  "renderSynthMs": 10647,
   "notes": 190,
   "filled": 190,
   "skipped": 0,
@@ -6092,5 +6094,5 @@
     }
   ],
   "deliveredAs": "song3",
-  "deliveredAt": "2026-12-11T12:47:22.138Z"
+  "deliveredAt": "2026-12-12T01:55:46.511Z"
 }

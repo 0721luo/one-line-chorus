@@ -11,6 +11,7 @@
 // frameRatioDb / gainForRatio 抽到 voice/balance.mjs：run-song 定目标、这里闭环、audit-song 验收，三处同一口径。
 import { safeVocalGain, maxSafeGain } from './voice/levels.mjs';
 import { frameRatioDb, frameRatioStats, gainForRatio, energyShare, gainForShare, gainForFrameDb } from './voice/balance.mjs';
+import { bandsFor, bandLevelsDb, planBandGains, applyBandGains, planLowShelf, applyLowShelf } from './voice/ltaeq.mjs';
 import { unitFeatures } from './analyze.mjs';
 import { renderSyllable, tuneStem } from './tune.mjs';
 import { formantDistance, ltasDistance, longTermLogSpectrum, frameWiseEnvelopeDelta } from './formant.mjs';
@@ -213,7 +214,11 @@ export function fillNotes(cfg) {
   })();
   const folded = [];
   let prevOutMidi = null, prevOrigMidi = null;
-  for (let idx = 0; idx < targets.length; idx += 1) {
+  // --no-fold 时跳过逐音折叠：折叠会把每个音拉回"音源的自然音区"，
+// 从而**覆盖掉全局八度选择**（实测 --octave 0 与默认版逐位相同就是这个原因）。
+const foldEnabled = opts.octaveFold !== false;
+for (let idx = 0; idx < targets.length; idx += 1) {
+  if (!foldEnabled) { folded.push({ hz: targets[idx].hz, durSec: targets[idx].durSec }); continue; }
     const t = targets[idx];
     const origMidi = notes[idx]?.midi ?? (69 + 12 * Math.log2(t.hz / 440));
     const curShift = medianF0 > 0 ? Math.abs(12 * Math.log2(t.hz / medianF0)) : 0;
@@ -230,7 +235,10 @@ export function fillNotes(cfg) {
         if (hz2 < 70 || hz2 > 1200) continue;
         const c2 = countFeasible(hz2, t.durSec);
         if (c2 < 4) continue;
-        const sh2 = medianF0 > 0 ? Math.abs(12 * Math.log2(hz2 / medianF0)) : 0;
+        // 权重可调：置 0 时折叠不再往音源音区拉，只按音程与候选数决定，
+        // 这样全局八度选择才真正生效（否则 --octave 会被折叠覆盖，实测逐位相同）。
+        const foldDevWeight = opts.foldSourceDeviationWeight ?? 0.5;
+        const sh2 = medianF0 > 0 ? foldDevWeight * Math.abs(12 * Math.log2(hz2 / medianF0)) : 0;
         // **音程保持优先**：逐音独立选"移调最小"的八度会把旋律切成一段段八度跳进。
         let intervalErr = 0;
         if (prevOutMidi !== null) {
@@ -846,11 +854,42 @@ export function fillNotes(cfg) {
     reverbWet: opts.reverbWet ?? 0.08,
     reverbDecaySec: opts.reverbDecaySec ?? 0.9,
   });
-  const vOut = polished.ok ? polished.signal : vocal;
+  const vOut0 = polished.ok ? polished.signal : vocal;
+  // ---- 频响对齐（LTAS 匹配）----
+  // 实测第一首成品人声谱质心 686Hz vs 原曲干声 2480Hz，逐带是"500Hz 以下多 12~24dB、1–5kHz 少 4~18dB"。
+  // 这是**音色闷**的直接来源；变调链只负责音高，所以在这里做一次静态频响校正。
+  // 只有拿到原曲干声的各带电平（opts.targetVocalLtas）时才启用，且增益由 ltaeq 保守限幅。
+  let ltasEq = null;
+  let vOut = vOut0;
+  if (opts.targetVocalLtas && opts.ltasEq !== false) {
+    try {
+      const bands = bandsFor(sampleRate);
+      const curDb = bandLevelsDb(vOut0, sampleRate, bands);
+      const gains = planBandGains(curDb, opts.targetVocalLtas, bands, opts.ltasEqOpts ?? {});
+      const applied = gains.filter((g) => Math.abs(g.gainDb) >= 0.05);
+      if (applied.length) vOut = applyBandGains(vOut0, sampleRate, gains);
+      // 125Hz 附近宽而缓的"低频偏多"用低架削，比 peaking 更贴合（实测第一首 +21dB）
+      const i125 = bands.findIndex((b) => Math.abs(Math.log2(b.fc / 125)) < 0.26);
+      const resid125 = i125 >= 0 && curDb[i125] !== null && opts.targetVocalLtas[i125] != null
+        ? curDb[i125] - opts.targetVocalLtas[i125] : null;
+      const shelf = planLowShelf(gains, resid125, opts.lowShelfOpts ?? {});
+      if (Math.abs(shelf.gainDb) >= 0.05) vOut = applyLowShelf(vOut, sampleRate, shelf);
+      ltasEq = {
+        enabled: true,
+        lowShelf: shelf,
+        bands: gains.map((g) => ({ fc: g.fc, gainDb: g.gainDb, residualDb: g.residualDb })),
+        appliedBands: applied.length,
+        totalGainAbs: +gains.reduce((s, g) => s + Math.abs(g.gainDb), 0).toFixed(2),
+      };
+    } catch (e) {
+      ltasEq = { enabled: false, error: String(e && e.message ? e.message : e) };
+    }
+  }
   // 润色层对音色改了多少：直接比"润色前的人声总线"和"润色后"。
   // 这一级在 `timbre` 指标里看不到（那一项量的是干声），但它是**送到听众耳朵里**的最后一道。
   // 实测开压缩时这一层的距离和干声本身的重合成代价同量级甚至更大。
   let polishDelta = null;
+  let ltasEqDelta = null;
   let polishDeltaDb = null;
   try {
     // 不能要求两段等长：开混响时 `tuneStem` 会在尾部接一段混响尾音，长度就不等了，
@@ -858,10 +897,15 @@ export function fillNotes(cfg) {
     // （GPT 代码审查指出）。这里改成只在**共同区间**上比——尾音那段本来也没有对应的干声可比。
     if (polished.ok && vocal.length > 2048) {
       const m = Math.min(vocal.length, vOut.length);
-      polishDelta = +formantDistance(vocal.subarray(0, m), vOut.subarray(0, m), sampleRate).toFixed(3);
+      polishDelta = +formantDistance(vocal.subarray(0, m), vOut0.subarray(0, m), sampleRate).toFixed(3);
       // 逐帧口径：`formantDistance` 只在各自活跃区中间取**一帧**，干湿声对齐稍差时
       // 两帧可能落在不同音节上。逐帧比再取中位数更稳，也能给出 P90。
-      polishDeltaDb = frameWiseEnvelopeDelta(vocal.subarray(0, m), vOut.subarray(0, m), sampleRate);
+      polishDeltaDb = frameWiseEnvelopeDelta(vocal.subarray(0, m), vOut0.subarray(0, m), sampleRate);
+      // EQ 自身改了多少，单独报（同一口径），免得和润色链混在一起
+      try {
+        const me = Math.min(vOut0.length, vOut.length);
+        if (vOut !== vOut0) ltasEqDelta = frameWiseEnvelopeDelta(vOut0.subarray(0, me), vOut.subarray(0, me), sampleRate);
+      } catch { /* 度量失败不影响主流程 */ }
     }
   } catch { /* 度量失败不影响主流程 */ }
   // 峰值约束：逐样本求最大安全增益，**只降人声**。
@@ -1174,6 +1218,8 @@ export function fillNotes(cfg) {
       timbre: timbreStats,
       polishDelta,
       polishDeltaDb,
+      ltasEqDelta,
+      ltasEq,
       peakLimit: limit,
       accompanimentPeak: +accompPeak.toFixed(4),
       accompanimentOverLimit: accompOverLimit,

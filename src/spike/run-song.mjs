@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeWav, encodeWav, resample } from '../core/voice/dsp.js';
 import { separateSong, separatorAvailable } from '../core/separator.mjs';
 import { frameRatioDb, frameRatioStats, hasReliableOriginalVocal, energyShare } from '../core/voice/balance.mjs';
+import { bandsFor, bandLevelsDb } from '../core/voice/ltaeq.mjs';
 import { transcribe, charsFromAlignment } from './transcribe.mjs';
 import { alignerAvailable, runAligner } from '../core/aligner.mjs';
 import { fillNotes } from '../core/fill-notes.mjs';
@@ -61,6 +62,9 @@ const origStats = frameRatioStats(vocWav.channels[0], accWav.channels[0], SR);
 // 所以有原唱时以**占比**为准（帧比留作护栏，见 fill-notes 的 balance.mode）。
 const origShare = energyShare(vocWav.channels[0], accWav.channels[0]);
 const hasOrigVocal = hasReliableOriginalVocal(origBal);
+// 原曲干声的各带电平：给 fill-notes 做频响对齐（LTAS 匹配）用。
+// 原曲干声不可靠时（第三首）不给，避免把"分离残留"的谱当目标。
+const origVocalLtas = hasOrigVocal ? bandLevelsDb(vocWav.channels[0], SR, bandsFor(SR)) : null;
 const FALLBACK_BALANCE_DB = -6;
 const balanceTargetDb = hasOrigVocal ? origBal.ratioDb : FALLBACK_BALANCE_DB;
 const balanceSource = hasOrigVocal ? 'original' : 'fallback';
@@ -206,6 +210,9 @@ const res = fillNotes({
     ...(hasOrigVocal ? { balanceTargetShare: origShare } : {}),
     // 护栏口径是 p90（"最响的时刻"），所以要把原曲的 p90 一起传进去
     ...(hasOrigVocal ? { frameRatioTargetStats: origStats } : {}),
+    // 频响对齐的目标谱（原曲干声逐带电平）；缺失时自动跳过 EQ
+    ...(origVocalLtas ? { targetVocalLtas: origVocalLtas } : {}),
+    ...(args.noltaseq ? { ltasEq: false } : {}),
     balanceSource,
     ...(args.noreverb ? { reverb: false } : {}),
     // 润色链的三个开关：默认全开（听感更"成品"），要最大保真时逐个关掉
@@ -217,6 +224,8 @@ const res = fillNotes({
     ...(args.candidates ? { maxCandidates: Number(args.candidates) } : {}),
     // 人声八度：默认自动；也可强制指定（0 = 不移动，-1 = 降一个八度）
     ...(args.octave !== undefined ? { vocalOctave: Number(args.octave) } : {}),
+    ...(args['no-fold'] ? { octaveFold: false } : {}),
+    ...(args.foldweight !== undefined ? { foldSourceDeviationWeight: Number(args.foldweight) } : {}),
     // 同一段源音频最多复用几次
     ...(args.reuse ? { maxReusePerSpan: Number(args.reuse) } : {}),
     // 局部延音（把元音尾巴填进字间空隙，提高覆盖率而不是推电平）
