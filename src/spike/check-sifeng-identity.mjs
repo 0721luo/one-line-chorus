@@ -42,7 +42,11 @@ const perPerson = [{
   slots: words.map((w, i) => ({ at: w.startSec, sourceKey: i })),
 }];
 
-const changePoints = [words[3].startSec, words[6].startSec];
+// 单人输入 = 没有换人点 → contrast 不适用（缺失），由权重按比例重分。
+// 之前我硬造了两个"换人点"来测，结果必然失败：真实演唱在换点两侧的字本来就不同，
+// 80ms 窗口的谱包络差异反映的是"前后两个字不一样"，不是"换了一个人"。
+// 换人对比只在**多个人**时才成立，所以身份测试里它必须是缺失。
+const changePoints = [];
 const samePerson = [words[1].startSec, words[2].startSec, words[4].startSec, words[5].startSec];
 
 const sifeng = computeSifeng({
