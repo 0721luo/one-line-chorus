@@ -65,20 +65,18 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
     const fa = bandFilter(accomp, sampleRate);
     const hop = Math.max(1, Math.round(sampleRate * 0.02));
     const win = hop * 4;
-    const ev = [], ea = [];
+    // **逐帧算比值，再取中位**。
+    // 早先是"人声能量取中位 ÷ 伴奏能量取中位"——两条能量序列各取中位会丢掉时间对应，
+    // 人声在中位帧很响、伴奏在另一批中位帧很响，相除照样得一个好看的数字（评审指出）。
+    const ratios = [];
     for (let s = 0; s + win <= n; s += hop) {
       let sv = 0, sa = 0;
       for (let i = s; i < s + win; i += 1) { sv += fv[i] * fv[i]; sa += fa[i] * fa[i]; }
-      if (sa > 1e-9) { ev.push(sv / win); ea.push(sa / win); }
+      if (sa > 1e-9 && sv > 0) ratios.push(10 * Math.log10(sv / sa));
     }
-    if (ev.length < 8) return null;
-    const med = (arr) => {
-      const b = Float64Array.from(arr).sort();
-      return b[Math.floor(b.length / 2)];
-    };
-    const evm = med(ev), eam = med(ea);
-    if (!(evm > 0) || !(eam > 0)) return null;
-    return 10 * Math.log10(evm / eam);
+    if (ratios.length < 8) return null;
+    const b = Float64Array.from(ratios).sort();
+    return b[Math.floor(b.length / 2)];
   };
 
   const build = (sig) => {
@@ -114,7 +112,9 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
   const m0 = measure(base);
   let gain = 1;
   if (haveShare && m0.share > 0 && m0.share < 1) {
-    gain = Math.max(0.25, Math.min(4, gainForShare(shareTarget, m0.share)));
+    // 不再夹 0.25 下限：实测《两只老虎》增益撞在 0.25（-12dB），整曲占比停在 31.4%
+    // 而目标是 25.0% —— 下限反而让目标达不成。可闻性由后面的清晰度门控兜底。
+    gain = Math.max(1e-6, Math.min(4, gainForShare(shareTarget, m0.share)));
   }
   // 护栏修正：只减不增（往更高推力拉会和占比目标对打）。
   // 但**不能无限制让路**：实测 4 人《两只老虎》时护栏要求 −10.5dB，把整首歌的人声压到占比 3.1%，
@@ -131,7 +131,7 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
       gain = Math.min(gain, allowed);
     }
   }
-  gain = Math.max(0.25, Math.min(4, gain));
+  gain = Math.max(1e-6, Math.min(4, gain));
 
   let final = gain === 1 ? base : build(Float32Array.from(vocal, (v) => v * gain));
   let m = measure(final);
