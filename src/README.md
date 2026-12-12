@@ -87,6 +87,18 @@ node src/spike/audit-song.mjs final song2 song3 --check   # 成品门禁
 node src/spike/spectral-audit.mjs     # 频谱体检
 ```
 
+### 本轮新增的验收脚本
+
+```bash
+node src/spike/check-sifeng-identity.mjs --song yua   # 同一段原曲自比 → 司凤值必须 0
+node src/spike/check-inputs.mjs                       # 静音/-40dB/白噪/纯伴奏/正常语音
+node src/spike/make-clip.mjs --in <全曲> --out <片段> --len 62   # 自动选高潮起点
+node src/spike/check-original.mjs --song yua          # 原曲整段输入（当前 845，遗留）
+```
+
+**司凤值的口径已经改成"相对原曲"**：`spectral` 比较的是"成品人声 vs 原曲人声"在同一时间窗上的谱包络，
+同片段自比得到 0；`contrast` 在缺少同人基线时改用全部边界中位作基线，不再轻松打满。
+
 多人链路的冒烟测试：
 
 ```bash
