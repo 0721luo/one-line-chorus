@@ -1,0 +1,3028 @@
+{
+  "generatedAt": "2026-12-12T04:03:27.948Z",
+  "song": "samples/web2/BV13FCvzGEHW.wav",
+  "voice": {
+    "candidates": 2183,
+    "sources": 4,
+    "perSource": [
+      {
+        "source": 0,
+        "candidates": 496,
+        "stats": {
+          "denoiseNsrDb": -27.703278070840717,
+          "separateStrength": 0,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 19,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 385,
+          "spans": 800,
+          "candidates": 496,
+          "scanMs": 70,
+          "scanCached": true
+        }
+      },
+      {
+        "source": 1,
+        "candidates": 697,
+        "stats": {
+          "denoiseNsrDb": -52.59959653535425,
+          "separateStrength": 0,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 14,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 363,
+          "spans": 800,
+          "candidates": 697,
+          "scanMs": 94,
+          "scanCached": true
+        }
+      },
+      {
+        "source": 2,
+        "candidates": 466,
+        "stats": {
+          "denoiseNsrDb": -21.401059179802804,
+          "separateStrength": 0.16457708783246675,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 18,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 387,
+          "spans": 800,
+          "candidates": 466,
+          "scanMs": 65,
+          "scanCached": true
+        }
+      },
+      {
+        "source": 3,
+        "candidates": 524,
+        "stats": {
+          "denoiseNsrDb": -30.107567292897134,
+          "separateStrength": 0.47874009447569754,
+          "presenceHopSec": 0.005804988662131519,
+          "prepMs": 17,
+          "prepCached": true,
+          "source": "forced-alignment",
+          "alignedChars": 464,
+          "spans": 800,
+          "candidates": 524,
+          "scanMs": 63,
+          "scanCached": true
+        }
+      }
+    ],
+    "voice": {
+      "denoiseNsrDb": -27.703278070840717,
+      "separateStrength": 0,
+      "presenceHopSec": 0.005804988662131519,
+      "prepMs": 19,
+      "prepCached": true,
+      "source": "forced-alignment",
+      "alignedChars": 385,
+      "spans": 800,
+      "candidates": 496,
+      "scanMs": 70,
+      "scanCached": true
+    },
+    "octaveFolded": 28,
+    "multiCharFallback": 1,
+    "feasiblePerNote": {
+      "min": 5,
+      "median": 128,
+      "max": 128,
+      "zero": 0,
+      "below3": 0
+    },
+    "plannedDistinctSpans": 46
+  },
+  "stems": {
+    "vocal": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\web2\\.stems-f76a620a\\vocal.wav",
+    "accomp": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\samples\\web2\\.stems-f76a620a\\accomp.wav",
+    "cached": true
+  },
+  "transcription": {
+    "notes": [
+      {
+        "startSec": 0.14,
+        "durSec": 0.09,
+        "f0": 353.35,
+        "midi": 65.2,
+        "midiRounded": 65,
+        "cents": 20,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 0.27,
+        "durSec": 0.06,
+        "f0": 234.58,
+        "midi": 58.11,
+        "midiRounded": 58,
+        "cents": 11,
+        "voicedRatio": 1,
+        "stabilityCents": 0.7
+      },
+      {
+        "startSec": 0.33,
+        "durSec": 0.23,
+        "f0": 248.88478260869567,
+        "midi": 59.13,
+        "midiRounded": 59,
+        "cents": 13,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3,
+        "merged": 2
+      },
+      {
+        "startSec": 0.64,
+        "durSec": 0.07,
+        "f0": 259.26,
+        "midi": 59.84,
+        "midiRounded": 60,
+        "cents": -16,
+        "voicedRatio": 1,
+        "stabilityCents": 2.4
+      },
+      {
+        "startSec": 0.88,
+        "durSec": 0.07,
+        "f0": 401.32,
+        "midi": 67.41,
+        "midiRounded": 67,
+        "cents": 41,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 1.13,
+        "durSec": 0.06,
+        "f0": 775.16,
+        "midi": 78.8,
+        "midiRounded": 79,
+        "cents": -20,
+        "voicedRatio": 1,
+        "stabilityCents": 1
+      },
+      {
+        "startSec": 1.2,
+        "durSec": 0.07,
+        "f0": 447.76,
+        "midi": 69.3,
+        "midiRounded": 69,
+        "cents": 30,
+        "voicedRatio": 1,
+        "stabilityCents": 1.6
+      },
+      {
+        "startSec": 1.29,
+        "durSec": 0.09,
+        "f0": 807.06,
+        "midi": 79.5,
+        "midiRounded": 80,
+        "cents": -50,
+        "voicedRatio": 1,
+        "stabilityCents": 1.5
+      },
+      {
+        "startSec": 1.59,
+        "durSec": 0.06,
+        "f0": 495.15,
+        "midi": 71.04,
+        "midiRounded": 71,
+        "cents": 4,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 1.69,
+        "durSec": 0.06,
+        "f0": 566.02,
+        "midi": 73.36,
+        "midiRounded": 73,
+        "cents": 36,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 2.06,
+        "durSec": 0.06,
+        "f0": 411.53,
+        "midi": 67.84,
+        "midiRounded": 68,
+        "cents": -16,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 2.26,
+        "durSec": 0.08,
+        "f0": 471.28,
+        "midi": 70.19,
+        "midiRounded": 70,
+        "cents": 19,
+        "voicedRatio": 1,
+        "stabilityCents": 0.8
+      },
+      {
+        "startSec": 2.43,
+        "durSec": 0.07,
+        "f0": 339.8,
+        "midi": 64.53,
+        "midiRounded": 65,
+        "cents": -47,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 2.54,
+        "durSec": 0.17,
+        "f0": 337.52,
+        "midi": 64.41,
+        "midiRounded": 64,
+        "cents": 41,
+        "voicedRatio": 1,
+        "stabilityCents": 1
+      },
+      {
+        "startSec": 3.52,
+        "durSec": 0.12,
+        "f0": 185.02,
+        "midi": 54,
+        "midiRounded": 54,
+        "cents": 0,
+        "voicedRatio": 1,
+        "stabilityCents": 2.4
+      },
+      {
+        "startSec": 3.68,
+        "durSec": 0.1,
+        "f0": 207.45,
+        "midi": 55.98,
+        "midiRounded": 56,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 3.97,
+        "durSec": 0.1,
+        "f0": 189.52,
+        "midi": 54.42,
+        "midiRounded": 54,
+        "cents": 42,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 4.12,
+        "durSec": 0.14,
+        "f0": 187.34,
+        "midi": 54.22,
+        "midiRounded": 54,
+        "cents": 22,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 4.26,
+        "durSec": 0.08,
+        "f0": 176.6,
+        "midi": 53.2,
+        "midiRounded": 53,
+        "cents": 20,
+        "voicedRatio": 1,
+        "stabilityCents": 1.9
+      },
+      {
+        "startSec": 4.39,
+        "durSec": 0.2,
+        "f0": 182.5594117647059,
+        "midi": 53.77,
+        "midiRounded": 54,
+        "cents": -23,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1,
+        "merged": 2
+      },
+      {
+        "startSec": 4.77,
+        "durSec": 0.06,
+        "f0": 174.53,
+        "midi": 52.99,
+        "midiRounded": 53,
+        "cents": -1,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 4.83,
+        "durSec": 0.06,
+        "f0": 452.84,
+        "midi": 69.5,
+        "midiRounded": 70,
+        "cents": -50,
+        "voicedRatio": 1,
+        "stabilityCents": 5.7
+      },
+      {
+        "startSec": 4.92,
+        "durSec": 0.1,
+        "f0": 189.62,
+        "midi": 54.43,
+        "midiRounded": 54,
+        "cents": 43,
+        "voicedRatio": 1,
+        "stabilityCents": 1.5
+      },
+      {
+        "startSec": 5.06,
+        "durSec": 0.22,
+        "f0": 149.08,
+        "midi": 50.26,
+        "midiRounded": 50,
+        "cents": 26,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 5.37,
+        "durSec": 0.07,
+        "f0": 163.94,
+        "midi": 51.91,
+        "midiRounded": 52,
+        "cents": -9,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 6.53,
+        "durSec": 0.07,
+        "f0": 143.26,
+        "midi": 49.57,
+        "midiRounded": 50,
+        "cents": -43,
+        "voicedRatio": 1,
+        "stabilityCents": 3.5
+      },
+      {
+        "startSec": 6.62,
+        "durSec": 0.22,
+        "f0": 190.23,
+        "midi": 54.48,
+        "midiRounded": 54,
+        "cents": 48,
+        "voicedRatio": 1,
+        "stabilityCents": 1.7
+      },
+      {
+        "startSec": 6.84,
+        "durSec": 0.15,
+        "f0": 205.92,
+        "midi": 55.85,
+        "midiRounded": 56,
+        "cents": -15,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 6.99,
+        "durSec": 0.12,
+        "f0": 222.07,
+        "midi": 57.16,
+        "midiRounded": 57,
+        "cents": 16,
+        "voicedRatio": 1,
+        "stabilityCents": 1.3
+      },
+      {
+        "startSec": 7.66,
+        "durSec": 0.28,
+        "f0": 188.18,
+        "midi": 54.3,
+        "midiRounded": 54,
+        "cents": 30,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 7.94,
+        "durSec": 0.06,
+        "f0": 97.6,
+        "midi": 42.93,
+        "midiRounded": 43,
+        "cents": -7,
+        "voicedRatio": 1,
+        "stabilityCents": 2.2
+      },
+      {
+        "startSec": 8.38,
+        "durSec": 0.24,
+        "f0": 150.77,
+        "midi": 50.46,
+        "midiRounded": 50,
+        "cents": 46,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 9.04,
+        "durSec": 0.12,
+        "f0": 167.43,
+        "midi": 52.27,
+        "midiRounded": 52,
+        "cents": 27,
+        "voicedRatio": 1,
+        "stabilityCents": 1.2
+      },
+      {
+        "startSec": 9.26,
+        "durSec": 0.06,
+        "f0": 228.49,
+        "midi": 57.66,
+        "midiRounded": 58,
+        "cents": -34,
+        "voicedRatio": 1,
+        "stabilityCents": 2.5
+      },
+      {
+        "startSec": 9.32,
+        "durSec": 0.19,
+        "f0": 251.43,
+        "midi": 59.31,
+        "midiRounded": 59,
+        "cents": 31,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 9.55,
+        "durSec": 0.18,
+        "f0": 190.28,
+        "midi": 54.49,
+        "midiRounded": 54,
+        "cents": 49,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 9.92,
+        "durSec": 0.16,
+        "f0": 175.72,
+        "midi": 53.11,
+        "midiRounded": 53,
+        "cents": 11,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 10.1,
+        "durSec": 0.12,
+        "f0": 149.62,
+        "midi": 50.33,
+        "midiRounded": 50,
+        "cents": 33,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 10.22,
+        "durSec": 0.14,
+        "f0": 162.77,
+        "midi": 51.78,
+        "midiRounded": 52,
+        "cents": -22,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 10.36,
+        "durSec": 0.06,
+        "f0": 145.18,
+        "midi": 49.8,
+        "midiRounded": 50,
+        "cents": -20,
+        "voicedRatio": 1,
+        "stabilityCents": 0.6
+      },
+      {
+        "startSec": 10.44,
+        "durSec": 0.18,
+        "f0": 296.54,
+        "midi": 62.17,
+        "midiRounded": 62,
+        "cents": 17,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 10.65,
+        "durSec": 0.08,
+        "f0": 641.34,
+        "midi": 75.52,
+        "midiRounded": 76,
+        "cents": -48,
+        "voicedRatio": 1,
+        "stabilityCents": 8.3
+      },
+      {
+        "startSec": 10.73,
+        "durSec": 0.28,
+        "f0": 130.91,
+        "midi": 48.01,
+        "midiRounded": 48,
+        "cents": 1,
+        "voicedRatio": 1,
+        "stabilityCents": 1.2
+      },
+      {
+        "startSec": 11.01,
+        "durSec": 0.23,
+        "f0": 121.54,
+        "midi": 46.73,
+        "midiRounded": 47,
+        "cents": -27,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 11.39,
+        "durSec": 0.09,
+        "f0": 132.91,
+        "midi": 48.28,
+        "midiRounded": 48,
+        "cents": 28,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 11.52,
+        "durSec": 0.16,
+        "f0": 142.93,
+        "midi": 49.53,
+        "midiRounded": 50,
+        "cents": -47,
+        "voicedRatio": 1,
+        "stabilityCents": 1.1
+      },
+      {
+        "startSec": 11.78,
+        "durSec": 0.1,
+        "f0": 103.19,
+        "midi": 43.89,
+        "midiRounded": 44,
+        "cents": -11,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 12.04,
+        "durSec": 0.12,
+        "f0": 552.81,
+        "midi": 72.95,
+        "midiRounded": 73,
+        "cents": -5,
+        "voicedRatio": 1,
+        "stabilityCents": 5.7
+      },
+      {
+        "startSec": 12.26,
+        "durSec": 0.06,
+        "f0": 490.07,
+        "midi": 70.87,
+        "midiRounded": 71,
+        "cents": -13,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 12.5,
+        "durSec": 0.07,
+        "f0": 351.77,
+        "midi": 65.13,
+        "midiRounded": 65,
+        "cents": 13,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 12.63,
+        "durSec": 0.07,
+        "f0": 474.92,
+        "midi": 70.32,
+        "midiRounded": 70,
+        "cents": 32,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 13.38,
+        "durSec": 0.06,
+        "f0": 441.69,
+        "midi": 69.07,
+        "midiRounded": 69,
+        "cents": 7,
+        "voicedRatio": 1,
+        "stabilityCents": 2.4
+      },
+      {
+        "startSec": 13.58,
+        "durSec": 0.11,
+        "f0": 236.09,
+        "midi": 58.22,
+        "midiRounded": 58,
+        "cents": 22,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 13.69,
+        "durSec": 0.39,
+        "f0": 246.64,
+        "midi": 58.98,
+        "midiRounded": 59,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 14.2,
+        "durSec": 0.09,
+        "f0": 236.46,
+        "midi": 58.25,
+        "midiRounded": 58,
+        "cents": 25,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 14.29,
+        "durSec": 0.07,
+        "f0": 222.78,
+        "midi": 57.22,
+        "midiRounded": 57,
+        "cents": 22,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 14.4,
+        "durSec": 0.16,
+        "f0": 171.31,
+        "midi": 52.67,
+        "midiRounded": 53,
+        "cents": -33,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 14.83,
+        "durSec": 0.17,
+        "f0": 166.94,
+        "midi": 52.22,
+        "midiRounded": 52,
+        "cents": 22,
+        "voicedRatio": 1,
+        "stabilityCents": 2.4
+      },
+      {
+        "startSec": 15.11,
+        "durSec": 0.06,
+        "f0": 157.28,
+        "midi": 51.19,
+        "midiRounded": 51,
+        "cents": 19,
+        "voicedRatio": 1,
+        "stabilityCents": 4
+      },
+      {
+        "startSec": 15.65,
+        "durSec": 0.12,
+        "f0": 179.03,
+        "midi": 53.43,
+        "midiRounded": 53,
+        "cents": 43,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 15.85,
+        "durSec": 0.16,
+        "f0": 156.45,
+        "midi": 51.1,
+        "midiRounded": 51,
+        "cents": 10,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 16.06,
+        "durSec": 0.06,
+        "f0": 125.81,
+        "midi": 47.32,
+        "midiRounded": 47,
+        "cents": 32,
+        "voicedRatio": 1,
+        "stabilityCents": 2
+      },
+      {
+        "startSec": 16.12,
+        "durSec": 0.11,
+        "f0": 134.1,
+        "midi": 48.43,
+        "midiRounded": 48,
+        "cents": 43,
+        "voicedRatio": 1,
+        "stabilityCents": 2.2
+      },
+      {
+        "startSec": 16.34,
+        "durSec": 0.07,
+        "f0": 399.71,
+        "midi": 67.34,
+        "midiRounded": 67,
+        "cents": 34,
+        "voicedRatio": 1,
+        "stabilityCents": 5.3
+      },
+      {
+        "startSec": 16.64,
+        "durSec": 0.1,
+        "f0": 99.1,
+        "midi": 43.19,
+        "midiRounded": 43,
+        "cents": 19,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 17.15,
+        "durSec": 0.31,
+        "f0": 255.55,
+        "midi": 59.59,
+        "midiRounded": 60,
+        "cents": -41,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 17.55,
+        "durSec": 0.06,
+        "f0": 283.66,
+        "midi": 61.4,
+        "midiRounded": 61,
+        "cents": 40,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 17.68,
+        "durSec": 0.08,
+        "f0": 356.69,
+        "midi": 65.37,
+        "midiRounded": 65,
+        "cents": 37,
+        "voicedRatio": 1,
+        "stabilityCents": 2
+      },
+      {
+        "startSec": 17.84,
+        "durSec": 0.24,
+        "f0": 493.42,
+        "midi": 70.98,
+        "midiRounded": 71,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 18.66,
+        "durSec": 0.06,
+        "f0": 779.18,
+        "midi": 78.89,
+        "midiRounded": 79,
+        "cents": -11,
+        "voicedRatio": 1,
+        "stabilityCents": 1.3
+      },
+      {
+        "startSec": 18.74,
+        "durSec": 0.06,
+        "f0": 444.32,
+        "midi": 69.17,
+        "midiRounded": 69,
+        "cents": 17,
+        "voicedRatio": 1,
+        "stabilityCents": 0.6
+      },
+      {
+        "startSec": 19.08,
+        "durSec": 0.12,
+        "f0": 500.93,
+        "midi": 71.25,
+        "midiRounded": 71,
+        "cents": 25,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 21.43,
+        "durSec": 0.06,
+        "f0": 541.83,
+        "midi": 72.6,
+        "midiRounded": 73,
+        "cents": -40,
+        "voicedRatio": 1,
+        "stabilityCents": 0.8
+      },
+      {
+        "startSec": 21.68,
+        "durSec": 0.11,
+        "f0": 506.37,
+        "midi": 71.43,
+        "midiRounded": 71,
+        "cents": 43,
+        "voicedRatio": 1,
+        "stabilityCents": 0.5
+      },
+      {
+        "startSec": 22.13,
+        "durSec": 0.08,
+        "f0": 581.05,
+        "midi": 73.81,
+        "midiRounded": 74,
+        "cents": -19,
+        "voicedRatio": 1,
+        "stabilityCents": 0.8
+      },
+      {
+        "startSec": 22.54,
+        "durSec": 0.07,
+        "f0": 754.49,
+        "midi": 78.34,
+        "midiRounded": 78,
+        "cents": 34,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 23.59,
+        "durSec": 0.06,
+        "f0": 680.44,
+        "midi": 76.55,
+        "midiRounded": 77,
+        "cents": -45,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 23.77,
+        "durSec": 0.06,
+        "f0": 833.98,
+        "midi": 80.07,
+        "midiRounded": 80,
+        "cents": 7,
+        "voicedRatio": 1,
+        "stabilityCents": 1.2
+      },
+      {
+        "startSec": 23.83,
+        "durSec": 0.06,
+        "f0": 720.42,
+        "midi": 77.54,
+        "midiRounded": 78,
+        "cents": -46,
+        "voicedRatio": 1,
+        "stabilityCents": 3.4
+      },
+      {
+        "startSec": 24.8,
+        "durSec": 0.08,
+        "f0": 465.36,
+        "midi": 69.97,
+        "midiRounded": 70,
+        "cents": -3,
+        "voicedRatio": 1,
+        "stabilityCents": 2
+      },
+      {
+        "startSec": 25.01,
+        "durSec": 0.08,
+        "f0": 570.05,
+        "midi": 73.48,
+        "midiRounded": 73,
+        "cents": 48,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 25.21,
+        "durSec": 0.12,
+        "f0": 522.72,
+        "midi": 71.98,
+        "midiRounded": 72,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 26.2,
+        "durSec": 0.06,
+        "f0": 464.1,
+        "midi": 69.92,
+        "midiRounded": 70,
+        "cents": -8,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 26.39,
+        "durSec": 0.06,
+        "f0": 485.74,
+        "midi": 70.71,
+        "midiRounded": 71,
+        "cents": -29,
+        "voicedRatio": 1,
+        "stabilityCents": 1.4
+      },
+      {
+        "startSec": 26.77,
+        "durSec": 0.06,
+        "f0": 514.56,
+        "midi": 71.71,
+        "midiRounded": 72,
+        "cents": -29,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      },
+      {
+        "startSec": 27.55,
+        "durSec": 0.07,
+        "f0": 505.6,
+        "midi": 71.41,
+        "midiRounded": 71,
+        "cents": 41,
+        "voicedRatio": 1,
+        "stabilityCents": 0.4
+      },
+      {
+        "startSec": 27.79,
+        "durSec": 0.06,
+        "f0": 522.68,
+        "midi": 71.98,
+        "midiRounded": 72,
+        "cents": -2,
+        "voicedRatio": 1,
+        "stabilityCents": 0.3
+      },
+      {
+        "startSec": 28.03,
+        "durSec": 0.07,
+        "f0": 449.08,
+        "midi": 69.35,
+        "midiRounded": 69,
+        "cents": 35,
+        "voicedRatio": 1,
+        "stabilityCents": 0.8,
+        "octaveFixed": true
+      },
+      {
+        "startSec": 28.36,
+        "durSec": 0.07,
+        "f0": 449.99,
+        "midi": 69.39,
+        "midiRounded": 69,
+        "cents": 39,
+        "voicedRatio": 1,
+        "stabilityCents": 0.2
+      },
+      {
+        "startSec": 29.56,
+        "durSec": 0.06,
+        "f0": 529.57,
+        "midi": 72.21,
+        "midiRounded": 72,
+        "cents": 21,
+        "voicedRatio": 1,
+        "stabilityCents": 0.1
+      }
+    ],
+    "stats": {
+      "frames": 3001,
+      "hopSec": 0.01,
+      "voicedFrames": 1871,
+      "rawNotes": 92,
+      "notes": 90,
+      "avgNoteSec": 0.112
+    }
+  },
+  "timelineKind": "逐字",
+  "charNotes": [
+    {
+      "text": "R",
+      "startSec": 0.15,
+      "durSec": 0.16,
+      "midi": 62.36,
+      "midiRounded": 62,
+      "f0": 305.84,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 0.14,
+          "durSec": 0.09,
+          "midiRounded": 65
+        },
+        {
+          "startSec": 0.27,
+          "durSec": 0.06,
+          "midiRounded": 58
+        }
+      ]
+    },
+    {
+      "text": "e",
+      "startSec": 0.31,
+      "durSec": 0.3,
+      "midi": 59.13,
+      "midiRounded": 59,
+      "f0": 248.88,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 0.33,
+          "durSec": 0.23,
+          "midiRounded": 59
+        }
+      ]
+    },
+    {
+      "text": "all",
+      "startSec": 0.61,
+      "durSec": 0.24,
+      "midi": 59.84,
+      "midiRounded": 60,
+      "f0": 259.26,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 0.64,
+          "durSec": 0.07,
+          "midiRounded": 60
+        }
+      ]
+    },
+    {
+      "text": "l",
+      "startSec": 0.85,
+      "durSec": 0.38,
+      "midi": 72.67,
+      "midiRounded": 73,
+      "f0": 573.86,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 0.88,
+          "durSec": 0.07,
+          "midiRounded": 67
+        },
+        {
+          "startSec": 1.13,
+          "durSec": 0.06,
+          "midiRounded": 79
+        }
+      ]
+    },
+    {
+      "text": "y",
+      "startSec": 1.23,
+      "durSec": 0.24,
+      "midi": 75.04,
+      "midiRounded": 75,
+      "f0": 649.87,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 1.2,
+          "durSec": 0.07,
+          "midiRounded": 69
+        },
+        {
+          "startSec": 1.29,
+          "durSec": 0.09,
+          "midiRounded": 80
+        }
+      ]
+    },
+    {
+      "text": "dee",
+      "startSec": 1.51,
+      "durSec": 2.02,
+      "midi": 72.2,
+      "midiRounded": 72,
+      "f0": 530.58,
+      "noteCount": 2,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 1.59,
+          "durSec": 0.06,
+          "midiRounded": 71
+        },
+        {
+          "startSec": 1.69,
+          "durSec": 0.06,
+          "midiRounded": 73
+        }
+      ]
+    },
+    {
+      "text": "l",
+      "startSec": 3.53,
+      "durSec": 0.18,
+      "midi": 54,
+      "midiRounded": 54,
+      "f0": 185.02,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 3.52,
+          "durSec": 0.12,
+          "midiRounded": 54
+        }
+      ]
+    },
+    {
+      "text": "i",
+      "startSec": 3.71,
+      "durSec": 0.26,
+      "midi": 55.98,
+      "midiRounded": 56,
+      "f0": 207.45,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 3.68,
+          "durSec": 0.1,
+          "midiRounded": 56
+        }
+      ]
+    },
+    {
+      "text": "n",
+      "startSec": 3.97,
+      "durSec": 0.28,
+      "midi": 54.3,
+      "midiRounded": 54,
+      "f0": 188.25,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 3.97,
+          "durSec": 0.1,
+          "midiRounded": 54
+        },
+        {
+          "startSec": 4.12,
+          "durSec": 0.14,
+          "midiRounded": 54
+        }
+      ]
+    },
+    {
+      "text": "gww",
+      "startSec": 4.25,
+      "durSec": 0.18,
+      "midi": 53.2,
+      "midiRounded": 53,
+      "f0": 176.6,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 4.26,
+          "durSec": 0.08,
+          "midiRounded": 53
+        }
+      ]
+    },
+    {
+      "text": "itt",
+      "startSec": 4.43,
+      "durSec": 0.32,
+      "midi": 53.77,
+      "midiRounded": 54,
+      "f0": 182.56,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 4.39,
+          "durSec": 0.2,
+          "midiRounded": 54
+        }
+      ]
+    },
+    {
+      "text": "h",
+      "startSec": 4.75,
+      "durSec": 0.14,
+      "midi": 61.24,
+      "midiRounded": 61,
+      "f0": 313.68,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 4.77,
+          "durSec": 0.06,
+          "midiRounded": 53
+        },
+        {
+          "startSec": 4.83,
+          "durSec": 0.06,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "t",
+      "startSec": 4.89,
+      "durSec": 0.12,
+      "midi": 54.43,
+      "midiRounded": 54,
+      "f0": 189.62,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 4.92,
+          "durSec": 0.1,
+          "midiRounded": 54
+        }
+      ]
+    },
+    {
+      "text": "h",
+      "startSec": 5.01,
+      "durSec": 0.58,
+      "midi": 50.66,
+      "midiRounded": 51,
+      "f0": 152.67,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 5.06,
+          "durSec": 0.22,
+          "midiRounded": 50
+        },
+        {
+          "startSec": 5.37,
+          "durSec": 0.07,
+          "midiRounded": 52
+        }
+      ]
+    },
+    {
+      "text": "ecc",
+      "startSec": 6.39,
+      "durSec": 0.32,
+      "midi": 49.57,
+      "midiRounded": 50,
+      "f0": 143.26,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 6.53,
+          "durSec": 0.07,
+          "midiRounded": 50
+        }
+      ]
+    },
+    {
+      "text": "u",
+      "startSec": 6.71,
+      "durSec": 0.26,
+      "midi": 55.04,
+      "midiRounded": 55,
+      "f0": 196.59,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 6.62,
+          "durSec": 0.22,
+          "midiRounded": 54
+        },
+        {
+          "startSec": 6.84,
+          "durSec": 0.15,
+          "midiRounded": 56
+        }
+      ]
+    },
+    {
+      "text": "p滚滚",
+      "startSec": 6.97,
+      "durSec": 0.6,
+      "midi": 57.16,
+      "midiRounded": 57,
+      "f0": 222.07,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 6.99,
+          "durSec": 0.12,
+          "midiRounded": 57
+        }
+      ]
+    },
+    {
+      "text": "thh",
+      "startSec": 7.57,
+      "durSec": 0.38,
+      "midi": 54.3,
+      "midiRounded": 54,
+      "f0": 188.18,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 7.66,
+          "durSec": 0.28,
+          "midiRounded": 54
+        }
+      ]
+    },
+    {
+      "text": "att",
+      "startSec": 7.95,
+      "durSec": 0.46,
+      "midi": 42.93,
+      "midiRounded": 43,
+      "f0": 97.6,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 7.94,
+          "durSec": 0.06,
+          "midiRounded": 43
+        }
+      ]
+    },
+    {
+      "text": "n",
+      "startSec": 8.41,
+      "durSec": 0.28,
+      "midi": 50.46,
+      "midiRounded": 50,
+      "f0": 150.77,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 8.38,
+          "durSec": 0.24,
+          "midiRounded": 50
+        }
+      ]
+    },
+    {
+      "text": "o",
+      "startSec": 8.69,
+      "durSec": 0.6,
+      "midi": 52.27,
+      "midiRounded": 52,
+      "f0": 167.43,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 9.04,
+          "durSec": 0.12,
+          "midiRounded": 52
+        }
+      ]
+    },
+    {
+      "text": "w",
+      "startSec": 9.29,
+      "durSec": 0.12,
+      "midi": 57.66,
+      "midiRounded": 58,
+      "f0": 228.49,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 9.26,
+          "durSec": 0.06,
+          "midiRounded": 58
+        }
+      ]
+    },
+    {
+      "text": "w",
+      "startSec": 9.41,
+      "durSec": 0.14,
+      "midi": 59.31,
+      "midiRounded": 59,
+      "f0": 251.43,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 9.32,
+          "durSec": 0.19,
+          "midiRounded": 59
+        }
+      ]
+    },
+    {
+      "text": "e",
+      "startSec": 9.55,
+      "durSec": 0.24,
+      "midi": 54.49,
+      "midiRounded": 54,
+      "f0": 190.28,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 9.55,
+          "durSec": 0.18,
+          "midiRounded": 54
+        }
+      ]
+    },
+    {
+      "text": "lll",
+      "startSec": 9.89,
+      "durSec": 0.26,
+      "midi": 53.11,
+      "midiRounded": 53,
+      "f0": 175.72,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 9.92,
+          "durSec": 0.16,
+          "midiRounded": 53
+        }
+      ]
+    },
+    {
+      "text": "S",
+      "startSec": 10.15,
+      "durSec": 0.1,
+      "midi": 50.33,
+      "midiRounded": 50,
+      "f0": 149.62,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 10.1,
+          "durSec": 0.12,
+          "midiRounded": 50
+        }
+      ]
+    },
+    {
+      "text": "o",
+      "startSec": 10.25,
+      "durSec": 0.12,
+      "midi": 51.78,
+      "midiRounded": 52,
+      "f0": 162.77,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 10.22,
+          "durSec": 0.14,
+          "midiRounded": 52
+        }
+      ]
+    },
+    {
+      "text": "g",
+      "startSec": 10.37,
+      "durSec": 1.06,
+      "midi": 53.51,
+      "midiRounded": 54,
+      "f0": 214.46,
+      "noteCount": 5,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 10.36,
+          "durSec": 0.06,
+          "midiRounded": 50
+        },
+        {
+          "startSec": 10.44,
+          "durSec": 0.18,
+          "midiRounded": 62
+        },
+        {
+          "startSec": 10.65,
+          "durSec": 0.08,
+          "midiRounded": 76
+        },
+        {
+          "startSec": 10.73,
+          "durSec": 0.28,
+          "midiRounded": 48
+        },
+        {
+          "startSec": 11.01,
+          "durSec": 0.23,
+          "midiRounded": 47
+        }
+      ]
+    },
+    {
+      "text": "u",
+      "startSec": 11.43,
+      "durSec": 0.12,
+      "midi": 48.28,
+      "midiRounded": 48,
+      "f0": 132.91,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 11.39,
+          "durSec": 0.09,
+          "midiRounded": 48
+        }
+      ]
+    },
+    {
+      "text": "y",
+      "startSec": 11.55,
+      "durSec": 1,
+      "midi": 58.59,
+      "midiRounded": 59,
+      "f0": 301.08,
+      "noteCount": 5,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 11.52,
+          "durSec": 0.16,
+          "midiRounded": 50
+        },
+        {
+          "startSec": 11.78,
+          "durSec": 0.1,
+          "midiRounded": 44
+        },
+        {
+          "startSec": 12.04,
+          "durSec": 0.12,
+          "midiRounded": 73
+        },
+        {
+          "startSec": 12.26,
+          "durSec": 0.06,
+          "midiRounded": 71
+        },
+        {
+          "startSec": 12.5,
+          "durSec": 0.07,
+          "midiRounded": 65
+        }
+      ]
+    },
+    {
+      "text": "stt",
+      "startSec": 12.61,
+      "durSec": 0.72,
+      "midi": 70.32,
+      "midiRounded": 70,
+      "f0": 474.92,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 12.63,
+          "durSec": 0.07,
+          "midiRounded": 70
+        }
+      ]
+    },
+    {
+      "text": "h",
+      "startSec": 13.33,
+      "durSec": 0.14,
+      "midi": 69.07,
+      "midiRounded": 69,
+      "f0": 441.69,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 13.38,
+          "durSec": 0.06,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "eyy",
+      "startSec": 13.47,
+      "durSec": 0.38,
+      "midi": 58.22,
+      "midiRounded": 58,
+      "f0": 236.09,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 13.58,
+          "durSec": 0.11,
+          "midiRounded": 58
+        }
+      ]
+    },
+    {
+      "text": "'",
+      "startSec": 13.85,
+      "durSec": 0.34,
+      "midi": 58.98,
+      "midiRounded": 59,
+      "f0": 246.64,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 13.69,
+          "durSec": 0.39,
+          "midiRounded": 59
+        }
+      ]
+    },
+    {
+      "text": "r",
+      "startSec": 14.19,
+      "durSec": 0.18,
+      "midi": 57.8,
+      "midiRounded": 58,
+      "f0": 230.48,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 14.2,
+          "durSec": 0.09,
+          "midiRounded": 58
+        },
+        {
+          "startSec": 14.29,
+          "durSec": 0.07,
+          "midiRounded": 57
+        }
+      ]
+    },
+    {
+      "text": "e",
+      "startSec": 14.37,
+      "durSec": 0.18,
+      "midi": 52.67,
+      "midiRounded": 53,
+      "f0": 171.31,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 14.4,
+          "durSec": 0.16,
+          "midiRounded": 53
+        }
+      ]
+    },
+    {
+      "text": "goo",
+      "startSec": 14.55,
+      "durSec": 0.54,
+      "midi": 52.22,
+      "midiRounded": 52,
+      "f0": 166.94,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 14.83,
+          "durSec": 0.17,
+          "midiRounded": 52
+        }
+      ]
+    },
+    {
+      "text": "i",
+      "startSec": 15.09,
+      "durSec": 0.24,
+      "midi": 51.19,
+      "midiRounded": 51,
+      "f0": 157.28,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 15.11,
+          "durSec": 0.06,
+          "midiRounded": 51
+        }
+      ]
+    },
+    {
+      "text": "ngg",
+      "startSec": 15.33,
+      "durSec": 0.54,
+      "midi": 53.43,
+      "midiRounded": 53,
+      "f0": 179.03,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 15.65,
+          "durSec": 0.12,
+          "midiRounded": 53
+        }
+      ]
+    },
+    {
+      "text": "t",
+      "startSec": 15.87,
+      "durSec": 0.24,
+      "midi": 50.07,
+      "midiRounded": 50,
+      "f0": 148.09,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 15.85,
+          "durSec": 0.16,
+          "midiRounded": 51
+        },
+        {
+          "startSec": 16.06,
+          "durSec": 0.06,
+          "midiRounded": 47
+        }
+      ]
+    },
+    {
+      "text": "o",
+      "startSec": 16.11,
+      "durSec": 0.16,
+      "midi": 48.43,
+      "midiRounded": 48,
+      "f0": 134.1,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 16.12,
+          "durSec": 0.11,
+          "midiRounded": 48
+        }
+      ]
+    },
+    {
+      "text": "b",
+      "startSec": 16.27,
+      "durSec": 0.24,
+      "midi": 67.34,
+      "midiRounded": 67,
+      "f0": 399.71,
+      "noteCount": 1,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 16.34,
+          "durSec": 0.07,
+          "midiRounded": 67
+        }
+      ]
+    },
+    {
+      "text": "e",
+      "startSec": 17.05,
+      "durSec": 0.66,
+      "midi": 59.88,
+      "midiRounded": 60,
+      "f0": 260.11,
+      "noteCount": 2,
+      "chars": 1,
+      "notes": [
+        {
+          "startSec": 17.15,
+          "durSec": 0.31,
+          "midiRounded": 60
+        },
+        {
+          "startSec": 17.55,
+          "durSec": 0.06,
+          "midiRounded": 61
+        }
+      ]
+    },
+    {
+      "text": "bee",
+      "startSec": 17.71,
+      "durSec": 0.58,
+      "midi": 69.58,
+      "midiRounded": 70,
+      "f0": 459.24,
+      "noteCount": 2,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 17.68,
+          "durSec": 0.08,
+          "midiRounded": 65
+        },
+        {
+          "startSec": 17.84,
+          "durSec": 0.24,
+          "midiRounded": 71
+        }
+      ]
+    },
+    {
+      "text": "okk",
+      "startSec": 18.55,
+      "durSec": 0.46,
+      "midi": 74.03,
+      "midiRounded": 74,
+      "f0": 611.75,
+      "noteCount": 2,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 18.66,
+          "durSec": 0.06,
+          "midiRounded": 79
+        },
+        {
+          "startSec": 18.74,
+          "durSec": 0.06,
+          "midiRounded": 69
+        }
+      ]
+    },
+    {
+      "text": "foo",
+      "startSec": 26.78,
+      "durSec": 0.41,
+      "midi": 71.71,
+      "midiRounded": 72,
+      "f0": 514.56,
+      "noteCount": 1,
+      "chars": 3,
+      "notes": [
+        {
+          "startSec": 26.77,
+          "durSec": 0.06,
+          "midiRounded": 72
+        }
+      ]
+    }
+  ],
+  "instrumentalWarning": null,
+  "balanceWarning": null,
+  "originalVocal": {
+    "ratioDb": -1.52,
+    "energySharePct": 79.57,
+    "vocalSharePct": 79.57,
+    "vocalP95Dbfs": -21.3,
+    "activeFrames": 486,
+    "balanceSource": "original",
+    "balanceTargetDb": -1.52
+  },
+  "reuseWarning": null,
+  "baselinePath": "D:\\timelydocument\\hust_haikerson\\jamroom-oneline\\output\\song\\batch\\BV13FC-baseline.wav",
+  "timings": {
+    "scanMs": 361,
+    "planMs": 1481,
+    "renderMs": 10512,
+    "postMs": 4716
+  },
+  "contour": {
+    "pairs": 45,
+    "distorted": 1,
+    "octaveJumps": 1,
+    "worstSemitones": 12
+  },
+  "timbre": {
+    "samples": 46,
+    "median": 0.335,
+    "p90": 0.588,
+    "worst": 1.115,
+    "medianSmallShift": 0.339,
+    "nSmall": 28,
+    "medianLargeShift": 0.335,
+    "nLarge": 18
+  },
+  "polishDelta": 0.465,
+  "polishDeltaDb": {
+    "medianDb": 0.831,
+    "p90Db": 1.209,
+    "frames": 763
+  },
+  "ltasEqDelta": {
+    "medianDb": 1.751,
+    "p90Db": 1.791,
+    "frames": 862
+  },
+  "ltasEq": {
+    "enabled": true,
+    "lowShelf": {
+      "fc": 150,
+      "gainDb": -4,
+      "S": 0.7,
+      "residualDb": 11.87
+    },
+    "bands": [
+      {
+        "fc": 125,
+        "gainDb": -2.7,
+        "residualDb": 3.59
+      },
+      {
+        "fc": 250,
+        "gainDb": -1.2,
+        "residualDb": 1.6
+      },
+      {
+        "fc": 500,
+        "gainDb": 0,
+        "residualDb": 0
+      },
+      {
+        "fc": 1000,
+        "gainDb": 3,
+        "residualDb": -6.46
+      },
+      {
+        "fc": 2000,
+        "gainDb": 0.84,
+        "residualDb": -1.12
+      },
+      {
+        "fc": 4000,
+        "gainDb": -0.43,
+        "residualDb": 0.58
+      },
+      {
+        "fc": 8000,
+        "gainDb": -4,
+        "residualDb": 6.55
+      }
+    ],
+    "appliedBands": 6,
+    "totalGainAbs": 12.17
+  },
+  "peakLimit": 0.98,
+  "accompanimentPeak": 0.1,
+  "accompanimentOverLimit": false,
+  "ltas": {
+    "rmseDb": 4.74,
+    "tiltDb": -3.79,
+    "corr": 0.859
+  },
+  "beyondAccompaniment": 0,
+  "sourceConsistency": {
+    "adjacentJumpDb": 0.07,
+    "switchRatio": 0.04,
+    "sourceDeviationDb": [
+      1.58,
+      3.41,
+      1.67,
+      1.67
+    ]
+  },
+  "syllableLevels": {
+    "targetRms": 0.12589,
+    "gainMinDb": 0,
+    "gainMedianDb": 0,
+    "gainMaxDb": 0,
+    "maxDbLimit": 10
+  },
+  "renderAttempts": 99,
+  "renderSynthMs": 10398,
+  "notes": 46,
+  "filled": 46,
+  "skipped": 0,
+  "retried": 15,
+  "sameSourcePreference": {
+    "applied": 25,
+    "gapSec": 0.15
+  },
+  "sustain": {
+    "notes": 0,
+    "totalSec": 0,
+    "maxSec": 0.1,
+    "checks": null
+  },
+  "prePolish": {
+    "vocalRms": 0.13016,
+    "vocalEnergy": 0.008827
+  },
+  "skipReasons": [],
+  "duplicatedSyllables": 0,
+  "highpassHz": 53.7,
+  "vocalOctave": {
+    "shift": -1,
+    "coverage": 45,
+    "freshFill": 45,
+    "predictedReuse": 0
+  },
+  "stretch": {
+    "inRange": 25,
+    "sustained": 21,
+    "overCompressed": 0,
+    "total": 46
+  },
+  "peakGain": 1,
+  "gainFloor": 1,
+  "overallScaled": false,
+  "normScale": 1,
+  "balance": {
+    "mode": "share",
+    "targetSharePct": 79.57,
+    "achievedSharePct": 79.57,
+    "errorPct": 0,
+    "frameRatioDb": 17.43,
+    "frameRatioP50Db": 9.27,
+    "frameRatioMaxDb": 24.01,
+    "frameRatioTargetDb": 15.23,
+    "frameRatioTargetP50Db": -1.52,
+    "guardMetric": "p90",
+    "frameDeviationDb": 2.19,
+    "guardDb": 3,
+    "limitedBy": "share",
+    "guardExcessDb": 0,
+    "gainDb": -6.88,
+    "source": "original",
+    "energyCap": null
+  },
+  "levels": {
+    "vocalRms": 0.0473,
+    "accompRms": 0.0179,
+    "vocalOverAccompDb": 17.43,
+    "vocalSharePct": 79.57,
+    "targetRatioDb": null,
+    "fallbackDb": 6
+  },
+  "peak": 0.332,
+  "accompanimentMaxSampleDiff": 1.4901161193847656e-8,
+  "pitch": {
+    "medianCents": 1.26,
+    "maxCents": 21.62,
+    "measured": 46
+  },
+  "rows": [
+    {
+      "note": 0,
+      "startSec": 0.15,
+      "durSec": 0.152,
+      "target": 149.9,
+      "srcF0": 182.1,
+      "shift": -3.4,
+      "srcDurSec": 0.18,
+      "stretch": 0.84,
+      "srcStartSample": 668997,
+      "srcEndSample": 676935,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -1.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.396,
+      "text": "在"
+    },
+    {
+      "note": 1,
+      "startSec": 0.31,
+      "durSec": 0.285,
+      "target": 124.4,
+      "srcF0": 142.6,
+      "shift": -2.4,
+      "srcDurSec": 0.24,
+      "stretch": 1.19,
+      "srcStartSample": 2770362,
+      "srcEndSample": 2780946,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 56.4,
+      "errCents": -4.4,
+      "candidatesTried": 7,
+      "coreRms": 0.12589,
+      "timbreDist": 0.386,
+      "text": "联"
+    },
+    {
+      "note": 2,
+      "startSec": 0.61,
+      "durSec": 0.228,
+      "target": 129.6,
+      "srcF0": 132.2,
+      "shift": -0.3,
+      "srcDurSec": 0.22,
+      "stretch": 1.04,
+      "srcStartSample": 55125,
+      "srcEndSample": 64827,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 27.4,
+      "errCents": 11.1,
+      "candidatesTried": 2,
+      "coreRms": 0.12589,
+      "timbreDist": 0.27,
+      "text": "买"
+    },
+    {
+      "note": 3,
+      "startSec": 0.85,
+      "durSec": 0.361,
+      "target": 271.9,
+      "srcF0": 230.3,
+      "shift": 2.9,
+      "srcDurSec": 0.22,
+      "stretch": 1.64,
+      "srcStartSample": 3969,
+      "srcEndSample": 13671,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.4,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.339,
+      "text": "我"
+    },
+    {
+      "note": 4,
+      "startSec": 1.23,
+      "durSec": 0.228,
+      "target": 311.8,
+      "srcF0": 289.2,
+      "shift": 1.3,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 572859,
+      "srcEndSample": 581679,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.244,
+      "text": "奶"
+    },
+    {
+      "note": 5,
+      "startSec": 1.51,
+      "durSec": 1.919,
+      "target": 264.7,
+      "srcF0": 218.6,
+      "shift": 3.3,
+      "srcDurSec": 0.9,
+      "stretch": 2.13,
+      "srcStartSample": 748377,
+      "srcEndSample": 788067,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.3,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 1.115,
+      "text": "棉裤棉袄"
+    },
+    {
+      "note": 6,
+      "startSec": 3.53,
+      "durSec": 0.171,
+      "target": 92.5,
+      "srcF0": 100.5,
+      "shift": -1.4,
+      "srcDurSec": 0.2,
+      "stretch": 0.85,
+      "srcStartSample": 3444651,
+      "srcEndSample": 3453471,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -6.6,
+      "candidatesTried": 2,
+      "coreRms": 0.12589,
+      "timbreDist": 0.426,
+      "text": "底"
+    },
+    {
+      "note": 7,
+      "startSec": 3.71,
+      "durSec": 0.247,
+      "target": 103.7,
+      "srcF0": 114.5,
+      "shift": -1.7,
+      "srcDurSec": 0.24,
+      "stretch": 1.03,
+      "srcStartSample": 3242232,
+      "srcEndSample": 3252816,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 11.1,
+      "candidatesTried": 2,
+      "coreRms": 0.12589,
+      "timbreDist": 0.07,
+      "text": "题"
+    },
+    {
+      "note": 8,
+      "startSec": 3.97,
+      "durSec": 0.266,
+      "target": 94.1,
+      "srcF0": 122.2,
+      "shift": -4.5,
+      "srcDurSec": 0.24,
+      "stretch": 1.11,
+      "srcStartSample": 3731301,
+      "srcEndSample": 3741885,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 1.5,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.335,
+      "text": "中"
+    },
+    {
+      "note": 9,
+      "startSec": 4.25,
+      "durSec": 0.171,
+      "target": 88.3,
+      "srcF0": 130.7,
+      "shift": -6.8,
+      "srcDurSec": 0.145,
+      "stretch": 1.18,
+      "srcStartSample": 3957975,
+      "srcEndSample": 3964370,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 13.9,
+      "candidatesTried": 9,
+      "coreRms": 0.12589,
+      "timbreDist": 0.204,
+      "text": "备"
+    },
+    {
+      "note": 10,
+      "startSec": 4.43,
+      "durSec": 0.304,
+      "target": 91.3,
+      "srcF0": 112.9,
+      "shift": -3.7,
+      "srcDurSec": 0.24,
+      "stretch": 1.27,
+      "srcStartSample": 1443834,
+      "srcEndSample": 1454418,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 4.9,
+      "candidatesTried": 8,
+      "coreRms": 0.12589,
+      "timbreDist": 0.722,
+      "text": "群"
+    },
+    {
+      "note": 11,
+      "startSec": 4.75,
+      "durSec": 0.133,
+      "target": 140.5,
+      "srcF0": 185.1,
+      "shift": -4.8,
+      "srcDurSec": 0.14,
+      "stretch": 0.95,
+      "srcStartSample": 3860073,
+      "srcEndSample": 3866247,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 27.4,
+      "errCents": 4.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.181,
+      "text": "发"
+    },
+    {
+      "note": 12,
+      "startSec": 4.89,
+      "durSec": 0.114,
+      "target": 94.8,
+      "srcF0": 142.1,
+      "shift": -7,
+      "srcDurSec": 0.14,
+      "stretch": 0.81,
+      "srcStartSample": 3516093,
+      "srcEndSample": 3522267,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.1,
+      "candidatesTried": 10,
+      "coreRms": 0.12589,
+      "timbreDist": 0.507,
+      "text": "网"
+    },
+    {
+      "note": 13,
+      "startSec": 5.01,
+      "durSec": 0.551,
+      "target": 76.3,
+      "srcF0": 81.8,
+      "shift": -1.2,
+      "srcDurSec": 0.24,
+      "stretch": 2.3,
+      "srcStartSample": 1279782,
+      "srcEndSample": 1290366,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 91.3,
+      "errCents": 15.8,
+      "candidatesTried": 6,
+      "coreRms": 0.12589,
+      "timbreDist": 0.625,
+      "text": "城"
+    },
+    {
+      "note": 14,
+      "startSec": 6.39,
+      "durSec": 0.304,
+      "target": 71.6,
+      "srcF0": 80.3,
+      "shift": -2,
+      "srcDurSec": 0.24,
+      "stretch": 1.27,
+      "srcStartSample": 1508220,
+      "srcEndSample": 1518804,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 21.6,
+      "candidatesTried": 10,
+      "coreRms": 0.12589,
+      "timbreDist": 0.485,
+      "text": "月"
+    },
+    {
+      "note": 15,
+      "startSec": 6.71,
+      "durSec": 0.247,
+      "target": 98.2,
+      "srcF0": 97.1,
+      "shift": 0.2,
+      "srcDurSec": 0.24,
+      "stretch": 1.03,
+      "srcStartSample": 3865365,
+      "srcEndSample": 3875949,
+      "sourceIndex": 3,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -3.1,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.367,
+      "text": "炉"
+    },
+    {
+      "note": 16,
+      "startSec": 6.97,
+      "durSec": 0.57,
+      "target": 111,
+      "srcF0": 111.3,
+      "shift": 0,
+      "srcDurSec": 0.24,
+      "stretch": 2.38,
+      "srcStartSample": 2124738,
+      "srcEndSample": 2135322,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -5.5,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.345,
+      "text": "业"
+    },
+    {
+      "note": 17,
+      "startSec": 7.57,
+      "durSec": 0.361,
+      "target": 94.1,
+      "srcF0": 156.2,
+      "shift": -8.8,
+      "srcDurSec": 0.24,
+      "stretch": 1.5,
+      "srcStartSample": 544635,
+      "srcEndSample": 555219,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 3.6,
+      "candidatesTried": 4,
+      "coreRms": 0.12589,
+      "timbreDist": 0.26,
+      "text": "他"
+    },
+    {
+      "note": 18,
+      "startSec": 7.95,
+      "durSec": 0.437,
+      "target": 97.6,
+      "srcF0": 103,
+      "shift": -0.9,
+      "srcDurSec": 0.16,
+      "stretch": 2.73,
+      "srcStartSample": 1325646,
+      "srcEndSample": 1332702,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -7.9,
+      "candidatesTried": 2,
+      "coreRms": 0.12589,
+      "timbreDist": 0.301,
+      "text": "面"
+    },
+    {
+      "note": 19,
+      "startSec": 8.41,
+      "durSec": 0.266,
+      "target": 150.8,
+      "srcF0": 183.9,
+      "shift": -3.4,
+      "srcDurSec": 0.18,
+      "stretch": 1.48,
+      "srcStartSample": 650475,
+      "srcEndSample": 658413,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.5,
+      "candidatesTried": 3,
+      "coreRms": 0.12589,
+      "timbreDist": 0.301,
+      "text": "毛"
+    },
+    {
+      "note": 20,
+      "startSec": 8.69,
+      "durSec": 0.57,
+      "target": 167.4,
+      "srcF0": 176.7,
+      "shift": -0.9,
+      "srcDurSec": 0.2,
+      "stretch": 2.85,
+      "srcStartSample": 801297,
+      "srcEndSample": 810117,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.157,
+      "text": "里"
+    },
+    {
+      "note": 21,
+      "startSec": 9.29,
+      "durSec": 0.114,
+      "target": 228.5,
+      "srcF0": 223.8,
+      "shift": 0.4,
+      "srcDurSec": 0.14,
+      "stretch": 0.81,
+      "srcStartSample": 233289,
+      "srcEndSample": 239463,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 39,
+      "errCents": -0.4,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.303,
+      "text": "病"
+    },
+    {
+      "note": 22,
+      "startSec": 9.41,
+      "durSec": 0.133,
+      "target": 251.4,
+      "srcF0": 206.6,
+      "shift": 3.4,
+      "srcDurSec": 0.14,
+      "stretch": 0.95,
+      "srcStartSample": 2333772,
+      "srcEndSample": 2339946,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -4.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.588,
+      "text": "今"
+    },
+    {
+      "note": 23,
+      "startSec": 9.55,
+      "durSec": 0.228,
+      "target": 190.3,
+      "srcF0": 212.5,
+      "shift": -1.9,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 468783,
+      "srcEndSample": 477603,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.254,
+      "text": "老"
+    },
+    {
+      "note": 24,
+      "startSec": 9.89,
+      "durSec": 0.247,
+      "target": 175.7,
+      "srcF0": 210.8,
+      "shift": -3.2,
+      "srcDurSec": 0.22,
+      "stretch": 1.12,
+      "srcStartSample": 1263906,
+      "srcEndSample": 1273608,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 3.3,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.281,
+      "text": "谷"
+    },
+    {
+      "note": 25,
+      "startSec": 10.15,
+      "durSec": 0.095,
+      "target": 149.7,
+      "srcF0": 147.4,
+      "shift": 0.3,
+      "srcDurSec": 0.1,
+      "stretch": 0.95,
+      "srcStartSample": 3562839,
+      "srcEndSample": 3567249,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -7.7,
+      "candidatesTried": 2,
+      "coreRms": 0.12589,
+      "timbreDist": 0.149,
+      "text": "它"
+    },
+    {
+      "note": 26,
+      "startSec": 10.25,
+      "durSec": 0.114,
+      "target": 162.7,
+      "srcF0": 185.3,
+      "shift": -2.2,
+      "srcDurSec": 0.14,
+      "stretch": 0.81,
+      "srcStartSample": 493479,
+      "srcEndSample": 499653,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -0.8,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.202,
+      "text": "是"
+    },
+    {
+      "note": 27,
+      "startSec": 10.37,
+      "durSec": 1.007,
+      "target": 179.8,
+      "srcF0": 181.9,
+      "shift": -0.2,
+      "srcDurSec": 0.455,
+      "stretch": 2.21,
+      "srcStartSample": 2265858,
+      "srcEndSample": 2285924,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 1.4,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.342,
+      "text": "司"
+    },
+    {
+      "note": 28,
+      "startSec": 11.43,
+      "durSec": 0.114,
+      "target": 132.9,
+      "srcF0": 198.4,
+      "shift": -6.9,
+      "srcDurSec": 0.12,
+      "stretch": 0.95,
+      "srcStartSample": 788067,
+      "srcEndSample": 793359,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.3,
+      "candidatesTried": 6,
+      "coreRms": 0.12589,
+      "timbreDist": 0.402,
+      "text": "在"
+    },
+    {
+      "note": 29,
+      "startSec": 11.55,
+      "durSec": 0.95,
+      "target": 241.2,
+      "srcF0": 223.4,
+      "shift": 1.3,
+      "srcDurSec": 0.24,
+      "stretch": 3.96,
+      "srcStartSample": 748377,
+      "srcEndSample": 758961,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.1,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.184,
+      "text": "棉"
+    },
+    {
+      "note": 30,
+      "startSec": 12.61,
+      "durSec": 0.684,
+      "target": 474.9,
+      "srcF0": 375.4,
+      "shift": 4.1,
+      "srcDurSec": 0.2,
+      "stretch": 3.42,
+      "srcStartSample": 2108862,
+      "srcEndSample": 2117682,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 1.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.345,
+      "text": "有"
+    },
+    {
+      "note": 31,
+      "startSec": 13.33,
+      "durSec": 0.133,
+      "target": 441.8,
+      "srcF0": 418.8,
+      "shift": 0.9,
+      "srcDurSec": 0.12,
+      "stretch": 1.11,
+      "srcStartSample": 934920,
+      "srcEndSample": 940212,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 1.1,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.372,
+      "text": "问"
+    },
+    {
+      "note": 32,
+      "startSec": 13.47,
+      "durSec": 0.361,
+      "target": 236.1,
+      "srcF0": 228.1,
+      "shift": 0.6,
+      "srcDurSec": 0.22,
+      "stretch": 1.64,
+      "srcStartSample": 2965284,
+      "srcEndSample": 2974986,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.5,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.167,
+      "text": "热"
+    },
+    {
+      "note": 33,
+      "startSec": 13.85,
+      "durSec": 0.323,
+      "target": 246.7,
+      "srcF0": 214.7,
+      "shift": 2.4,
+      "srcDurSec": 0.24,
+      "stretch": 1.35,
+      "srcStartSample": 1556730,
+      "srcEndSample": 1567314,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 27.4,
+      "errCents": 0.9,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.453,
+      "text": "部"
+    },
+    {
+      "note": 34,
+      "startSec": 14.19,
+      "durSec": 0.171,
+      "target": 230.4,
+      "srcF0": 211.2,
+      "shift": 1.5,
+      "srcDurSec": 0.18,
+      "stretch": 0.95,
+      "srcStartSample": 825111,
+      "srcEndSample": 833049,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -1.3,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.407,
+      "text": "调"
+    },
+    {
+      "note": 35,
+      "startSec": 14.37,
+      "durSec": 0.171,
+      "target": 171.3,
+      "srcF0": 168.6,
+      "shift": 0.3,
+      "srcDurSec": 0.16,
+      "stretch": 1.07,
+      "srcStartSample": 422037,
+      "srcEndSample": 429093,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 62.2,
+      "errCents": 2.8,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.175,
+      "text": "暖"
+    },
+    {
+      "note": 36,
+      "startSec": 14.55,
+      "durSec": 0.513,
+      "target": 166.9,
+      "srcF0": 167.2,
+      "shift": 0,
+      "srcDurSec": 0.22,
+      "stretch": 2.33,
+      "srcStartSample": 223587,
+      "srcEndSample": 233289,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.7,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.388,
+      "text": "多"
+    },
+    {
+      "note": 37,
+      "startSec": 15.09,
+      "durSec": 0.228,
+      "target": 157.3,
+      "srcF0": 207.2,
+      "shift": -4.8,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 165375,
+      "srcEndSample": 174195,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 4.1,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.195,
+      "text": "谷"
+    },
+    {
+      "note": 38,
+      "startSec": 15.33,
+      "durSec": 0.513,
+      "target": 179,
+      "srcF0": 219.7,
+      "shift": -3.5,
+      "srcDurSec": 0.24,
+      "stretch": 2.14,
+      "srcStartSample": 732501,
+      "srcEndSample": 743085,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.2,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.283,
+      "text": "的"
+    },
+    {
+      "note": 39,
+      "startSec": 15.87,
+      "durSec": 0.228,
+      "target": 147.4,
+      "srcF0": 155.6,
+      "shift": -0.9,
+      "srcDurSec": 0.24,
+      "stretch": 0.95,
+      "srcStartSample": 205065,
+      "srcEndSample": 215649,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 62.2,
+      "errCents": -14.1,
+      "candidatesTried": 4,
+      "coreRms": 0.12589,
+      "timbreDist": 0.23,
+      "text": "体"
+    },
+    {
+      "note": 40,
+      "startSec": 16.11,
+      "durSec": 0.152,
+      "target": 134.1,
+      "srcF0": 205.6,
+      "shift": -7.4,
+      "srcDurSec": 0.18,
+      "stretch": 0.84,
+      "srcStartSample": 608139,
+      "srcEndSample": 616077,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": -0.1,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.284,
+      "text": "啊"
+    },
+    {
+      "note": 41,
+      "startSec": 16.27,
+      "durSec": 0.228,
+      "target": 399.8,
+      "srcF0": 336.9,
+      "shift": 3,
+      "srcDurSec": 0.2,
+      "stretch": 1.14,
+      "srcStartSample": 965790,
+      "srcEndSample": 974610,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.5,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.443,
+      "text": "这"
+    },
+    {
+      "note": 42,
+      "startSec": 17.05,
+      "durSec": 0.627,
+      "target": 259.8,
+      "srcF0": 257.8,
+      "shift": 0.1,
+      "srcDurSec": 0.24,
+      "stretch": 2.61,
+      "srcStartSample": 581679,
+      "srcEndSample": 592263,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.4,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.306,
+      "text": "都"
+    },
+    {
+      "note": 43,
+      "startSec": 17.71,
+      "durSec": 0.551,
+      "target": 455,
+      "srcF0": 297,
+      "shift": 7.4,
+      "srcDurSec": 0.24,
+      "stretch": 2.3,
+      "srcStartSample": 842751,
+      "srcEndSample": 853335,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 10,
+      "errCents": 0.7,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.282,
+      "text": "冷"
+    },
+    {
+      "note": 44,
+      "startSec": 18.55,
+      "durSec": 0.437,
+      "target": 588.3,
+      "srcF0": 425.7,
+      "shift": 5.6,
+      "srcDurSec": 0.24,
+      "stretch": 1.82,
+      "srcStartSample": 3765699,
+      "srcEndSample": 3776283,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 97.1,
+      "errCents": 0.4,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.569,
+      "text": "些"
+    },
+    {
+      "note": 45,
+      "startSec": 26.78,
+      "durSec": 0.389,
+      "target": 514.6,
+      "srcF0": 444.2,
+      "shift": 2.5,
+      "srcDurSec": 0.2,
+      "stretch": 1.95,
+      "srcStartSample": 3254580,
+      "srcEndSample": 3263400,
+      "sourceIndex": 0,
+      "trimmed": false,
+      "vowelOnsetMs": 114.5,
+      "errCents": 1.3,
+      "candidatesTried": 1,
+      "coreRms": 0.12589,
+      "timbreDist": 0.781,
+      "text": "究"
+    }
+  ]
+}
