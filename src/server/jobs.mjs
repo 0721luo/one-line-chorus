@@ -21,10 +21,7 @@ const messages = {
 };
 const stages = ['separate', 'transcribe', 'fill', 'splice', 'balance', 'mix', 'score'];
 // 首次用短片段的粗估，之后用本机各阶段的实际耗时修正。
-// 音符是渲染时从歌词/对齐结果生成的，曲库里 song.notes 是空的；
-// 用**词数**估计填充耗时更靠谱：实测《两只老虎》8 句 78 字 ≈ 154 秒，约 2 秒/字。
-const wordCount = song.words?.length ?? 0;
-const seconds = { separate: 0.2, transcribe: 2, fill: Math.max(15, wordCount * 2), splice: 0.1, balance: 0.1, mix: 0.2, score: 0.2 };
+const seconds = { separate: 0.2, transcribe: 2, fill: 15, splice: 0.1, balance: 0.1, mix: 0.2, score: 0.2 };
 const hints = {
   UNCLEAR: '声音过轻、缺少浊音或出现削波，请调整麦克风距离后重录。',
   PITCHY: '检测到明显变调，将按目标旋律重新合成。',
@@ -354,6 +351,10 @@ export function startJob(session, jobs) {
   if (session.job && !session.job.failure) return session.job.jobId;
   if (session.job) jobs.delete(session.job.jobId);
   const { sessionId, song, persons, audio, report } = session;
+  // 进度页的估计：音符是渲染时才生成的（曲库里 song.notes 是空的），所以用**词数**推。
+  // 实测《两只老虎》8 句 78 字 ≈ 154 秒，约 2 秒/字。早先写死 15 秒，
+  // 结果进度页显示"预计还需 14 秒"而实际跑了三分钟——这种估计比没有更伤。
+  seconds.fill = Math.max(15, (song.words?.length ?? 0) * 2);
   const jobId = 'j_' + randomUUID();
   const job = { sessionId, jobId, stage: stages[0], started: Date.now(), running: true };
   session.job = job;
