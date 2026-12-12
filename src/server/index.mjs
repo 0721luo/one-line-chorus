@@ -72,10 +72,13 @@ async function record(req, sessions) {
   } catch {
     throw invalid('录音表单格式错误。');
   }
-  const fields = ['sessionId', 'personId', 'audio'];
-  if ([...form.keys()].length !== fields.length || fields.some(k => !form.has(k))) {
-    throw invalid('请各提交一次会话编号、参与者编号和录音。');
+  // lineIndex 可选：逐句录音时带上，表示这次录的是这个人的第几句。
+  const required = ['sessionId', 'personId', 'audio'];
+  if (required.some(k => !form.has(k))) {
+    throw invalid('请提交会话编号、参与者编号和录音。');
   }
+  const unknown = [...form.keys()].filter(k => !required.includes(k) && k !== 'lineIndex');
+  if (unknown.length) throw invalid('表单包含未知字段。');
   const session = sessions.get(form.get('sessionId'));
   const id = form.get('personId');
   const audio = form.get('audio');
@@ -84,10 +87,15 @@ async function record(req, sessions) {
     throw new ApiError(415, 'UNSUPPORTED_AUDIO', '仅接受 audio/wav。', '请上传 WAV 格式的录音。');
   }
   if (audio.size > maxAudio) throw tooLarge();
+  const rawLine = form.get('lineIndex');
+  const lineIndex = rawLine === null ? undefined : Number(rawLine);
+  if (lineIndex !== undefined && (!Number.isInteger(lineIndex) || lineIndex < 0)) {
+    throw invalid('lineIndex 无效。');
+  }
   const analysis = await changeRecord(session, Number(id), {
     bytes: new Uint8Array(await audio.arrayBuffer()), analyze: analyzeRecording,
-  });
-  return recordResponse(Number(id), analysis);
+  }, lineIndex);
+  return { ...recordResponse(Number(id), analysis), lineIndex: lineIndex ?? null };
 }
 
 async function route(req, res, sessions) {

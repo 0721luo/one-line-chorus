@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import { decodeWav, encodeWav, resample } from '../core/voice/dsp.js';
 import { pitchTrack } from '../core/voice/pitch.js';
 import { transcribe, charsFromAlignment } from '../spike/transcribe.mjs';
 import { songFile } from './media.mjs';
-import { ApiError, recording } from './session.mjs';
+import { ApiError, recording, takesOf, allRecorded } from './session.mjs';
 
 const messages = {
   separate: '正在读取已分离的伴奏和原唱',
@@ -179,7 +180,17 @@ async function render({ song, persons, files, audio, report, sessionId }) {
   const units = song.words?.map(w => ({ text: w.text, start: w.startSec, end: w.endSec }));
   const chars = charsFromAlignment({ units }, notes);
   const voices = [];
-  for (const file of files) voices.push({ samples: samplesAtRate(await wav(file)) });
+  for (const list of files) {
+    // 同一个人分句录的素材**按句序拼成一条**：填充器只需要"这个人的音节池"，
+    // 不需要它们真的连续；拼接后时长变长、候选更丰富，复用率会下降。
+    const parts = [];
+    for (const f of (Array.isArray(list) ? list : [list])) parts.push(samplesAtRate(await wav(f)));
+    const total = parts.reduce((a, x) => a + x.length, 0);
+    const merged = new Float32Array(total);
+    let at = 0;
+    for (const x of parts) { merged.set(x, at); at += x.length; }
+    voices.push({ samples: merged });
+  }
 
   advance('fill');
   // 真正的多人管线：每人一条子时间线，各自填充，相加后统一响度。
@@ -331,8 +342,9 @@ export function recordResponse(personId, analysis) {
 }
 
 export function startJob(session, jobs) {
-  if (session.busy || session.records.size !== session.persons.length) {
-    throw new ApiError(409, 'NO_RECORDS', '还缺少可用录音。', '请等所有人录音通过后再生成。');
+  // 逐句录音后，"齐了"的定义变成：每个人负责的每一句都有可用录音
+  if (session.busy || !allRecorded(session)) {
+    throw new ApiError(409, 'NO_RECORDS', '还缺少可用录音。', '请把每个人负责的每一句都录完再生成。');
   }
   if (session.job && !session.job.failure) return session.job.jobId;
   if (session.job) jobs.delete(session.job.jobId);
@@ -341,7 +353,10 @@ export function startJob(session, jobs) {
   const job = { sessionId, jobId, stage: stages[0], started: Date.now(), running: true };
   session.job = job;
   jobs.set(jobId, job);
-  const files = persons.map(p => recording(session, p.id));
+  // 每个歌手可能有多个按句上传的文件：按句序收集，渲染时拼成他的素材池
+  const files = persons.map(p => takesOf(session, p.id)
+    .map(li => recording(session, p.id, li === null ? undefined : li))
+    .filter(f => fs.existsSync(f)));
   function advance(stage) {
     const now = Date.now();
     if (job.stage !== stage) {

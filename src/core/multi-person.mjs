@@ -246,6 +246,10 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
         positionCost: (person.samples.length / sr > 0.6 * (accompaniment.length / sr))
           ? (opts.positionCost ?? 6) : 0,
         clipDurationSec: accompaniment.length / sr,
+        // 速度旋钮：候选数与每音保留数越多越精细，但渲染次数线性上升。
+        // 《奇迹再现》12 句 3 人实测 153s（超了 90s 目标），这里默认收紧一档。
+        maxCandidates: opts.maxCandidates ?? 500,
+        keep: opts.keep ?? 64,
       },
     });
     if (r.ok === false) {

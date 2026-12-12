@@ -24,21 +24,34 @@ const analyses = {
   UNCLEAR: ['bad', '声音不清晰，请重录。']
 };
 const scores = { spectral: '频谱差异', order: '顺序数', contrast: '换人反差' };
-const player = $('audio');
+// 结果页的作品播放器与录音页的"跟唱原曲"是两个元素，别用 $('audio') 混指。
+const player = $('#player');
+const guide = $('#guide');
+// 逐句录音：每人一张「第几句 -> 这次录音」的表，上传成功后仍能回看每一句的状态。
 const recordings = new Map();
-let song, session, index, jobId, mic, frame, mediaUrl;
+let song, session, index, lineIndex, jobId, mic, frame, mediaUrl;
 let busy = false;
 let count = 3;
-// 默认唱满：现在曲库每首 12 句、单句 5 秒下限，默认 4 句会被后端拒绝
-// （3 人 × 5 秒 = 15 秒，4 句通常只有 12–16 秒）。默认取最多的那一档。
+// 默认唱满：曲库每首 12 句、单句 5 秒下限，默认 4 句容易被后端拒绝。
 let lineCount = 12;
 let names = [];
 let state = 'home';
 // 可选句数：4 句是默认值，句数越多每人分到的歌词越多、成品越长。
 const lineOptions = [4, 6, 8, 12];
-// KTV 逐字高亮只用到两个状态：当前这位歌手的词元素，以及朗读动画的句柄。
-let lyricFrame = 0;
+// KTV 逐字高亮只绑定当前这一句的字元素；lyricIndex 是"正在唱的那个字"的下标。
 let lyricWords = [];
+let lyricIndex = -1;
+// 逐帧循环：跟唱时间轴 + 高亮 + 电平 + 计时。页面不可见时换成低频定时器接力。
+let tickFn = null;
+let timerFrame = false;
+// 跟唱时间轴：mode 为 audio 时读 <audio>.currentTime，否则用 performance.now() 补时。
+let tracking = null;
+// 自动到句尾时防止重复停录（rAF 与按钮可能前后脚触发）。
+let ending = false;
+let guideUrl = null;
+let guideSongId = null;
+let guidePromise = null;
+let guideToken = 0;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -52,15 +65,21 @@ function time(seconds) {
   return [Math.floor(whole / 60), whole % 60].map(n => String(n).padStart(2, '0')).join(':');
 }
 
-// 计时器同时承担两个职责：显示时长，并在录音不足 5 秒时变成警示色。
-// active 用来区分“还没开始录音的 00:00”和“真的录短了”，避免一进页面就是警告色。
-function setTimer(seconds, active = true) {
+// 计时器同时承担两个职责：显示这一句录了多久，并在没唱够句长时变成警示色。
+// active 用来区分"还没开始录音的 00:00"和"真的录短了"，避免一进页面就是警告色。
+function setTimer(seconds, minSeconds = 0, active = false) {
   const safe = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   $('#timer').textContent = time(safe);
-  $('#timer').classList.toggle('warn', active && safe < 5);
+  $('#timer').classList.toggle('warn', active && minSeconds > 0 && safe < minSeconds);
 }
 
-// 一首歌能唱几句：优先后端若下发了可用句数字段，否则按曲库歌词条数算。
+const number = value => (Number.isFinite(Number(value)) ? Number(value) : 0);
+
+function segmentLength(segment) {
+  return segment ? Math.max(0, segment.endSec - segment.startSec) : 0;
+}
+
+// 一首歌能唱几句：优先后端下发的可用句数字段，否则按曲库歌词条数算。
 function availableLines(track) {
   for (const key of ['lineCount', 'availableLines']) {
     if (Number.isInteger(track?.[key]) && track[key] > 0) return track[key];
@@ -68,39 +87,84 @@ function availableLines(track) {
   return Array.isArray(track?.lyrics) ? track.lyrics.length : 0;
 }
 
-// ---- KTV 式逐字高亮 ----
-// 后端下发 person.lyricWords = [{ text, startSec, endSec }] 时按时间点亮；
-// 字段缺失或格式不对就退化成整句静态文本，不抛错、不阻塞录音。
-function lyricTimeline(person) {
-  const source = Array.isArray(person?.lyricWords) ? person.lyricWords : [];
-  const words = source
+const integer = value => (value !== null && value !== '' && Number.isInteger(Number(value)) ? Number(value) : null);
+
+// ---- 逐句数据 ----
+// 后端 `persons[i].segments = [{ lineIndex, text, startSec, endSec, words }]`，
+// 时间是**相对整首片段**的绝对时间，正好与 audioUrl 的 currentTime 同一把尺子。
+// 字段缺失或格式不对时尽量补齐，不让一句坏数据把整条流程卡死。
+function normalizeSegment(segment, fallbackIndex) {
+  if (!segment || typeof segment !== 'object') return null;
+  const words = (Array.isArray(segment.words) ? segment.words : [])
     .filter(word => word && typeof word.text === 'string' && word.text.length > 0)
-    .map(word => ({
-      text: word.text,
-      startSec: Number.isFinite(Number(word.startSec)) ? Number(word.startSec) : 0
-    }));
-  if (!words.length) return null;
-  // 契约里时间是“相对歌曲片段起点”，而高亮以本人按下录音为 0 秒。
-  // 这里减去本人第一个词的起点（后端若显式给出 lyricStartSec 就用它），
-  // 两种时间口径都能对上，且相对本人的时间几乎不受影响。
-  const offset = Number.isFinite(Number(person?.lyricStartSec))
-    ? Number(person.lyricStartSec)
-    : words.reduce((min, word) => Math.min(min, word.startSec), Infinity);
-  return words.map(word => ({ ...word, startSec: Math.max(0, word.startSec - offset) }));
+    .map(word => ({ text: word.text, startSec: number(word.startSec), endSec: number(word.endSec) }));
+  const text = typeof segment.text === 'string' ? segment.text : words.map(word => word.text).join('');
+  if (!text && !words.length) return null;
+  const startSec = Number.isFinite(Number(segment.startSec)) ? Number(segment.startSec)
+    : words.length ? words[0].startSec : 0;
+  const endSec = Number.isFinite(Number(segment.endSec)) ? Number(segment.endSec)
+    : words.length ? words[words.length - 1].endSec : startSec;
+  return {
+    // lineIndex 是后端给这一句的编号（整个片段里的第几行），上传时原样带回。
+    lineIndex: integer(segment.lineIndex) ?? fallbackIndex,
+    text: text || words.map(word => word.text).join(''),
+    startSec,
+    endSec: Math.max(startSec, endSec),
+    words
+  };
 }
 
-function buildLyric(person) {
-  stopLyric();
-  lyricWords = [];
+function segmentsOf(person) {
+  const segments = (Array.isArray(person?.segments) ? person.segments : [])
+    .map((segment, i) => normalizeSegment(segment, i))
+    .filter(Boolean);
+  if (segments.length) return segments;
+  // 兼容旧后端（只有 lyricWords / lyricText）：合成"一整段"，逐句流程退化为一句录完。
+  const words = (Array.isArray(person?.lyricWords) ? person.lyricWords : [])
+    .filter(word => word && typeof word.text === 'string' && word.text.length > 0)
+    .map(word => ({ text: word.text, startSec: number(word.startSec), endSec: number(word.endSec) }));
+  const text = typeof person?.lyricText === 'string' ? person.lyricText : words.map(word => word.text).join('');
+  if (!text && !words.length) return [];
+  return [{
+    lineIndex: 0,
+    text: text || words.map(word => word.text).join(''),
+    startSec: words.length ? words[0].startSec : 0,
+    endSec: words.length ? words[words.length - 1].endSec : 0,
+    words
+  }];
+}
+
+function takeAt(person, n) { return recordings.get(person.id)?.get(n) ?? null; }
+function setTake(person, n, take) {
+  let map = recordings.get(person.id);
+  if (!map) { map = new Map(); recordings.set(person.id, map); }
+  map.set(n, take);
+}
+function usableAt(person, n) { return takeAt(person, n)?.usable === true; }
+function personUsable(person) {
+  return Boolean(person?.segments?.length) && person.segments.every((_, n) => usableAt(person, n));
+}
+
+function current() { return session.persons[index]; }
+function hint(text, color = 'muted') {
+  $('#hint').textContent = text;
+  $('#hint').className = color;
+}
+
+// ---- KTV 式逐字高亮（由 audio.currentTime 驱动） ----
+// 每个字自己一段进度：--p 从 0%（线在字左）走到 100%（线在字右），
+// 已唱部分用高亮色填充，交界处是一根竖向分界线（样式见 styles.css）。
+function buildLyric(segment) {
+  resetLyric();
   const host = $('#lyric');
-  const timeline = lyricTimeline(person);
-  if (!timeline) {
-    // 优雅降级：没有逐字时间就整句静态显示，完全没有高亮逻辑参与。
-    host.textContent = person?.lyricText ?? '';
+  if (!segment) { host.textContent = ''; return; }
+  if (!segment.words.length) {
+    // 没有逐字时间就整句静态显示，纯粹不参与高亮，不抛错。
+    host.textContent = segment.text;
     return;
   }
   const fragment = document.createDocumentFragment();
-  for (const word of timeline) {
+  for (const word of segment.words) {
     // 词里带换行时换行显示（后端可用它保持分行），其余原样输出。
     String(word.text).split('\n').forEach((chunk, i) => {
       if (i) fragment.append(document.createElement('br'));
@@ -109,36 +173,159 @@ function buildLyric(person) {
       node.className = 'word';
       node.textContent = chunk;
       fragment.append(node);
-      lyricWords.push({ node, startSec: word.startSec, sung: false });
+      lyricWords.push({ node, startSec: word.startSec, endSec: word.endSec, p: -1 });
     });
   }
   host.replaceChildren(fragment);
 }
 
-function startLyric(startedAt) {
-  stopLyric();
-  // 同一个人重录时先清掉上一轮的点亮状态。
+function resetLyric() {
   for (const word of lyricWords) {
-    word.sung = false;
-    word.node.classList.remove('sung');
+    word.node.classList.remove('lit', 'full');
+    word.node.style.removeProperty('--p');
   }
-  if (!lyricWords.length) return;
-  const step = () => {
-    const elapsed = (performance.now() - startedAt) / 1000;
-    for (const word of lyricWords) {
-      if (!word.sung && word.startSec <= elapsed) {
-        word.sung = true;
-        word.node.classList.add('sung');
-      }
-    }
-    lyricFrame = requestAnimationFrame(step);
-  };
-  lyricFrame = requestAnimationFrame(step);
+  lyricWords = [];
+  lyricIndex = -1;
 }
 
-function stopLyric() {
-  if (lyricFrame) cancelAnimationFrame(lyricFrame);
-  lyricFrame = 0;
+// 每帧只推进"正在唱的那一个字"：指针只往前走，越过一个字时把上一个定稿成 100%，
+// 其余字一律不碰样式（CSS 默认 --p:0% 就是"还没唱"），所以每帧最多写 2 个字。
+function paintLyric(at) {
+  while (lyricIndex + 1 < lyricWords.length && at >= lyricWords[lyricIndex + 1].startSec) {
+    finishLyricWord(lyricIndex);
+    lyricIndex += 1;
+    lyricWords[lyricIndex].node.classList.add('lit');
+  }
+  const word = lyricWords[lyricIndex];
+  if (!word) return;
+  const span = Math.max(0.05, word.endSec - word.startSec);
+  const p = Math.min(1, Math.max(0, (at - word.startSec) / span));
+  if (p === word.p) return;
+  word.p = p;
+  word.node.style.setProperty('--p', (p * 100).toFixed(2) + '%');
+}
+
+// 一个字唱完：线停在它右边（p=100%），下一种状态不再显示分界线。
+function finishLyricWord(index) {
+  const word = lyricWords[index];
+  if (!word) return;
+  word.node.classList.remove('lit');
+  word.node.classList.add('full');
+  if (word.p === 1) return;
+  word.p = 1;
+  word.node.style.setProperty('--p', '100%');
+}
+
+function startTracking(segment, playing) {
+  tracking = {
+    segment,
+    mode: playing ? 'audio' : 'clock',
+    base: segment.startSec,
+    startedAt: performance.now(),
+    last: segment.startSec
+  };
+}
+
+// 当前唱到哪一秒（片段内的绝对秒数）。播放可用时**只信 audio.currentTime**；
+// 播放不可用/被系统打断时从最后一次位置接着用 performance.now() 等速推进，
+// 两条路径输出同一个时间单位，下面是同一份比较逻辑。
+function position() {
+  if (!tracking) return 0;
+  if (tracking.mode === 'audio') {
+    const at = guide.currentTime;
+    if (!guide.paused && !guide.ended && Number.isFinite(at)) {
+      tracking.last = at;
+      return at;
+    }
+    fallbackClock();
+  }
+  const at = tracking.base + (performance.now() - tracking.startedAt) / 1000;
+  tracking.last = at;
+  return at;
+}
+
+function fallbackClock() {
+  if (!tracking || tracking.mode !== 'audio') return;
+  tracking.mode = 'clock';
+  tracking.base = tracking.last;
+  tracking.startedAt = performance.now();
+  // 原曲已经不可用，别让它继续出声却又不参与计时。
+  guide.pause();
+  noteGuide('原曲播放中断，已改用计时驱动高亮，录音不受影响。');
+}
+
+function noteGuide(text) {
+  const node = $('#guideNote');
+  node.textContent = text || '';
+  node.hidden = !text;
+}
+
+function seekGuide(seconds) {
+  try {
+    // 元数据还没到时定位会被忽略甚至抛错，等 play() 之后再对一次就够了。
+    if (guide.readyState > 0) guide.currentTime = Math.max(0, number(seconds));
+  } catch {
+    // 定位失败不影响录音，播放本身仍会把时间轴带起来。
+  }
+}
+
+function stopGuide() {
+  try { guide.pause(); } catch { /* 元素还没加载时暂停是空操作 */ }
+}
+
+// 跟唱原曲：加载 → 定位到本句起点 → 播放。
+// 关掉"跟唱"时把音量设 0 而不是暂停，这样高亮节奏与开着的完全一致。
+async function startGuide(segment) {
+  if (!song?.audioUrl) return false;
+  guide.volume = $('#follow').checked ? 1 : 0;
+  const loaded = await Promise.race([
+    loadGuide(),
+    new Promise(resolve => setTimeout(() => resolve(false), 4000))
+  ]);
+  if (!loaded) return false;
+  seekGuide(segment.startSec);
+  const play = guide.play();
+  play.catch(() => {});
+  const started = await Promise.race([
+    play.then(() => true, () => false),
+    new Promise(resolve => setTimeout(() => resolve(false), 2500))
+  ]);
+  // 超时之后原曲可能才真正起播：立刻停掉，避免"听得见声音但不参与计时"的错位。
+  if (!started) play.then(() => guide.pause(), () => {});
+  return started;
+}
+
+// 整首片段只取一次；音频走同一套 request 封装，模拟模式下拿到的是本地生成的示例旋律。
+function loadGuide() {
+  if (!song?.audioUrl) return Promise.resolve(false);
+  if (guideSongId === song.id && guidePromise) return guidePromise;
+  guideSongId = song.id;
+  const token = ++guideToken;
+  guidePromise = (async () => {
+    try {
+      const blob = await api.media(song.audioUrl);
+      if (token !== guideToken) return false;
+      guideUrl = URL.createObjectURL(blob);
+      guide.src = guideUrl;
+      return true;
+    } catch {
+      // 文件缺失/接口失败：返回 false，走计时降级，不阻塞录音。
+      return false;
+    }
+  })();
+  return guidePromise;
+}
+
+function clearGuide() {
+  guideToken++;                 // 作废还在路上的加载
+  stopGuide();
+  guide.removeAttribute('src');
+  guide.load();
+  if (guideUrl) URL.revokeObjectURL(guideUrl);
+  guideUrl = null;
+  guideSongId = null;
+  guidePromise = null;
+  noteGuide('');
 }
 
 function show(view) {
@@ -179,7 +366,7 @@ async function run(action) {
     if (['INVALID_SESSION', 'SONG_NOT_READY'].includes(error.code)) {
       failure(message, home, '重新选曲');
     } else if (error.code === 'NO_RECORDS') {
-      failure(message, () => showPerson(count - 1), '检查录音');
+      failure(message, () => showPerson(firstPendingPerson()), '检查录音');
     } else if (state === 'rendering' && error.code === 'RENDER_FAILED') {
       failure(message, render, '重新合成');
     } else {
@@ -203,6 +390,9 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') $('#demo').open = false;
 });
+
+// 关掉跟唱不是暂停：仍然播放，只把音量降到 0，高亮速度保持完全一致。
+$('#follow').onchange = e => { guide.volume = e.target.checked ? 1 : 0; };
 
 function clearPlayer() {
   player.onerror = null;
@@ -232,9 +422,14 @@ function songCard(container, track, selectable = false) {
 
 async function home() {
   clearPlayer();
+  clearGuide();
   recordings.clear();
   names = [];
   count = 3;
+  index = 0;
+  lineIndex = 0;
+  tracking = null;
+  ending = false;
   // 回到首页时重置为"尽量唱满"：现在的曲子每首 12 句，默认 4 句会和
   // "每人至少 5 秒"冲突（3 人 × 5 秒 = 15 秒，4 句通常只有 12–16 秒）。
   lineCount = 12;
@@ -291,12 +486,19 @@ async function createSession() {
   // lineCount 由后端按句数重新分配；personCount 仍然一并提交，方便后端做上限校验。
   const data = await api.session(song.id, submitted, lineCount);
   if (!data.sessionId || !Array.isArray(data.persons) || !data.persons.length ||
-      data.persons.some(p => p.id == null || typeof p.lyricText !== 'string')) {
+      data.persons.some(person => person.id == null)) {
     throw new Error('歌词分配不完整，请重新获取。');
   }
+  // 统一成内部结构：优先 segments，缺失时用 lyricWords/lyricText 兜底。
+  for (const person of data.persons) person.segments = segmentsOf(person);
+  if (data.persons.some(person => !person.segments.length)) {
+    throw new Error('歌词分配不完整，请重新获取。');
+  }
+  // 换了会话就是另一份分配：服务端已经没有旧录音，本地也不能继续算完成。
+  if (session?.sessionId !== data.sessionId) recordings.clear();
+  session = data;
   // 以服务端返回的人数为准：句数约束下后端可能调整分配人数，界面跟着走。
   count = data.persons.length;
-  session = data;
 }
 
 function syncPeople() {
@@ -332,12 +534,13 @@ async function setup() {
   try {
     await createSession();
   } catch (error) {
-    // 后端可能因为“每人至少 5 秒”拒绝这次组合。
+    // 后端可能因为"每人至少 5 秒"拒绝这次组合。
     // 清空占位文案（.panel:empty 会隐藏空面板），让错误条上的建议成为唯一提示。
     $('#assign').textContent = '';
     throw error;
   }
   syncPeople();
+  // 分配结果一句一行列出：逐句录音时用户要能一眼看到"第几句唱什么"。
   $('#assign').replaceChildren(...session.persons.map((person, i) => {
     const row = element('div', null, 'assignment');
     const input = element('input');
@@ -345,8 +548,14 @@ async function setup() {
     input.placeholder = '歌手 ' + (i + 1);
     input.value = names[i] || '';
     input.oninput = () => { names[i] = input.value; };
-    row.append(element('b', '0' + (i + 1)), input, element('span', person.lyricText),
-      element('small', person.durSec.toFixed(1) + ' 秒'));
+    const list = element('div', null, 'segments');
+    person.segments.forEach((segment, n) => {
+      const item = element('div', null, 'segLine');
+      item.append(element('i', '第 ' + (n + 1) + ' 句'), element('span', segment.text));
+      list.append(item);
+    });
+    const spot = element('small', Number.isFinite(person.durSec) ? person.durSec.toFixed(1) + ' 秒' : '');
+    row.append(element('b', '0' + (i + 1)), input, list, spot);
     return row;
   }));
   $('#warnings').textContent = session.warnings?.join('　') || '';
@@ -360,172 +569,301 @@ $('#group').onsubmit = e => {
 async function begin() {
   // 姓名只在提交时同步，避免每次键入都创建新会话。
   if (session.persons.some((p, i) => p.name !== (names[i]?.trim() || '歌手 ' + (i + 1)))) {
+    // 改名会建一份新会话，之前的录音不在新会话里（createSession 会清空本地记录）。
     await createSession();
-    // 改名会建一份新会话，之前的录音不在新会话里，本地也不能再当作已完成。
-    recordings.clear();
   }
   showPerson(0);
 }
 
-function current() { return session.persons[index]; }
-function usable(person) { return recordings.get(person.id)?.usable === true; }
-function hint(text, color = 'muted') {
-  $('#hint').textContent = text;
-  $('#hint').className = color;
+// ---- 逐句录音的状态机 ----
+// 顺序固定：同一位歌手的第 1 句 → 第 N 句，全部录完才允许切到下一位。
+// 每一句有四种状态：待录（无 take）、录音中（mic 存在）、已录好（usable）、
+// 录了但不能用（UNCLEAR / 上传失败），界面与按钮都按状态推出来。
+function showPerson(i) {
+  const person = session.persons[i];
+  const pending = person.segments.findIndex((_, n) => !usableAt(person, n));
+  // 有没收的句子就从那一句开始；全录完了就停在最后一句方便回看重录。
+  showLine(i, pending >= 0 ? pending : person.segments.length - 1);
 }
 
-function showPerson(i) {
+function showLine(i, n) {
   index = i;
+  lineIndex = n;
+  ending = false;
   show('record');
-  const person = current();
-  const take = recordings.get(person.id);
-  $('#turn').textContent = song.title + '　·　第 ' + (i + 1) + ' / ' + count + ' 位';
-  $('#who').textContent = person.name + ' 的歌词';
-  // 歌词区自己处理 lyricWords 有/无两种情况，这里不再直接写 textContent。
-  buildLyric(person);
-  // 只有已经录过才判断“是否不足 5 秒”，刚进录音页的 00:00 不算警告。
-  setTimer(take?.duration || 0, Boolean(take));
+  const person = session.persons[i];
+  const segment = person.segments[n];
+  const take = takeAt(person, n);
+  const length = segmentLength(segment);
+  const done = take?.usable === true;
+  // 顶部进度：歌手 2/3 · 第 1/4 句
+  $('#turn').textContent = song.title + '　·　歌手 ' + (i + 1) + '/' + count +
+    ' · 第 ' + (n + 1) + '/' + person.segments.length + ' 句';
+  $('#who').textContent = person.segments.length > 1
+    ? person.name + ' · 第 ' + (n + 1) + ' 句'
+    : person.name;
+  buildLyric(segment);
+  // 只有真的录过才判断"够不够长"，刚进录音页的 00:00 不算警告。
+  setTimer(take?.duration || 0, length, Boolean(take));
   $('#meter').value = -60;
-  $('#previous').hidden = !i && recordings.size > 0;
+  $('#note').textContent = done && take.hint
+    ? take.hint
+    : '这一句大约 ' + length.toFixed(1) + ' 秒，唱到句末会自动停止。';
+  $('#previous').hidden = false;
   $('#previous').textContent = i ? '上一位' : '返回分组';
   $('#previous').disabled = false;
-  $('#capture').className = usable(person) ? 'secondary' : 'primary';
-  $('#capture').textContent = take ? '重录' : '开始录音';
-  $('#next').hidden = !usable(person);
-  $('#next').textContent = session.persons.every(usable) ? '生成合唱' : '下一位';
-  hint(take?.hint || '准备好后点击开始录音', take?.color);
+  const step = done ? nextStep() : null;
+  $('#next').hidden = !step;
+  $('#next').textContent = step?.label || '下一句';
+  if (mic) {
+    $('#capture').className = 'primary recording';
+    $('#capture').textContent = '停止录音';
+    $('#previous').disabled = true;
+    hint('录音中，唱到句末会自动停止。', 'muted');
+  } else if (done) {
+    $('#capture').className = 'secondary';
+    $('#capture').textContent = '重录这句';
+    hint('这句好了', 'good');
+  } else if (take) {
+    $('#capture').className = 'secondary';
+    $('#capture').textContent = '重录这句';
+    hint(take.hint || '这句还不能用，请重录。', take.color || 'bad');
+  } else {
+    $('#capture').className = 'primary';
+    $('#capture').textContent = '开始录音';
+    hint('准备好后点击开始录音', 'muted');
+  }
   if (take?.uploadError) {
     hint('上传未完成，已保留本次录音。', 'warn');
-    failure(take.uploadError, upload, '重试上传');
+    failure(take.uploadError, () => upload(person.id, n), '重试上传');
   }
 }
 
-$('#review').onclick = () => showPerson(count - 1);
-$('#previous').onclick = () => run(() => index ? showPerson(index - 1) : setup());
-$('#next').onclick = () => run(() => {
-  if (!usable(current())) return;
-  if (session.persons.every(usable)) return render();
-  const next = session.persons.findIndex((p, i) => i > index && !usable(p));
-  showPerson(next < 0 ? session.persons.findIndex(p => !usable(p)) : next);
-});
+// "下一句"的去向：本句必须已录好；同一位还有没收的句子就继续，
+// 全部收完才换人，全员收完才允许生成。
+function nextStep() {
+  const person = current();
+  const pending = person.segments.findIndex((_, n) => !usableAt(person, n));
+  if (pending >= 0) {
+    if (pending === lineIndex) return null;
+    return { label: '下一句', go: () => showLine(index, pending) };
+  }
+  if (session.persons.every(personUsable)) return { label: '生成合唱', go: render };
+  return { label: '下一位', go: nextPerson };
+}
 
-async function retake(i) {
+function nextPerson() {
+  const later = session.persons.findIndex((person, i) => i > index && !personUsable(person));
+  const target = later >= 0 ? later : session.persons.findIndex(person => !personUsable(person));
+  if (target >= 0) showPerson(target);
+}
+
+function firstPendingPerson() {
+  if (!session?.persons?.length) return 0;
+  const i = session.persons.findIndex(person => !personUsable(person));
+  return i >= 0 ? i : session.persons.length - 1;
+}
+
+$('#review').onclick = () => run(() => showPerson(firstPendingPerson()));
+$('#previous').onclick = () => run(() => {
+  if (index) return showPerson(index - 1);
+  return setup();
+});
+$('#next').onclick = () => run(() => nextStep()?.go());
+
+// 重录一句：本地作废这一条，服务端按同一 lineIndex 再传一次就是覆盖。
+// 不调用 /api/retry —— 它会把这_位_歌手其他句子一起清掉，逐句流程下反而更危险。
+function retake(i, n) {
   const person = session.persons[i];
-  player.pause();
-  if (recordings.get(person.id)?.submitted) await api.retry(session.sessionId, person.id);
-  recordings.delete(person.id);
-  clearPlayer();
-  showPerson(i);
+  stopGuide();
+  recordings.get(person.id)?.delete(n);
+  showLine(i, n);
 }
 
 $('#capture').onclick = () => {
   if (mic) return run(stop);
-  if (recordings.has(current().id)) {
-    const i = index;
+  const person = current();
+  const n = lineIndex;
+  if (takeAt(person, n)) {
     return run(async () => {
-      await retake(i);
+      retake(index, n);
       await record();
     });
   }
-  run(record);
+  return run(record);
 };
 
 async function record() {
-  const source = $('#source').value;
+  const person = current();
+  const segment = person.segments[lineIndex];
+  // 没有可用时间轴的极端数据（start=end）就别自动停，交给用户手动停。
+  const limit = segmentLength(segment) > 0.2 ? segment.endSec : Infinity;
+  ending = false;
   hint('正在准备录音…');
+  // 原曲与麦克风都在这一拍发起：两者都依赖用户手势，先发起更容易被浏览器放行。
+  const playback = startGuide(segment);
+  let handle;
   try {
-    mic = window.__MOCK__ && source !== 'mic' ? simulateMic(source) : await startMic(() => {
+    const source = $('#source').value;
+    handle = window.__MOCK__ && source !== 'mic' ? simulateMic(source) : await startMic(() => {
       resetMic();
       failure('录音中断，请检查麦克风后重试。', record);
     });
   } catch (error) {
+    // 原曲可能还在加载/起播：录音没开始就别让它出声。
+    playback.then(() => stopGuide(), () => {});
+    stopGuide();
     hint('未开始录音');
     failure(error.message, record);
     return;
   }
+  mic = handle;
   $('#previous').disabled = true;
+  $('#next').hidden = true;
   $('#capture').textContent = '停止录音';
   $('#capture').className = 'primary recording';
-  const start = performance.now();
-  // 录音真正开始后再启动高亮：t0 与计时器同一时刻，逐字进度才和秒数一致。
-  startLyric(start);
+  const playing = await playback;
+  if (playing) {
+    // 等麦克风这会儿原曲已经往前走了一点，拉回句首让两边同一刻起步。
+    seekGuide(segment.startSec);
+    noteGuide('');
+  } else {
+    noteGuide('原曲没能播放（文件缺失或浏览器限制），已改用计时驱动高亮，录音不受影响。');
+  }
+  startTracking(segment, playing);
+  startTick(segment, limit);
+}
+
+// 一个 rAF 循环同时做四件事：推进高亮、刷新电平、走计时、到句尾自动停。
+// 高亮位置来自 position()，不是"按下录音后过了多久"，所以播放快慢 = 高亮快慢。
+function startTick(segment, limit) {
+  unschedule();
   let quietSince = null;
   let silent = null;
-  function measure() {
-    const now = performance.now();
-    const db = mic.level();
+  const tick = () => {
+    const at = position();
+    paintLyric(at);
+    const db = mic?.level?.() ?? -60;
     $('#meter').value = Math.max(-60, db);
-    setTimer((now - start) / 1000);
-    if (db < -60) quietSince ??= now;
+    setTimer(Math.max(0, at - segment.startSec), segmentLength(segment), true);
+    if (db < -60) quietSince ??= performance.now();
     else quietSince = null;
-    const quiet = quietSince !== null && now - quietSince >= 2000;
-    if (silent !== quiet) {
+    const quiet = quietSince !== null && performance.now() - quietSince >= 2000;
+    if (quiet !== silent) {
       silent = quiet;
       if (quiet) hint('没听到声音，请检查麦克风或靠近一点。', 'warn');
-      else hint('录音中，说完请点击停止录音');
+      else hint('录音中，唱到句末会自动停止。', 'muted');
     }
-    frame = requestAnimationFrame(measure);
+    if (at >= limit) {
+      finishAutomatically();
+      return;
+    }
+    scheduleNext(tick);
+  };
+  tickFn = tick;
+  tick();
+}
+
+// 页面不可见时浏览器会冻结 rAF：这时改用低频定时器接力，
+// 保证高亮不空转、到句末仍然会自动停止；回到前台再换回逐帧。
+function scheduleNext(tick) {
+  if (document.hidden) {
+    timerFrame = true;
+    frame = setTimeout(tick, 300);
+  } else {
+    timerFrame = false;
+    frame = requestAnimationFrame(tick);
   }
-  measure();
+}
+
+function unschedule() {
+  if (!frame) return;
+  if (timerFrame) clearTimeout(frame);
+  else cancelAnimationFrame(frame);
+  frame = 0;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!tickFn) return;
+  unschedule();
+  scheduleNext(tickFn);
+});
+
+function finishAutomatically() {
+  if (ending) return;
+  ending = true;
+  run(stop);
 }
 
 function resetMic() {
-  cancelAnimationFrame(frame);
-  stopLyric();
+  unschedule();
+  tickFn = null;
+  tracking = null;
   mic = null;
-  showPerson(index);
+  ending = false;
+  showLine(index, lineIndex);
 }
 
 async function stop() {
-  cancelAnimationFrame(frame);
-  stopLyric();
+  if (!mic) return;
+  unschedule();
+  tickFn = null;
+  tracking = null;
+  stopGuide();
+  const person = current();
+  const n = lineIndex;
   hint('正在处理录音…');
   let audio;
   try {
     audio = await mic.stop();
   } catch {
+    mic = null;
     resetMic();
     failure('录音无法解码，请检查设备并多说几秒后重试。', record, '重新录音');
     return;
   }
   mic = null;
-  recordings.set(current().id, { audio, duration: (audio.size - 44) / 88200 });
-  await upload();
+  setTake(person, n, { audio, duration: (audio.size - 44) / 88200 });
+  await upload(person.id, n);
 }
 
-async function upload() {
-  const person = current();
-  const take = recordings.get(person.id);
+async function upload(personId, n) {
+  const at = session.persons.findIndex(person => person.id === personId);
+  if (at < 0) throw new Error('录音数据与本次会话不匹配，请重新选曲。');
+  const person = session.persons[at];
+  const take = takeAt(person, n);
+  if (!take?.audio) { showLine(at, n); return; }
   delete take.uploadError;
-  showPerson(index);
   hint('正在上传并分析声音…');
   try {
-    const data = await api.record(session.sessionId, person.id, take.audio);
-    const a = data.analysis;
-    if (data.personId !== person.id || !Object.hasOwn(analyses, a.status)) {
+    // lineIndex 原样回传：它就是 segments[].lineIndex，后端靠它认这是第几句。
+    const data = await api.record(session.sessionId, person.id, take.audio, person.segments[n].lineIndex);
+    const analysis = data.analysis;
+    if (!analysis || data.personId !== person.id || !Object.hasOwn(analyses, analysis.status)) {
       throw new Error('录音分析结果与当前录音不匹配。');
     }
-    const [color, fallback] = analyses[a.status];
+    const [color, fallback] = analyses[analysis.status];
     take.submitted = true;
-    take.usable = a.status !== 'UNCLEAR' && a.usable === true;
+    take.usable = analysis.status !== 'UNCLEAR' && analysis.usable === true;
     take.hint = data.hint || fallback;
-    take.duration = a.durationSec;
+    take.duration = analysis.durationSec;
     take.color = take.usable ? color : 'bad';
     delete take.audio;
-    showPerson(index);
   } catch (error) {
     if (['UNCLEAR_AUDIO', 'UNSUPPORTED_AUDIO', 'PAYLOAD_TOO_LARGE'].includes(error.code)) {
       Object.assign(take, { usable: false, hint: error.message, color: 'bad' });
-      showPerson(index);
+      delete take.audio;
+    } else if (error.code === 'INVALID_SESSION') {
+      throw error;
     } else {
-      if (error.code === 'INVALID_SESSION') throw error;
+      // 保留本次录音，错误条上的"重试上传"直接复用它。
       take.uploadError = error instanceof TypeError ? '录音分析结果不完整。' : error.message;
-      showPerson(index);
     }
   } finally {
     $('#status').value = simulation.status;
     $('#failUpload').checked = simulation.failUpload;
   }
+  showLine(at, n);
 }
 
 async function render() {
@@ -594,11 +932,14 @@ function showResult({ sifeng, qualityGate }) {
     return row;
   }));
   songCard($('#track'), song);
-  $('#retakes').replaceChildren(...session.persons.map((person, i) => {
-    const button = element('button', '重录 · ' + person.name, 'secondary');
-    button.onclick = () => run(() => retake(i));
-    return button;
-  }));
+  // 逐句之后重录也要精确到句：一位歌手可能只想重唱其中一句。
+  $('#retakes').replaceChildren(...session.persons.flatMap((person, i) =>
+    person.segments.map((segment, n) => {
+      const label = person.name + ' · 第 ' + (n + 1) + ' 句';
+      const button = element('button', '重录 · ' + label, 'secondary');
+      button.onclick = () => run(() => retake(i, n));
+      return button;
+    })));
   show('result');
 }
 
@@ -616,9 +957,11 @@ async function loadAudio(path) {
 }
 
 window.addEventListener('pagehide', () => {
-  cancelAnimationFrame(frame);
-  stopLyric();
+  unschedule();
+  tickFn = null;
+  tracking = null;
   mic?.release();
   clearPlayer();
+  clearGuide();
 });
 run(home);

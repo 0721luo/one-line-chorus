@@ -133,6 +133,14 @@ em { font-style: normal; display: inline-block; transform: skew(-7deg) }
 .assignment small { white-space: nowrap }
 .assignment b { color: var(--accent) }
 #warnings { margin: 18px 0; color: var(--gold) }
+/* 分配结果一句一行：逐句录音时"第几句唱什么"必须一眼可见，不能挤成一整段。 */
+.segments { display: grid; gap: 5px; min-width: 0 }
+.segLine { display: flex; align-items: baseline; gap: 10px; min-width: 0 }
+.segLine i {
+  flex: none; font-style: normal; color: var(--dim);
+  font-size: .92em; font-variant-numeric: tabular-nums;
+}
+.segLine span { min-width: 0; overflow-wrap: anywhere }
 .primary, .secondary, #retry { border-radius: 14px; padding: 14px 28px; font-weight: bold; display: inline-flex; gap: 10px; align-items: center; justify-content: center; overflow-wrap: anywhere }
 .primary, #retry { background: var(--accent); color: #121310 }
 .primary:enabled:hover, #retry:hover { background: #ddff88 }
@@ -201,6 +209,7 @@ audio { width: min(50%,460px) }
   .hero p { max-width: 56vw }
   .assignment { grid-template-columns: 28px 1fr auto; gap: 10px }
   .assignment span { grid-row: 2; grid-column: 2 / -1 }
+  .assignment .segments { grid-row: 2; grid-column: 2 / -1 }
   .playback { align-items: stretch; flex-direction: column }
   audio { width: 100% }
   .report { grid-template-columns: 1fr }
@@ -237,13 +246,53 @@ audio { width: min(50%,460px) }
   #chosen:hover, #track:hover { transform: translateY(-2px); border-color: #46474e }
 }
 
-/* ===== 录音页：KTV 式逐字高亮 ===== */
-#lyric .word { transition: color 160ms ease, text-shadow 160ms ease }
-/* 用 text-shadow 模拟加粗，而不是改 font-weight：
-   字重变化会让整行重新排版，逐字点亮时后面的字会左右跳；描边只影响绘制，位置不动。 */
-#lyric .word.sung {
-  color: var(--accent);
-  text-shadow: .02em 0 currentColor, -.02em 0 currentColor;
+/* ===== 录音页：逐字纵向分界线扫过 =====
+   每个字自己一段进度：--p 由 JS 每帧只写给"正在唱的那一个字"（0% → 100%），
+   已唱部分用高亮色填充，未唱部分保持正文色，交界处是一根竖向分界线。
+   用 background-clip: text 而不是叠一层克隆文字：单元素、不会被空格/换行拆开。 */
+#lyric .word {
+  position: relative;
+  display: inline-block;
+  --p: 0%;
+  background-image: linear-gradient(90deg, var(--accent) var(--p), #f7f7f6 var(--p));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+/* 分界线：比高亮色更亮，带一点发光；只有正在唱的那个字显示（唱完线停在右侧即收起）。 */
+#lyric .word::after {
+  content: "";
+  position: absolute;
+  left: var(--p);
+  top: 12%;
+  bottom: 12%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #eeffbd;
+  box-shadow: 0 0 6px 1px #ccfa5688, 0 0 14px 2px #ccfa5644;
+  opacity: 0;
+  pointer-events: none;
+}
+#lyric .word.lit::after { opacity: 1 }
+
+/* 不支持文字裁剪时别把整个字涂成色块：退回整字变色。 */
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+  #lyric .word { background: none; color: inherit; -webkit-text-fill-color: currentColor }
+  #lyric .word.lit, #lyric .word.full { color: var(--accent) }
+  #lyric .word::after { display: none }
+}
+
+/* 减少动态效果：不要移动的分界线，整字变色即可。 */
+@media (prefers-reduced-motion: reduce) {
+  #lyric .word {
+    background-image: none;
+    color: #f7f7f6;
+    -webkit-text-fill-color: currentColor;
+  }
+  #lyric .word.lit, #lyric .word.full { color: var(--accent) }
+  #lyric .word::after { display: none }
 }
 
 /* 计时器：不足 5 秒转成警示色，与“建议每句至少 5 秒”呼应。 */
@@ -255,6 +304,16 @@ time { font-variant-numeric: tabular-nums }
 .note { display: block; margin-top: 10px; text-align: center; color: var(--dim); font-size: clamp(14px, 1.15vw, 16px) }
 #lineNote { margin-top: 12px; color: var(--gold); font-size: clamp(14px, 1.2vw, 16px) }
 #lineNote:empty { margin: 0 }
+
+/* ===== 跟唱（播放原曲） =====
+   关掉时不暂停而是把音量设 0，这样高亮仍然由 audio.currentTime 驱动、速度不变。
+   原曲播放器本身不占版面：<audio> 不带 controls 时浏览器不渲染它。 */
+.follow {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  margin-top: 18px; color: var(--dim); font-size: clamp(14px, 1.15vw, 16px); cursor: pointer;
+}
+#guide { display: none }
+#guideNote { color: var(--gold) }
 
 /* ===== 触摸与手机适配 =====
    触摸目标不小于 44px，窄屏上把两个选择器改成等分网格，避免横向溢出。 */

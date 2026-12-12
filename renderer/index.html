@@ -161,10 +161,14 @@
           <meter id="meter" min="-60" max="0" value="-60" aria-label="录音电平"></meter>
           <time id="timer">00:00</time>
         </div>
-        <small class="note">建议每句至少 5 秒</small>
+        <small class="note" id="note"></small>
+        <label class="follow"><input id="follow" type="checkbox" checked> 跟唱（播放原曲）</label>
+        <small class="note" id="guideNote" hidden></small>
         <div id="hint" role="status"></div>
-        <div class="actions"><button id="capture" class="primary"></button><button id="next" class="primary">下一位</button></div>
+        <div class="actions"><button id="capture" class="primary"></button><button id="next" class="primary" hidden>下一句</button></div>
       </div>
+      <!-- 跟唱用的整首片段：不显示控件，只提供 currentTime 作为高亮时间轴。 -->
+      <audio id="guide" preload="auto"></audio>
     </section>
     <section id="work" class="page" hidden>
       <div id="rendering" class="panel" hidden>
@@ -177,7 +181,7 @@
       <div id="result" hidden>
         <div id="banner" role="alert" hidden>质量异常</div>
         <div class="row"><h1>合唱作品</h1><button id="again" class="secondary">重新选曲</button></div>
-        <div class="panel playback"><div id="track"></div><audio controls preload="metadata" aria-label="播放合唱作品"></audio></div>
+        <div class="panel playback"><div id="track"></div><audio id="player" controls preload="metadata" aria-label="播放合唱作品"></audio></div>
         <div class="panel report">
           <div><h2>司凤值</h2><strong id="score"></strong><span id="gate"></span></div>
           <div id="components"></div>

@@ -52,11 +52,14 @@ export const api = {
   session: (songId, names, lineCount) => request('/api/session', {
     songId, personCount: names.length, lineCount, names
   }),
-  record(sessionId, personId, audio) {
+  // 逐句上传：lineIndex 取会话里 segments[].lineIndex（后端用它认这是第几句），
+  // 同一个人分多次、每次一句；同一个人同一句再传一次就是覆盖重录。
+  record(sessionId, personId, audio, lineIndex) {
     const form = new FormData();
     form.append('sessionId', sessionId);
     form.append('personId', String(personId));
     form.append('audio', audio, 'record.wav');
+    if (Number.isInteger(lineIndex)) form.append('lineIndex', String(lineIndex));
     return request('/api/record', form);
   },
   retry: (sessionId, personId) => request('/api/retry', { sessionId, personId }),

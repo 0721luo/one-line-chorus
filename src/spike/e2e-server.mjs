@@ -69,17 +69,24 @@ try {
   const sessionId = sess.body.sessionId;
   console.log(`✓ 会话 ${sessionId}；分配：` + sess.body.persons.map((p) => `${p.name}=${p.syllables}字`).join(' '));
 
-  // ---- 3. 逐个上传 ----
+  // ---- 3. 逐句上传（产品的新流程：一个人一句一句录） ----
   for (let i = 0; i < voices.length; i += 1) {
     const wav = fs.readFileSync(path.join(ROOT, voices[i]));
-    const form = new FormData();
-    form.set('sessionId', sessionId);
-    form.set('personId', String(i));
-    form.set('audio', new Blob([wav], { type: 'audio/wav' }), `p${i}.wav`);
-    const rec = await json('/api/record', { method: 'POST', body: form });
-    if (rec.status !== 200) throw new Error(`上传第 ${i} 人失败 ${rec.status} ${JSON.stringify(rec.body)}`);
-    const a = rec.body.analysis ?? {};
-    console.log(`  ✓ ${rec.body.name ?? i} 上传：${a.durationSec}s 浊音比 ${a.voicedRatio} 状态 ${a.status}`);
+    const segments = sess.body.persons[i].segments ?? [{ lineIndex: null }];
+    for (const seg of segments) {
+      const form = new FormData();
+      form.set('sessionId', sessionId);
+      form.set('personId', String(i));
+      if (seg.lineIndex !== null) form.set('lineIndex', String(seg.lineIndex));
+      form.set('audio', new Blob([wav], { type: 'audio/wav' }), `p${i}-l${seg.lineIndex}.wav`);
+      const rec = await json('/api/record', { method: 'POST', body: form });
+      const a = rec.body?.analysis ?? {};
+      if (rec.status !== 200 || a.status === 'UNCLEAR') {
+        console.log(`  ✗ ${i} 第 ${seg.lineIndex} 句：${rec.status} ${a.status ?? rec.body?.code}`);
+        throw new Error(`上传失败：第 ${i} 人第 ${seg.lineIndex} 句`);
+      }
+    }
+    console.log(`  ✓ 歌手 ${i + 1}：${segments.length} 句全部上传`);
   }
 
   // ---- 4. 触发合成 ----

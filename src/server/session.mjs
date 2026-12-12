@@ -28,11 +28,40 @@ function assign(song, personCount, names = [], options = {}) {
   const lineCount = Number.isFinite(options?.lineCount)
     ? Math.max(1, Math.min(allLines.length, Math.floor(options.lineCount)))
     : allLines.length;
-  const lines = allLines.slice(0, lineCount).map((l, i) => ({ ...l, index: i }));
+  // **单句至少 5 秒**：短句要合并，不能把「两只老虎 / 两只老虎」拆成两句去唱。
+  // 合并规则：从前往后，只要"当前这句"还不足 5 秒，就把下一句并进来，直到够 5 秒为止；
+  // 末尾若仍然不足，就并进上一句。合并后句号重排，词的 lineIndex 同步改写。
+  const raw = allLines.slice(0, lineCount).map((l, i) => ({ ...l, index: i }));
+  const merged = [];
+  for (const line of raw) {
+    const last = merged[merged.length - 1];
+    const lastDur = last ? last.endSec - last.startSec : Infinity;
+    if (last && lastDur < 5) {
+      last.endSec = line.endSec;
+      last.text += line.text;
+      last.srcLines.push(line.index);
+    } else {
+      merged.push({ ...line, srcLines: [line.index] });
+    }
+  }
+  if (merged.length > 1) {
+    const tail = merged[merged.length - 1];
+    if (tail.endSec - tail.startSec < 5) {
+      const prev = merged[merged.length - 2];
+      prev.endSec = tail.endSec;
+      prev.text += tail.text;
+      prev.srcLines.push(...tail.srcLines);
+      merged.pop();
+    }
+  }
+  const lines = merged.map((l, i) => ({ ...l, index: i }));
+  // 原行号 → 新行号
+  const lineMap = new Map();
+  merged.forEach((l, i) => l.srcLines.forEach((src) => lineMap.set(src, i)));
   const words = (song.words?.length ? song.words :
     lines.map(line => ({ ...line, lineIndex: line.index })))
-    .filter(w => w.lineIndex < lineCount)
-    .map((w, index) => ({ ...w, index, targetDur: w.endSec - w.startSec }));
+    .filter(w => lineMap.has(w.lineIndex))
+    .map((w, index) => ({ ...w, lineIndex: lineMap.get(w.lineIndex), index, targetDur: w.endSec - w.startSec }));
   if (words.filter(w => w.syllables > 0).length < personCount) {
     throw new ApiError(409, 'SONG_NOT_READY', '可用歌词不足。', '请减少人数或换一首歌。');
   }
@@ -93,15 +122,36 @@ export function checkPerson(session, id) {
   }
 }
 
-export function recording(session, id) {
-  return path.join(session.dir, `p${id}.wav`);
+export function recording(session, id, lineIndex) {
+  // 逐句录音：同一个人每句一个文件，渲染时按句序拼接成他的素材池。
+  return Number.isInteger(lineIndex)
+    ? path.join(session.dir, `p${id}-l${lineIndex}.wav`)
+    : path.join(session.dir, `p${id}.wav`);
+}
+
+/** 某个人已经录好的句子编号（升序）。 */
+export function takesOf(session, id) {
+  const set = session.takes?.get(id);
+  if (set) return [...set].sort((a, b) => a - b);
+  // 兼容旧流程：整段录音
+  return session.records.has(id) ? [null] : [];
+}
+
+/** 全员是否都已经把各自每一句录完。 */
+export function allRecorded(session) {
+  return session.persons.every((person) => {
+    const need = (person.segments ?? []).map((x) => x.lineIndex);
+    if (!need.length) return session.records.has(person.id);
+    const have = new Set(takesOf(session, person.id).filter((x) => x !== null));
+    return need.every((li) => have.has(li));
+  });
 }
 
 // 同一会话串行提交。分析失败保留旧录音，明确判为不可用时撤销旧录音资格。
-export async function changeRecord(session, id, upload) {
+export async function changeRecord(session, id, upload, lineIndex) {
   checkPerson(session, id);
   session.busy = true;
-  const file = recording(session, id);
+  const file = recording(session, id, lineIndex);
   try {
     let analysis;
     if (upload) {
@@ -117,8 +167,18 @@ export async function changeRecord(session, id, upload) {
     } else {
       await rm(file, { force: true });
     }
-    if (analysis?.usable) session.records.add(id);
-    else session.records.delete(id);
+    if (analysis?.usable) {
+      session.records.add(id);
+      if (Number.isInteger(lineIndex)) {
+        if (!session.takes) session.takes = new Map();
+        if (!session.takes.has(id)) session.takes.set(id, new Set());
+        session.takes.get(id).add(lineIndex);
+      }
+    } else if (Number.isInteger(lineIndex) && session.takes?.has(id)) {
+      session.takes.get(id).delete(lineIndex);
+    } else {
+      session.records.delete(id);
+    }
     await session.invalidate();
     return analysis;
   } finally {

@@ -3,14 +3,15 @@ import { encodeWav } from './recorder.js';
 export const simulation = { status: 'OK', failGate: false, failUpload: false };
 
 function song(id, title, artist, lines, durationSec) {
-  const clipStartSec = id === 'tiger' ? 0 : 20;
   const url = '/media/songs/' + id;
   const step = durationSec / lines.length;
+  // 时间一律**相对整首片段**（audioUrl 从 0 秒开始），逐句录音与 KTV 高亮
+  // 直接拿 audio.currentTime 比 startSec，不需要再减偏移。
   return {
-    id, title, artist, durationSec, clipStartSec, clipEndSec: clipStartSec + durationSec,
+    id, title, artist, durationSec, clipStartSec: 0, clipEndSec: durationSec,
     lyrics: lines.map((text, index) => ({
-      index, text, startSec: clipStartSec + index * step,
-      endSec: clipStartSec + (index + 1) * step, syllables: text.length
+      index, text, startSec: +(index * step).toFixed(3),
+      endSec: +((index + 1) * step).toFixed(3), syllables: text.length
     })),
     audioUrl: url + '-clip.wav', accompUrl: url + '-accomp.wav', vocalUrl: url + '-vocal.wav',
     ready: lines.length > 0
@@ -100,15 +101,25 @@ function allocate(track, names, lineCount) {
   const selected = track.lyrics.slice(0, wanted);
   const groups = splitLines(selected, names.length);
   const persons = groups.map((part, id) => {
-    const lyricWords = part.flatMap((line, i) => {
-      const words = wordTimeline(line);
-      // 句首带换行符，前端就能还原歌词的分行显示。
+    // 逐句录音要的就是这个：每位歌手一句一条，lineIndex 与后端口径一致
+    // （整段里的第几行，不是"这个人的第几句"），上传时原样带回。
+    const segments = part.map(line => ({
+      lineIndex: line.index,
+      text: line.text,
+      startSec: line.startSec,
+      endSec: line.endSec,
+      words: wordTimeline(line)
+    }));
+    // 兼容字段：整段所有字，句首带换行符，前端旧代码还能按行显示。
+    const lyricWords = segments.flatMap((segment, i) => {
+      const words = segment.words.map(word => ({ ...word }));
       if (i) words[0].text = '\n' + words[0].text;
       return words;
     });
     return {
       id, name: names[id], lines: part.map(line => line.index),
       lyricText: part.map(line => line.text).join('\n'),
+      segments,
       lyricWords,
       syllables: part.reduce((sum, line) => sum + line.syllables, 0),
       durSec: part.at(-1).endSec - part[0].startSec
@@ -116,6 +127,7 @@ function allocate(track, names, lineCount) {
   });
   const data = {
     sessionId: 's_' + ++sequence, songId: track.id, persons, lineCount: wanted,
+    availableLines: available,
     assignmentPolicy: { method: 'syllable+time balanced', maxDeviation: 0.12 }, warnings: []
   };
   sessions.set(data.sessionId, { ...data, recorded: new Set() });
@@ -150,7 +162,7 @@ const ok = (data, status = 200) => Response.json({ ok: true, ...data }, { status
 const fail = (code, hint) => Response.json({ ok: false, code, message: hint, hint }, { status: 400 });
 const expired = () => fail('INVALID_SESSION', '会话已失效，请重新选曲。');
 
-function upload(session, person, body) {
+function upload(session, person, body, lineIndex) {
   if (simulation.failUpload) {
     simulation.failUpload = false;
     throw new TypeError('模拟网络中断');
@@ -161,10 +173,10 @@ function upload(session, person, body) {
   if (status.startsWith('UNCLEAR')) simulation.status = 'OK';
   if (status === 'UNCLEAR_AUDIO') return fail(status, hints.UNCLEAR);
   const usable = status !== 'UNCLEAR';
-  if (usable) session.recorded.add(person.id);
+  if (usable) session.recorded.add(person.id + ':' + lineIndex);
   const requiredSyllables = person.syllables;
   return ok({
-    personId: person.id, hint: hints[status],
+    personId: person.id, lineIndex, hint: hints[status],
     analysis: {
       durationSec: (audio.size - 44) / 88200, voicedRatio: usable ? 0.71 : 0,
       usable, requiredSyllables,
@@ -172,6 +184,11 @@ function upload(session, person, body) {
       status, pitchDriftRatio: status === 'PITCHY' ? 0.55 : 0.08, snrDb: usable ? 22.4 : 0
     }
   });
+}
+
+// 逐句上传：整场需要"每位歌手 × 每一句"都到位才允许合成。
+function requiredUploads(session) {
+  return session.persons.reduce((sum, person) => sum + person.segments.length, 0);
 }
 
 export async function mockRequest(method, path, body, signal) {
@@ -221,15 +238,26 @@ export async function mockRequest(method, path, body, signal) {
   const session = sessions.get(fields.sessionId);
   if (!session) return expired();
   if (path === '/api/render') {
-    if (session.recorded.size !== session.persons.length) return fail('NO_RECORDS', '还有人未完成录音。');
+    if (session.recorded.size !== requiredUploads(session)) return fail('NO_RECORDS', '还有人未完成录音。');
     Object.assign(session, { jobId: 'j_' + ++sequence, step: 0, passed: !simulation.failGate, result: undefined });
     return ok({ jobId: session.jobId }, 202);
   }
   const person = session.persons.find(p => p.id === Number(fields.personId));
   if (!person) return expired();
-  if (path === '/api/record') return upload(session, person, body);
+  if (path === '/api/record') {
+    // lineIndex 可选：缺省时按这位歌手的第一句算，保证老调用也能跑。
+    const raw = fields.lineIndex;
+    const lineIndex = raw === undefined || raw === '' ? person.segments[0].lineIndex : Number(raw);
+    if (!person.segments.some(segment => segment.lineIndex === lineIndex)) {
+      return fail('INVALID_REQUEST', '这句编号不属于这位歌手，请重新分配。');
+    }
+    return upload(session, person, body, lineIndex);
+  }
   if (path === '/api/retry') {
-    session.recorded.delete(person.id);
+    // 整人重置：逐句流程下前端只在"重来这位歌手"时才该调它。
+    for (const key of [...session.recorded]) {
+      if (key.startsWith(person.id + ':')) session.recorded.delete(key);
+    }
     delete session.jobId;
     delete session.result;
     return ok({});
