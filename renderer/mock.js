@@ -17,10 +17,18 @@ function song(id, title, artist, lines, durationSec) {
   };
 }
 
+// 歌单刻意给了不同句数（12 / 8 / 4），方便验证“唱几句”里哪些选项会被置灰。
 const songs = [
-  song('yua', '雨爱', '杨丞琳', ['窗外的天气', '就像是你多变的表情', '下雨了', '雨陪我哭泣'], 29),
+  song('yua', '雨爱', '杨丞琳', [
+    '窗外的天气', '就像是你多变的表情', '下雨了', '雨陪我哭泣',
+    '看不清', '我也不想', '你的心', '慢慢靠近',
+    '我听见', '雨落下的声音', '一直很安静', '陪着我的心情'
+  ], 29),
   song('tiger', '两只老虎', '经典儿歌', ['两只老虎', '两只老虎', '跑得快', '跑得快'], 20),
-  song('miracle', '奇迹再现', '毛华锋', ['就像阳光穿过黑夜', '黎明悄悄划过天边', '谁的身影穿梭轮回间', '未来的路就在脚下'], 29),
+  song('miracle', '奇迹再现', '毛华锋', [
+    '就像阳光穿过黑夜', '黎明悄悄划过天边', '谁的身影穿梭轮回间', '未来的路就在脚下',
+    '不要悲伤不要害怕', '充满信心期盼明天', '新的风暴已经出现', '怎么能够停滞不前'
+  ], 29),
   song('happy', '我想知道你对幸福的定义', '准备中', [], 29)
 ];
 
@@ -64,20 +72,50 @@ export function simulateMic(source) {
   };
 }
 
-function allocate(track, names) {
-  const selected = names.length === 3 ? track.lyrics.slice(0, 3) : track.lyrics;
-  const size = selected.length / names.length;
-  const persons = names.map((name, id) => {
-    const part = selected.slice(id * size, (id + 1) * size);
+// 按下标均分若干句，保证顺序不乱；句数不少于人数时每人至少一句。
+function splitLines(lines, count) {
+  return Array.from({ length: count }, (_, id) => lines.slice(
+    Math.round(id * lines.length / count),
+    Math.round((id + 1) * lines.length / count)
+  ));
+}
+
+// mock 没有逐词时间戳，按字数把整句平均切开，够前端演示 KTV 逐字高亮。
+function wordTimeline(line) {
+  const chars = [...line.text];
+  const span = (line.endSec - line.startSec) / Math.max(1, chars.length);
+  return chars.map((text, index) => ({
+    text,
+    startSec: +(line.startSec + index * span).toFixed(3),
+    endSec: +(line.startSec + (index + 1) * span).toFixed(3)
+  }));
+}
+
+// lineCount 缺失时退回全部可用句数；人数多于句数返回 null，由调用方报错。
+function allocate(track, names, lineCount) {
+  const available = track.lyrics.length;
+  const wanted = Number.isInteger(lineCount) && lineCount > 0
+    ? Math.min(lineCount, available) : available;
+  if (wanted < names.length) return null;
+  const selected = track.lyrics.slice(0, wanted);
+  const groups = splitLines(selected, names.length);
+  const persons = groups.map((part, id) => {
+    const lyricWords = part.flatMap((line, i) => {
+      const words = wordTimeline(line);
+      // 句首带换行符，前端就能还原歌词的分行显示。
+      if (i) words[0].text = '\n' + words[0].text;
+      return words;
+    });
     return {
-      id, name, lines: part.map(line => line.index),
+      id, name: names[id], lines: part.map(line => line.index),
       lyricText: part.map(line => line.text).join('\n'),
+      lyricWords,
       syllables: part.reduce((sum, line) => sum + line.syllables, 0),
       durSec: part.at(-1).endSec - part[0].startSec
     };
   });
   const data = {
-    sessionId: 's_' + ++sequence, songId: track.id, persons,
+    sessionId: 's_' + ++sequence, songId: track.id, persons, lineCount: wanted,
     assignmentPolicy: { method: 'syllable+time balanced', maxDeviation: 0.12 }, warnings: []
   };
   sessions.set(data.sessionId, { ...data, recorded: new Set() });
@@ -176,7 +214,8 @@ export async function mockRequest(method, path, body, signal) {
   if (path === '/api/session') {
     const track = songs.find(s => s.id === body.songId);
     if (!track?.ready) return fail('SONG_NOT_READY', '歌曲尚未准备好，请重新选曲。');
-    return ok(allocate(track, body.names));
+    const data = allocate(track, body.names, body.lineCount);
+    return data ? ok(data) : fail('SONG_NOT_READY', '可用歌词不足，请减少人数或句数。');
   }
   const fields = body instanceof FormData ? Object.fromEntries(body) : body;
   const session = sessions.get(fields.sessionId);

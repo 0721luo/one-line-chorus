@@ -2,9 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>怪声合唱团</title>
-  <link rel="icon" href="data:,">
+  <!-- viewport-fit=cover 让页面铺到刘海屏/圆角屏边缘，再用 env(safe-area-inset-*) 留白。 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101112">
+  <meta name="description" content="2–4 人轮流说一句话，填进歌曲旋律，合成合唱并给出司凤值评分。">
+  <title>司凤合唱团</title>
+  <link rel="icon" type="image/svg+xml" href="./icon-192.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
@@ -75,7 +79,7 @@
     <div class="wrap bar">
       <div class="brand">
         <svg viewBox="0 0 44 40" aria-hidden="true"><path d="M6 16v10m8-18v24m8-29v34m8-26v18m8-15v9" transform="skewX(-10) translate(3)" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/></svg>
-        怪声合唱团
+        司凤合唱团
       </div>
       <ol id="steps" aria-label="制作步骤"><li>选曲</li><li>分组</li><li>录音</li><li>作品</li></ol>
       <details id="demo" hidden>
@@ -136,6 +140,8 @@
       <div class="row"><h1>谁来合唱？</h1><div id="people" class="switch" aria-label="合唱人数">
         <button>2 人</button><button>3 人</button><button>4 人</button>
       </div></div>
+      <div class="row"><h2>唱几句？</h2><div id="lines" class="switch" aria-label="唱几句"></div></div>
+      <p id="lineNote" role="status"></p>
       <form id="group">
         <div id="assign" class="panel"></div>
         <p id="warnings" role="status"></p>
@@ -149,11 +155,13 @@
         <strong id="who"></strong>
         <div id="lyric"></div>
         <p>可以随便说，和歌词不相关也行——只要大声说清楚</p>
+        <p class="tip">按原曲的调子唱，越跑调越贴近原曲；越不跑调越像你自己。</p>
         <div class="levels">
           <svg class="icon"><use href="#mic"/></svg>
           <meter id="meter" min="-60" max="0" value="-60" aria-label="录音电平"></meter>
           <time id="timer">00:00</time>
         </div>
+        <small class="note">建议每句至少 5 秒</small>
         <div id="hint" role="status"></div>
         <div class="actions"><button id="capture" class="primary"></button><button id="next" class="primary">下一位</button></div>
       </div>

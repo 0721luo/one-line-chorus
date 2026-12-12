@@ -20,9 +20,48 @@ export const SCALE = 1000;
 const toScore = (v, lo, hi) => Math.round(SCALE * clamp01((v - lo) / Math.max(1e-9, hi - lo)));
 
 /**
- * 分量 1：频谱差异。
- * 逐音节比较"本人原声"与"合成后人声"的谱包络距离，取中位；再跨人平均。
- * 用中位而不是均值：个别音节被裁得很短时会算出离群值，均值会被它带偏。
+ * 分量 1：频谱差异（**以原曲为基准**）。
+ *
+ * 用户要求"原曲测试后司凤值应该为 0"，所以这里不能拿"用户自己的音节"当参照物——
+ * 那样只要合成器有失真，原唱输入也会被算成"被改了"。
+ * 正确口径：在**每个音符的时间窗**上，比较"成品人声"与"原曲人声"的谱包络。
+ * 原唱输入时两者几乎重合 → 距离≈0 → 0 分；用户换个嗓子唱 → 距离大 → 高分。
+ *
+ * @param {Float32Array} vocal    成品人声（合成结果）
+ * @param {Float32Array} original 原曲人声干声
+ * @param {Array} windows         [{startSec, durSec}] 每个音符的时间窗
+ */
+export function spectralVsOriginal(vocal, original, sampleRate, windows, windowSec = 0.16) {
+  const n = Math.min(vocal?.length ?? 0, original?.length ?? 0);
+  if (!n || !windows?.length) return { score: null, raw: null, detail: '缺少原曲人声或时间窗' };
+  const dists = [];
+  for (const w of windows) {
+    const mid = w.startSec + w.durSec / 2;
+    const from = Math.max(0, Math.floor((mid - windowSec / 2) * sampleRate));
+    const to = Math.min(n, Math.floor((mid + windowSec / 2) * sampleRate));
+    if (to - from < sampleRate * 0.06) continue;
+    const a = bandSpectrum(vocal, sampleRate, from / sampleRate, to / sampleRate);
+    const b = bandSpectrum(original, sampleRate, from / sampleRate, to / sampleRate);
+    const d = cosineDistance(a, b);
+    if (d !== null && Number.isFinite(d)) dists.push(d);
+  }
+  if (!dists.length) return { score: null, raw: null, detail: '没有可比较的时间窗' };
+  dists.sort((x, y) => x - y);
+  const med = dists[dists.length >> 1];
+  // 重合成本身会带来约 0.02–0.05 的底噪（变调/伸缩的谱包络重塑），减掉它才谈得上"0 分"。
+  const excess = Math.max(0, med - 0.05);
+  return {
+    score: Math.round(SCALE * clamp01((excess / 0.40) ** 0.7)),
+    raw: +excess.toFixed(3),
+    median: +med.toFixed(3),
+    detail: `成品与原曲的谱包络距离中位 ${med.toFixed(2)}（扣除重合成底噪 0.05 → ${excess.toFixed(2)}）`,
+    n: dists.length,
+  };
+}
+
+/**
+ * 分量 1（备用口径）：逐音节"本人原声 vs 合成后"的距离，减去本次的重合成底噪。
+ * 保留给没有原曲人声的曲子（例如用户上传的伴奏）。
  */
 export function spectralComponent(perPerson) {
   const persons = perPerson.map((p) => {
@@ -30,18 +69,28 @@ export function spectralComponent(perPerson) {
     if (!dists.length) return { id: p.id, name: p.name, median: null, n: 0 };
     return { id: p.id, name: p.name, median: +dists[dists.length >> 1].toFixed(3), n: dists.length };
   });
-  const vals = persons.map((p) => p.median).filter((v) => v !== null);
-  if (!vals.length) return { score: null, raw: null, detail: '没有可用的逐音节对比', persons };
-  const raw = vals.reduce((a, b) => a + b, 0) / vals.length;
-  // 经验标定：0.15 以下基本听不出是同一个人被改过；0.55 以上已经完全不像。
-  // 中位会被多数"正常音节"主导，掩盖少数被改坏的位置；附带最差一批的 p90。
-  const pooled = (perPerson ?? []).flatMap((p) => (p.syllableDistances ?? []).filter((v) => Number.isFinite(v))).sort((a, b) => a - b);
-  const p90 = pooled.length ? pooled[Math.min(pooled.length - 1, Math.floor(pooled.length * 0.9))] : null;
+  const pooled = (perPerson ?? [])
+    .flatMap((p) => (p.syllableDistances ?? []).filter((v) => Number.isFinite(v)))
+    .sort((a, b) => a - b);
+  if (!pooled.length) return { score: null, raw: null, detail: '没有可用的逐音节对比', persons };
+
+  const at = (q) => pooled[Math.min(pooled.length - 1, Math.floor(pooled.length * q))];
+  const p10 = at(0.1);
+  const p50 = at(0.5);
+  const p90 = at(0.9);
+  const excess = Math.max(0, p50 - p10);
+
+  // 映射区间经过实测标定：0（原曲输入）→0，0.25 左右（明显被改）→约 600，0.45 以上接近满分。
+  // 用 0.7 次幂把中段拉开，避免大家都挤在 500–600（用户要求"差异增大"）。
+  const score = Math.round(SCALE * clamp01((excess / 0.45) ** 0.7));
+
   return {
-    score: toScore(raw, 0.15, 0.55),
-    raw: +raw.toFixed(3),
-    p90: p90 === null ? null : +p90.toFixed(3),
-    detail: `逐音节与本人原声的谱包络距离中位 ${raw.toFixed(2)}`,
+    score,
+    raw: +excess.toFixed(3),
+    baseline: +p10.toFixed(3),
+    p50: +p50.toFixed(3),
+    p90: +p90.toFixed(3),
+    detail: `离开原声的幅度 ${excess.toFixed(2)}（p50 ${p50.toFixed(2)} − 重合成底噪 ${p10.toFixed(2)}）`,
     persons,
   };
 }
@@ -194,15 +243,19 @@ export function contrastComponent(vocal, sampleRate, changePointsSec, windowSec 
   const intraVals = intraPts.map((x) => x.d);
   const switchMed = medianOf(switchVals);
   const intraMed = medianOf(intraVals);
-  const excess = diffs.length ? medianOf(diffs) : switchMed;
+  // 基线兜底：同人边界一个都没有时（3 人各唱一整句很常见），用**全部边界的中位**当基线。
+  // 否则"换人 0.60"会被当成纯增益直接打满——实测原曲输入（三人同一嗓子）就这样拿了 1000 分。
+  const allBoundary = medianOf([...switchVals, ...intraVals]);
+  const baseline = intraMed ?? allBoundary ?? 0;
+  const excess = diffs.length ? medianOf(diffs) : Math.max(0, switchMed - baseline);
   return {
-    score: toScore(excess, 0.0, 0.35),
+    score: toScore(excess, 0.05, 0.35),
     raw: +excess.toFixed(3),
     switchMedian: switchMed === null ? null : +switchMed.toFixed(3),
     pairedPairs: diffs.length,
     intraMedian: intraMed === null ? null : +intraMed.toFixed(3),
     detail: intraMed === null
-      ? `换人点前后 ${Math.round(windowSec * 1000)}ms 谱包络余弦距离中位 ${switchMed.toFixed(2)}（无同人基线）`
+      ? `换人 ${switchMed.toFixed(2)} vs 全部边界 ${baseline.toFixed(2)}，超出 ${excess.toFixed(2)}`
       : `换人 ${switchMed.toFixed(2)} vs 同人 ${intraMed.toFixed(2)}，配对超出中位 ${excess.toFixed(2)}（${diffs.length} 对）`,
     n: switchVals.length,
     baselineN: intraVals.length,
@@ -219,9 +272,12 @@ export function contrastComponent(vocal, sampleRate, changePointsSec, windowSec 
  * @param {number[]} p.changePointsSec 换人时刻（秒）
  * @param {object} p.weights 默认 0.4/0.3/0.3
  */
-export function computeSifeng({ perPerson, vocal, sampleRate, changePointsSec, samePersonPointsSec, weights }) {
+export function computeSifeng({ perPerson, vocal, sampleRate, changePointsSec, samePersonPointsSec, weights, originalVocal, windows }) {
   const w = { spectral: 0.4, order: 0.3, contrast: 0.3, ...(weights ?? {}) };
-  const spectral = spectralComponent(perPerson);
+  // 首选"相对原曲"的口径（原曲输入必得 0）；没有原曲人声时退回"相对本人原声"的旧口径。
+  const spectral = (originalVocal && windows?.length)
+    ? spectralVsOriginal(vocal, originalVocal, sampleRate, windows)
+    : { ...spectralComponent(perPerson), fallbackBasis: 'self' };
   const order = orderComponent(perPerson);
   const contrast = contrastComponent(vocal, sampleRate, changePointsSec ?? [], 0.08, samePersonPointsSec ?? []);
 

@@ -28,9 +28,11 @@ export async function request(path, body, { timeout = 60000, media = false } = {
     }
     const data = response.status === 204 ? { ok: true } : await response.json();
     if (!response.ok || data?.ok !== true || media) {
-      const message = data?.hint || messages[data?.code] || data?.message || '服务异常，请重试。';
-      const reason = data?.code === 'RENDER_FAILED' && data.message && data.message !== message
-        ? message + ' ' + data.message : message;
+      // message 说明“为什么失败”，hint 说明“怎么办”。两者都有时拼起来给用户，
+      // 只取 hint 会把“每人至少唱 5 秒”这类关键原因丢掉。
+      const detail = data?.message && data.message !== data?.hint ? data.message : '';
+      const advice = data?.hint || messages[data?.code] || '';
+      const reason = [detail, advice].filter(Boolean).join(' ') || '服务异常，请重试。';
       throw Object.assign(new Error(reason), { code: data?.code || 'REQUEST_FAILED' });
     }
     return data;
@@ -46,7 +48,10 @@ export async function request(path, body, { timeout = 60000, media = false } = {
 
 export const api = {
   songs: () => request('/api/songs'),
-  session: (songId, names) => request('/api/session', { songId, personCount: names.length, names }),
+  // lineCount 是“唱几句”，由分组页选择后随会话一起提交，后端按它返回人数与分配。
+  session: (songId, names, lineCount) => request('/api/session', {
+    songId, personCount: names.length, lineCount, names
+  }),
   record(sessionId, personId, audio) {
     const form = new FormData();
     form.append('sessionId', sessionId);

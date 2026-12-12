@@ -29,8 +29,16 @@ const recordings = new Map();
 let song, session, index, jobId, mic, frame, mediaUrl;
 let busy = false;
 let count = 3;
+// 默认唱满：现在曲库每首 12 句、单句 5 秒下限，默认 4 句会被后端拒绝
+// （3 人 × 5 秒 = 15 秒，4 句通常只有 12–16 秒）。默认取最多的那一档。
+let lineCount = 12;
 let names = [];
 let state = 'home';
+// 可选句数：4 句是默认值，句数越多每人分到的歌词越多、成品越长。
+const lineOptions = [4, 6, 8, 12];
+// KTV 逐字高亮只用到两个状态：当前这位歌手的词元素，以及朗读动画的句柄。
+let lyricFrame = 0;
+let lyricWords = [];
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -42,6 +50,95 @@ function element(tag, text, className) {
 function time(seconds) {
   const whole = Math.floor(seconds);
   return [Math.floor(whole / 60), whole % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+// 计时器同时承担两个职责：显示时长，并在录音不足 5 秒时变成警示色。
+// active 用来区分“还没开始录音的 00:00”和“真的录短了”，避免一进页面就是警告色。
+function setTimer(seconds, active = true) {
+  const safe = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  $('#timer').textContent = time(safe);
+  $('#timer').classList.toggle('warn', active && safe < 5);
+}
+
+// 一首歌能唱几句：优先后端若下发了可用句数字段，否则按曲库歌词条数算。
+function availableLines(track) {
+  for (const key of ['lineCount', 'availableLines']) {
+    if (Number.isInteger(track?.[key]) && track[key] > 0) return track[key];
+  }
+  return Array.isArray(track?.lyrics) ? track.lyrics.length : 0;
+}
+
+// ---- KTV 式逐字高亮 ----
+// 后端下发 person.lyricWords = [{ text, startSec, endSec }] 时按时间点亮；
+// 字段缺失或格式不对就退化成整句静态文本，不抛错、不阻塞录音。
+function lyricTimeline(person) {
+  const source = Array.isArray(person?.lyricWords) ? person.lyricWords : [];
+  const words = source
+    .filter(word => word && typeof word.text === 'string' && word.text.length > 0)
+    .map(word => ({
+      text: word.text,
+      startSec: Number.isFinite(Number(word.startSec)) ? Number(word.startSec) : 0
+    }));
+  if (!words.length) return null;
+  // 契约里时间是“相对歌曲片段起点”，而高亮以本人按下录音为 0 秒。
+  // 这里减去本人第一个词的起点（后端若显式给出 lyricStartSec 就用它），
+  // 两种时间口径都能对上，且相对本人的时间几乎不受影响。
+  const offset = Number.isFinite(Number(person?.lyricStartSec))
+    ? Number(person.lyricStartSec)
+    : words.reduce((min, word) => Math.min(min, word.startSec), Infinity);
+  return words.map(word => ({ ...word, startSec: Math.max(0, word.startSec - offset) }));
+}
+
+function buildLyric(person) {
+  stopLyric();
+  lyricWords = [];
+  const host = $('#lyric');
+  const timeline = lyricTimeline(person);
+  if (!timeline) {
+    // 优雅降级：没有逐字时间就整句静态显示，完全没有高亮逻辑参与。
+    host.textContent = person?.lyricText ?? '';
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  for (const word of timeline) {
+    // 词里带换行时换行显示（后端可用它保持分行），其余原样输出。
+    String(word.text).split('\n').forEach((chunk, i) => {
+      if (i) fragment.append(document.createElement('br'));
+      if (!chunk) return;
+      const node = document.createElement('span');
+      node.className = 'word';
+      node.textContent = chunk;
+      fragment.append(node);
+      lyricWords.push({ node, startSec: word.startSec, sung: false });
+    });
+  }
+  host.replaceChildren(fragment);
+}
+
+function startLyric(startedAt) {
+  stopLyric();
+  // 同一个人重录时先清掉上一轮的点亮状态。
+  for (const word of lyricWords) {
+    word.sung = false;
+    word.node.classList.remove('sung');
+  }
+  if (!lyricWords.length) return;
+  const step = () => {
+    const elapsed = (performance.now() - startedAt) / 1000;
+    for (const word of lyricWords) {
+      if (!word.sung && word.startSec <= elapsed) {
+        word.sung = true;
+        word.node.classList.add('sung');
+      }
+    }
+    lyricFrame = requestAnimationFrame(step);
+  };
+  lyricFrame = requestAnimationFrame(step);
+}
+
+function stopLyric() {
+  if (lyricFrame) cancelAnimationFrame(lyricFrame);
+  lyricFrame = 0;
 }
 
 function show(view) {
@@ -138,6 +235,7 @@ async function home() {
   recordings.clear();
   names = [];
   count = 3;
+  lineCount = 4;
   show('home');
   $('#songs').textContent = '正在载入曲库…';
   $('#count').textContent = '';
@@ -166,29 +264,78 @@ for (const id of ['grid', 'list']) {
 $('#changeSong').onclick = $('#again').onclick = () => run(home);
 all('#people button').forEach((button, i) => {
   button.onclick = () => {
-    count = i + 2;
+    const next = i + 2;
+    // 换了人数就是另一份分配，按旧分配录的音不能继续算数。
+    if (next !== count) recordings.clear();
+    count = next;
     run(setup);
   };
 });
+// 句数选项只建一次，之后每次进分组页按这首歌的可用句数刷新置灰状态。
+$('#lines').replaceChildren(...lineOptions.map(value => {
+  const button = element('button', value + ' 句');
+  button.onclick = () => {
+    if (value === lineCount) return;
+    // 句数变了会重新分配歌词，之前录的音也不再对应同一段词。
+    recordings.clear();
+    lineCount = value;
+    run(setup);
+  };
+  return button;
+}));
 
 async function createSession() {
   const submitted = Array.from({ length: count }, (_, i) => names[i]?.trim() || '歌手 ' + (i + 1));
-  const data = await api.session(song.id, submitted);
-  if (!data.sessionId || data.persons?.length !== count ||
+  // lineCount 由后端按句数重新分配；personCount 仍然一并提交，方便后端做上限校验。
+  const data = await api.session(song.id, submitted, lineCount);
+  if (!data.sessionId || !Array.isArray(data.persons) || !data.persons.length ||
       data.persons.some(p => p.id == null || typeof p.lyricText !== 'string')) {
     throw new Error('歌词分配不完整，请重新获取。');
   }
+  // 以服务端返回的人数为准：句数约束下后端可能调整分配人数，界面跟着走。
+  count = data.persons.length;
   session = data;
+}
+
+function syncPeople() {
+  all('#people button').forEach((button, i) => button.setAttribute('aria-pressed', i + 2 === count));
+}
+
+// 句数选项的可用性由这首歌的歌词条数决定；不够的选项置灰并写明原因。
+function syncLineOptions(available) {
+  all('#lines button').forEach((button, i) => {
+    const value = lineOptions[i];
+    const short = value > available;
+    button.disabled = short;
+    button.setAttribute('aria-pressed', value === lineCount);
+    // title 供鼠标悬停查看；触屏看不到 title，所以下面还有一行可见提示。
+    button.title = short ? '这首歌只有 ' + available + ' 句' : '唱 ' + value + ' 句';
+  });
+  const limited = available > 0 && lineOptions.some(value => value > available);
+  $('#lineNote').textContent = limited ? '这首歌只有 ' + available + ' 句' : '';
 }
 
 async function setup() {
   show('setup');
   songCard($('#chosen'), song);
-  all('#people button').forEach((btn, i) => btn.setAttribute('aria-pressed', i + 2 === count));
+  const available = availableLines(song);
+  // 换歌或换句数后，把选择收敛到这首歌支持的范围，避免提交一个不可能的值。
+  const allowed = lineOptions.filter(value => value <= available);
+  // 收敛时优先选**最大**的可行句数：句数越少，越可能撞上"每人不足 5 秒"。
+  if (!allowed.includes(lineCount)) lineCount = allowed[allowed.length - 1] ?? lineOptions[0];
+  syncLineOptions(available);
   $('#start').disabled = true;
-  $('#assign').textContent = '正在分配歌词…';
   $('#warnings').textContent = '';
-  await createSession();
+  $('#assign').textContent = '正在分配歌词…';
+  try {
+    await createSession();
+  } catch (error) {
+    // 后端可能因为“每人至少 5 秒”拒绝这次组合。
+    // 清空占位文案（.panel:empty 会隐藏空面板），让错误条上的建议成为唯一提示。
+    $('#assign').textContent = '';
+    throw error;
+  }
+  syncPeople();
   $('#assign').replaceChildren(...session.persons.map((person, i) => {
     const row = element('div', null, 'assignment');
     const input = element('input');
@@ -212,6 +359,8 @@ async function begin() {
   // 姓名只在提交时同步，避免每次键入都创建新会话。
   if (session.persons.some((p, i) => p.name !== (names[i]?.trim() || '歌手 ' + (i + 1)))) {
     await createSession();
+    // 改名会建一份新会话，之前的录音不在新会话里，本地也不能再当作已完成。
+    recordings.clear();
   }
   showPerson(0);
 }
@@ -230,8 +379,10 @@ function showPerson(i) {
   const take = recordings.get(person.id);
   $('#turn').textContent = song.title + '　·　第 ' + (i + 1) + ' / ' + count + ' 位';
   $('#who').textContent = person.name + ' 的歌词';
-  $('#lyric').textContent = person.lyricText;
-  $('#timer').textContent = time(take?.duration || 0);
+  // 歌词区自己处理 lyricWords 有/无两种情况，这里不再直接写 textContent。
+  buildLyric(person);
+  // 只有已经录过才判断“是否不足 5 秒”，刚进录音页的 00:00 不算警告。
+  setTimer(take?.duration || 0, Boolean(take));
   $('#meter').value = -60;
   $('#previous').hidden = !i && recordings.size > 0;
   $('#previous').textContent = i ? '上一位' : '返回分组';
@@ -294,13 +445,15 @@ async function record() {
   $('#capture').textContent = '停止录音';
   $('#capture').className = 'primary recording';
   const start = performance.now();
+  // 录音真正开始后再启动高亮：t0 与计时器同一时刻，逐字进度才和秒数一致。
+  startLyric(start);
   let quietSince = null;
   let silent = null;
   function measure() {
     const now = performance.now();
     const db = mic.level();
     $('#meter').value = Math.max(-60, db);
-    $('#timer').textContent = time((now - start) / 1000);
+    setTimer((now - start) / 1000);
     if (db < -60) quietSince ??= now;
     else quietSince = null;
     const quiet = quietSince !== null && now - quietSince >= 2000;
@@ -316,12 +469,14 @@ async function record() {
 
 function resetMic() {
   cancelAnimationFrame(frame);
+  stopLyric();
   mic = null;
   showPerson(index);
 }
 
 async function stop() {
   cancelAnimationFrame(frame);
+  stopLyric();
   hint('正在处理录音…');
   let audio;
   try {
@@ -460,6 +615,7 @@ async function loadAudio(path) {
 
 window.addEventListener('pagehide', () => {
   cancelAnimationFrame(frame);
+  stopLyric();
   mic?.release();
   clearPlayer();
 });

@@ -192,6 +192,13 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
         frameRatioTargetStats: null,
         targetVocalLtas: null,
         ltasEq: false,
+        // 原位置匹配：让「原唱输入」大体还原自己，否则原曲测试永远拿不到 0 分。
+        // 权重越大越贴近原曲、越小越"猎奇"；前端把它暴露成「贴近原唱」滑块。
+        // 只在这段录音的长度和整首片段接近时才启用——真实用户只哼 5–8 秒，
+        // 时间轴和原曲没有任何关系，"位置匹配"只会把它们往错的地方拽。
+        positionCost: (person.samples.length / sr > 0.6 * (accompaniment.length / sr))
+          ? (opts.positionCost ?? 6) : 0,
+        clipDurationSec: accompaniment.length / sr,
       },
     });
     if (r.ok === false) {

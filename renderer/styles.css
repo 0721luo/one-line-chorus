@@ -7,20 +7,45 @@
   --accent: #ccfa56;
   --red: #ff8888;
   --gold: #ffd168;
-  font: 18px/1.55 "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  /* 字号随视口流式变化：手机 16px 起，桌面封顶 18px。 */
+  font: clamp(16px, .85vw + 13px, 18px)/1.55 "Microsoft YaHei UI", "PingFang SC", sans-serif;
   background: var(--bg);
   color: #f7f7f6;
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body, h1, h2, ol, p { margin: 0 }
+body {
+  /* 刘海屏/圆角屏：viewports-fit=cover 之后用安全区留白，避免内容贴边被裁。 */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  /* 兜底禁止横向滚动；真正的溢出问题仍在各断点里按布局修。 */
+  overflow-x: clip;
+}
 ol { padding: 0; list-style: none }
 button, input, select { color: inherit; font: inherit }
 button, summary { cursor: pointer }
-button { padding: 0; border: 0; background: none; transition: background .16s, color .16s, transform .16s }
+button {
+  padding: 0; border: 0; background: none;
+  position: relative; overflow: hidden;
+  /* 统一 150–220ms 的动效时长：悬停抬升、按下回弹、颜色过渡都用这一条。 */
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease,
+    transform 180ms cubic-bezier(.2, .8, .3, 1), box-shadow 180ms ease;
+}
 button:disabled { cursor: default; opacity: .48 }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
-button:enabled:active { transform: scale(.98) }
+/* 点击光晕：::after 只动 opacity/transform，不占布局，连点也不会排队。 */
+button::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at center, currentColor 0%, transparent 62%);
+  opacity: 0; transform: scale(.55);
+  transition: opacity 160ms ease, transform 180ms ease;
+}
+button:enabled:active::after { opacity: .16; transform: scale(1); transition-duration: 70ms }
+@media (hover: hover) {
+  /* 只在有真实指针的设备上抬升，触屏点完不会卡在悬停态。 */
+  :where(button:enabled):hover { transform: translateY(-2px) }
+}
+button:enabled:active { transform: translateY(1px) scale(.985) }
 .symbols { position: absolute; width: 0; height: 0 }
 .icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none }
 .wrap { width: min(1200px, 89%); margin: auto }
@@ -47,6 +72,8 @@ summary::before, #live::before { content: ""; background: var(--accent); width: 
 #live::before { margin-right: 8px }
 summary::after { content: ""; width: 6px; height: 6px; border: solid; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); margin-left: 2px }
 .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 22px; padding: clamp(20px, 3vw, 40px) }
+/* 会话创建失败时 #assign 会被清空，空面板不再占一块黑框。 */
+.panel:empty { display: none }
 .options.panel { position: absolute; right: 0; width: min(340px, 90vw); top: calc(100% + 12px); padding: 20px; z-index: 2; box-shadow: 0 14px 40px #0009; color: white }
 .options label { margin-bottom: 14px }
 select, input { border-radius: 9px; padding: 8px; border: 1px solid #49494f; background: var(--bg); min-width: 0; accent-color: var(--accent) }
@@ -81,6 +108,7 @@ em { font-style: normal; display: inline-block; transform: skew(-7deg) }
 .songInfo > span:first-child { min-width: 0 }
 .circle { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #303135; flex: none }
 .song:enabled:hover, .song:focus-visible { transform: translateY(-5px); border-color: var(--accent) }
+.song:enabled:active { transform: translateY(-1px) scale(.99) }
 .song:enabled:hover .circle, .song:focus-visible .circle, #people [aria-pressed=true] { color: var(--bg); background: var(--accent) }
 .song:disabled { opacity: .7; filter: grayscale(1) }
 .song:disabled .cover > svg { opacity: .55 }
@@ -194,4 +222,68 @@ audio { width: min(50%,460px) }
   .actions > button, #start { width: 100% }
   #people button { padding-inline: 16px }
   #error { flex-wrap: wrap }
+}
+
+/* ===== 卡片与面板的克制动效 =====
+   只动 transform / 边框 / 阴影，150–220ms；不改变布局，所以不会影响连续点击。 */
+.panel {
+  transition: transform 200ms cubic-bezier(.2, .8, .3, 1), border-color 200ms ease, box-shadow 200ms ease;
+}
+#chosen, #track { transition: transform 180ms ease, border-color 180ms ease }
+@media (hover: hover) {
+  .panel:hover { transform: translateY(-2px); border-color: #46474e; box-shadow: 0 12px 30px #0007 }
+  /* 下拉菜单本身是绝对定位浮层，再抬升会抖，取消它的位移。 */
+  .options.panel:hover { transform: none; border-color: var(--line); box-shadow: 0 14px 40px #0009 }
+  #chosen:hover, #track:hover { transform: translateY(-2px); border-color: #46474e }
+}
+
+/* ===== 录音页：KTV 式逐字高亮 ===== */
+#lyric .word { transition: color 160ms ease, text-shadow 160ms ease }
+/* 用 text-shadow 模拟加粗，而不是改 font-weight：
+   字重变化会让整行重新排版，逐字点亮时后面的字会左右跳；描边只影响绘制，位置不动。 */
+#lyric .word.sung {
+  color: var(--accent);
+  text-shadow: .02em 0 currentColor, -.02em 0 currentColor;
+}
+
+/* 计时器：不足 5 秒转成警示色，与“建议每句至少 5 秒”呼应。 */
+#timer { transition: color 160ms ease }
+#timer.warn { color: var(--gold) }
+time { font-variant-numeric: tabular-nums }
+
+.studio p.tip { color: var(--dim); font-size: clamp(15px, 1.3vw, 19px); margin-top: 10px }
+.note { display: block; margin-top: 10px; text-align: center; color: var(--dim); font-size: clamp(14px, 1.15vw, 16px) }
+#lineNote { margin-top: 12px; color: var(--gold); font-size: clamp(14px, 1.2vw, 16px) }
+#lineNote:empty { margin: 0 }
+
+/* ===== 触摸与手机适配 =====
+   触摸目标不小于 44px，窄屏上把两个选择器改成等分网格，避免横向溢出。 */
+.back, summary, select, #grid, #list, #retry, .switch button, #lines button { min-height: 44px }
+.back { display: inline-flex; align-items: center }
+input:not([type=checkbox]) { min-height: 44px }
+button, summary, select { -webkit-tap-highlight-color: transparent }
+#lines button { padding-inline: 14px }
+
+@media (max-width: 540px) {
+  .wrap { width: 94% }
+  #setup .row { flex-direction: column; align-items: stretch; gap: 12px }
+  #setup .row h1, #setup .row h2 { font-size: clamp(24px, 7vw, 30px) }
+  #people.switch, #lines.switch { display: grid; width: 100%; gap: 4px }
+  #people.switch { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  #lines.switch { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .switch button { padding-inline: 4px; min-height: 46px }
+  .options.panel { max-width: calc(100vw - 24px) }
+  .assignment small { font-size: 14px }
+}
+@media (max-width: 380px) {
+  #songs { grid-template-columns: 1fr }
+  #steps li { font-size: 13px }
+}
+
+/* 尊重系统“减少动态效果”：去掉位移与光晕，只保留颜色变化。 */
+@media (prefers-reduced-motion: reduce) {
+  button, .panel, #chosen, #track, #lyric .word, #timer { transition-duration: .01ms }
+  :where(button:enabled):hover, button:enabled:active,
+  .song:enabled:hover, .song:enabled:active, .panel:hover, #chosen:hover, #track:hover { transform: none }
+  button::after { display: none }
 }

@@ -1,0 +1,3 @@
+✗ 未通过：
+  quiet 应可用，却返回 200 
+  music 本应判为不可用，却返回 status=PITCHY

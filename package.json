@@ -1,8 +1,8 @@
 {
-  "name": "jamroom-oneline",
+  "name": "sifeng-chorus",
   "version": "0.2.0",
   "private": true,
-  "description": "多人轮流发声重唱：几个人各说一句话，被填进歌里，并给出猎奇度评分（司凤值）",
+  "description": "司凤合唱团：多人轮流发声重唱，把你的话填进歌里，并给出司凤值评分",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
@@ -20,5 +20,6 @@
   },
   "dependencies": {
     "electron": "^45.7.0"
-  }
+  },
+  "productName": "司凤合唱团"
 }

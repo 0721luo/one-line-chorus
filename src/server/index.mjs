@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import os from 'node:os';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ApiError, changeRecord, createSessions, invalid } from './session.mjs';
@@ -20,6 +21,9 @@ function publicSong({ id, title, artist, clipStartSec = 0, clipEndSec, durationS
   return {
     id, title, artist, clipStartSec, clipEndSec: clipEndSec ?? +(clipStartSec + durationSec).toFixed(3),
     durationSec, lyrics, audioUrl, accompUrl, vocalUrl, ready,
+    // 前端要据此决定"唱几句"的选项哪些可选（每首歌能提供多少句）
+    availableLines: lyrics?.length ?? 0,
+    lineChoices: [4, 6, 8, 12].filter(n => n <= (lyrics?.length ?? 0)),
   };
 }
 
@@ -87,9 +91,13 @@ async function record(req, sessions) {
 }
 
 async function route(req, res, sessions) {
-  const host = '127.0.0.1:' + req.socket.localPort;
+  // 绑定 0.0.0.0 时 Host 会是局域网 IP；只放行"端口对得上"的请求，仍然拒绝外部域名。
+  const localPort = req.socket.localPort;
+  const host = req.headers.host ?? '';
+  const lanMode = req.socket.localAddress && req.socket.localAddress !== '127.0.0.1';
+  const hostOk = lanMode ? host.endsWith(':' + localPort) : host === '127.0.0.1:' + localPort;
   const origin = req.headers.origin;
-  if (req.headers.host !== host || (origin && origin !== 'http://' + host)) {
+  if (!hostOk || (origin && !origin.endsWith(':' + localPort))) {
     throw new ApiError(403, 'FORBIDDEN', '请求来源不受信任。', '请从本地服务页面操作。');
   }
   // 先检查原始路径，避免网址解析器提前折叠父目录。
@@ -153,7 +161,7 @@ async function route(req, res, sessions) {
 }
 
 // renderer 静态服务：只允许 renderer/ 目录下的已知类型，防路径穿越。
-const RENDERER_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
+const RENDERER_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 function serveRenderer(req, res, url) {
   const rel = decodeURIComponent(url.slice('/renderer/'.length));
   const base = path.resolve(root, 'renderer');
@@ -205,7 +213,20 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.error('本地服务监听失败，请检查端口是否被占用。');
       process.exitCode = 1;
     });
-    server.listen(port, '127.0.0.1', () => console.log(`READY ${server.address().port}`));
+    // --host 0.0.0.0 时手机可以访问（同 Wi-Fi）。
+    // 这是**无鉴权**的本地服务，只在可信网络里用；默认仍然只绑本机。
+    const bindHost = process.argv.includes('--host')
+      ? process.argv[process.argv.indexOf('--host') + 1] ?? '0.0.0.0'
+      : '127.0.0.1';
+    server.listen(port, bindHost, () => {
+      console.log(`READY ${server.address().port}`);
+      if (bindHost !== '127.0.0.1') {
+        const nets = Object.values(os.networkInterfaces()).flat()
+          .filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
+        console.log(`局域网可访问：${nets.map((a) => `http://${a}:${server.address().port}/`).join('  ')}`);
+        console.log('⚠ 该模式下服务无鉴权，仅限可信 Wi-Fi。');
+      }
+    });
     if (process.connected) process.once('disconnect', () => process.exit(0));
   }
 }

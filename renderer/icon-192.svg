@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 512 512" role="img" aria-label="司凤合唱团声波标志">
+  <rect width="512" height="512" rx="112" fill="#101112"/>
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#ccfa56" stroke-width="8" opacity=".28"/>
+  <circle cx="256" cy="256" r="130" fill="none" stroke="#ccfa56" stroke-width="6" opacity=".16"/>
+  <g fill="#ccfa56">
+    <rect x="146" y="214" width="32" height="84" rx="16"/>
+    <rect x="200" y="166" width="32" height="180" rx="16"/>
+    <rect x="254" y="122" width="32" height="268" rx="16"/>
+    <rect x="308" y="178" width="32" height="156" rx="16"/>
+    <rect x="362" y="222" width="32" height="68" rx="16"/>
+  </g>
+  <circle cx="392" cy="144" r="18" fill="#ffd168"/>
+</svg>

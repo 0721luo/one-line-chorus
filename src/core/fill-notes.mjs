@@ -211,7 +211,15 @@ export function fillNotes(cfg) {
       ...opts,
       durations: notes.map((n) => n.durSec * fill),
     });
-  const targets = notes.map((n) => ({ hz: midiToHz(n.midi + 12 * oct.octaveShift), durSec: n.durSec * fill }));
+  const targets = notes.map((n, k) => ({
+    hz: midiToHz(n.midi + 12 * oct.octaveShift),
+    durSec: n.durSec * fill,
+    // 归一化位置：必须用**绝对时间轴**（相对整首片段）才能和源片段的 tPos 对齐。
+    // 之前按"第 k 个音 / 总数"归一化，第 2 个人负责的段落会被拉回 0 附近，位置匹配反而错位。
+    t: Number.isFinite(opts.clipDurationSec) && opts.clipDurationSec > 0
+      ? Math.max(0, Math.min(1, n.startSec / opts.clipDurationSec))
+      : (notes.length > 1 ? k / (notes.length - 1) : 0),
+  }));
 
   // 逐音八度折叠：原曲音域常常比人声能唱的范围宽得多（实测跨 38 个半音，而人声只有 ~27 个）。
   // 只用一个全局八度时，超出的那些音几乎没有可行候选，系统只好反复复用同一段源音频

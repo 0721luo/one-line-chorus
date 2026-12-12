@@ -1,0 +1,13 @@
+node:fs:783
+    getValidatedPath(path),
+    ^
+
+TypeError [ERR_INVALID_ARG_TYPE]: The "path" argument must be of type string or an instance of Buffer or URL. Received an instance of Float32Array
+    at Object.openSync (node:fs:783:5)
+    at Object.readFileSync (node:fs:628:35)
+    at file:///D:/timelydocument/hust_haikerson/jamroom-oneline/src/spike/check-inputs.mjs:79:18
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  code: 'ERR_INVALID_ARG_TYPE'
+}
+
+Node.js v26.12.1

@@ -14,7 +14,7 @@ export function invalid(message) {
   return new ApiError(400, 'INVALID_REQUEST', message, '请检查请求参数后重试。');
 }
 
-function assign(song, personCount, names = []) {
+function assign(song, personCount, names = [], options = {}) {
   if (!Number.isInteger(personCount) || personCount < 2 || personCount > 4) {
     throw invalid('请选择 2 至 4 位参与者。');
   }
@@ -23,9 +23,15 @@ function assign(song, personCount, names = []) {
     throw invalid('姓名应按参与顺序填写，每人一个名字。');
   }
   // 曲库提供起止时间，分配器另需每个词的时长作为平衡依据。
-  const lines = song.lyrics;
+  // **句数可选**：用户要能选唱几句（4/6/8/12）。只取前 lineCount 句参与本次会话。
+  const allLines = song.lyrics;
+  const lineCount = Number.isFinite(options?.lineCount)
+    ? Math.max(1, Math.min(allLines.length, Math.floor(options.lineCount)))
+    : allLines.length;
+  const lines = allLines.slice(0, lineCount).map((l, i) => ({ ...l, index: i }));
   const words = (song.words?.length ? song.words :
     lines.map(line => ({ ...line, lineIndex: line.index })))
+    .filter(w => w.lineIndex < lineCount)
     .map((w, index) => ({ ...w, index, targetDur: w.endSec - w.startSec }));
   if (words.filter(w => w.syllables > 0).length < personCount) {
     throw new ApiError(409, 'SONG_NOT_READY', '可用歌词不足。', '请减少人数或换一首歌。');
@@ -34,13 +40,30 @@ function assign(song, personCount, names = []) {
   if (persons.length !== personCount || persons.some(p => !p.lyricText || !Number.isFinite(p.durSec))) {
     throw new ApiError(409, 'SONG_NOT_READY', '歌词分配不完整。', '请重新预处理该曲目。');
   }
+  // **每人至少唱 5 秒**（用户要求）。做不到就明确拒绝，并给出两条可行改法，
+  // 而不是悄悄分出一段 2 秒的活儿让用户在现场懵住。
+  const MIN_SEC = 5;
+  const short = persons.filter(p => p.durSec < MIN_SEC);
+  if (short.length) {
+    const totalSec = persons.reduce((a, p) => a + p.durSec, 0);
+    throw new ApiError(409, 'SEGMENT_TOO_SHORT',
+      `每人至少唱 ${MIN_SEC} 秒，当前 ${personCount} 人共 ${totalSec.toFixed(1)} 秒不够分。`,
+      `请把"唱几句"调多（当前 ${lineCount} 句），或把人数改少。`);
+  }
   return {
-    persons: persons.map(({ id, lines, lyricText, syllables, durSec }) => ({
+    persons: persons.map(({ id, lines, lyricText, syllables, durSec, wordFrom, wordTo }) => ({
       id, name: names[id]?.trim() || `${id + 1}号`, lines, lyricText, syllables, durSec,
+      // KTV 逐字高亮要用到每个字的起止时间（相对片段起点）
+      lyricWords: words.slice(wordFrom ?? 0, wordTo ?? words.length)
+        .map(w => ({ text: w.text, startSec: +w.startSec.toFixed(3), endSec: +w.endSec.toFixed(3) })),
+      minRecordSec: MIN_SEC,
     })),
+    lineCount,
+    availableLines: allLines.length,
     assignmentPolicy: {
       method: 'syllable+time balanced',
       maxDeviation: Math.max(policy.syllableDeviation, policy.timeDeviation),
+      minSegmentSec: MIN_SEC,
     },
     warnings,
   };
@@ -91,9 +114,9 @@ export function createSessions(cache, ttl = 60 * 60 * 1000) {
   const sessions = new Map();
   const jobs = new Map();
 
-  function create(song, { personCount, names }) {
+  function create(song, { personCount, names, lineCount }) {
     const sessionId = 's_' + randomUUID();
-    const data = { sessionId, songId: song.id, ...assign(song, personCount, names) };
+    const data = { sessionId, songId: song.id, lineCount, ...assign(song, personCount, names, { lineCount }) };
     const base = path.join(cache, 'out', sessionId);
     const session = {
       ...data, song, touched: Date.now(), records: new Set(),

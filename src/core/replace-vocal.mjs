@@ -605,6 +605,15 @@ export function planUnits(targets, units, opts = {}) {
   //   系数 15 → 0.34dB / 46% / 0.264
   // 要退回旧行为用 sourceTimbreCost: 0。
   const srcTimbreCost = opts.sourceTimbreCost ?? 8;
+  // **原位置匹配**：优先让"源片段在它原本的位置"去填"目标在相同位置"的音。
+  // 没有这项时，填充只按音高/时长挑，即使输入就是原唱，也会被拆散重排——
+  // 实测原曲输入时"成品 vs 原曲"谱包络距离 0.66、逆序对 1116，原曲测试根本拿不到 0 分。
+  const posCost = opts.positionCost ?? 0;
+  let srcTotal = 0;
+  if (posCost) {
+    for (const u of pool) srcTotal = Math.max(srcTotal, u.endSample ?? 0);
+    if (srcTotal > 0) for (const u of pool) u.tPos = (u.startSample ?? 0) / srcTotal;
+  }
   const canRemove = pool.length > targets.length * 2;
   for (const { i } of order) {
     const hz = targets[i].hz, durSec = targets[i].durSec;
@@ -629,7 +638,9 @@ export function planUnits(targets, units, opts = {}) {
       const srcDev = opts.sourceDeviation && u.sourceIndex != null
         ? srcTimbreCost * (opts.sourceDeviation[u.sourceIndex] ?? 0)
         : 0;
-      scored.push({ i: ui, val: scoreOf(u) - shiftCost * Math.abs(12 * Math.log2(hz / u.f0Median)) - penalty - spanPen - srcDev });
+      const posPen = posCost && srcTotal > 0 && Number.isFinite(targets[i].t) && Number.isFinite(u.tPos)
+        ? posCost * Math.abs(u.tPos - targets[i].t) : 0;
+      scored.push({ i: ui, val: scoreOf(u) - shiftCost * Math.abs(12 * Math.log2(hz / u.f0Median)) - penalty - spanPen - srcDev - posPen });
     }
     scored.sort((a, b) => b.val - a.val);
     result[i] = scored.slice(0, keep).map((s) => pool[s.i]);
