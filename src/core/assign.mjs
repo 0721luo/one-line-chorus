@@ -119,6 +119,7 @@ export function assignLines({ lines, words, personCount, capacities }) {
   });
   const lineCount = lineWordIdx.size;
   let ranges;
+  let usedLineSplit = false;
   if (n <= lineCount) {
     const lineChunks = splitContiguous(
       lines.map((l) => ({ syllables: SYL(l.text), targetDur: Math.max(0.05, l.endSec - l.startSec) })),
@@ -144,7 +145,7 @@ export function assignLines({ lines, words, personCount, capacities }) {
       // 只在偏差可接受时采用；否则回到词级切分（那里有"别切句中"的轻惩罚）。
       const mean = ranges.reduce((a, r) => a + r.syllables, 0) / n;
       const dev = mean > 0 ? Math.max(...ranges.map((r) => Math.abs(r.syllables - mean))) / mean : 0;
-      if (dev <= 0.35) warnings.push(`按整句分配（音节偏差 ${(dev * 100).toFixed(0)}%），保证每人拿到完整句子`);
+      if (dev <= 0.35) { usedLineSplit = true; warnings.push('按整句分配：每人拿到完整句子'); }
       else ranges = splitContiguous(usable, n);
     } else ranges = splitContiguous(usable, n);
   } else {
@@ -212,13 +213,22 @@ export function assignLines({ lines, words, personCount, capacities }) {
   const durMean = persons.reduce((s, p) => s + p.durSec, 0) / persons.length;
   const sylDev = Math.max(...persons.map((p) => Math.abs(p.syllables - sylMean))) / Math.max(1, sylMean);
   const durDev = Math.max(...persons.map((p) => Math.abs(p.durSec - durMean))) / Math.max(1e-6, durMean);
-  if (sylDev > 0.15) warnings.push(`音节数偏差 ${(sylDev * 100).toFixed(0)}%（目标 ≤15%）`);
+  // 显示哪个偏差要看分配方式：
+  // 按**整句**分配时，句子的字数本来就长短不一（"不肯哭一场"5 字 vs "爱你孤身走暗巷"7 字），
+  // 用音节偏差去警告毫无意义——实测 8 句 3 人时它报 31%/68%，但每人都拿到了完整句子、
+  // 时长也只差几秒。按词分配时才该看音节。
+  const byLine = usedLineSplit;
+  if (byLine) {
+    if (durDev > 0.5) warnings.push(`每人时长不太均衡：${persons.map((p) => p.durSec.toFixed(1)).join(' / ')} 秒`);
+  } else if (sylDev > 0.15) {
+    warnings.push(`音节数偏差 ${(sylDev * 100).toFixed(0)}%（目标 ≤15%）`);
+  }
 
   return {
     persons,
     words: usable,
     policy: {
-      method: 'word-level contiguous split (DP)',
+      method: usedLineSplit ? 'line-level split' : 'word-level contiguous split (DP)',
       personCount: n,
       syllableDeviation: +sylDev.toFixed(3),
       timeDeviation: +durDev.toFixed(3),
