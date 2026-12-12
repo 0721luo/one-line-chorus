@@ -1,0 +1,605 @@
+{
+  "generatedAt": "2026-12-12T08:05:00.557Z",
+  "song": {
+    "id": "tiger",
+    "title": "两只老虎",
+    "durationSec": 29
+  },
+  "persons": [
+    {
+      "id": 0,
+      "name": "A"
+    },
+    {
+      "id": 1,
+      "name": "B"
+    },
+    {
+      "id": 2,
+      "name": "C"
+    },
+    {
+      "id": 3,
+      "name": "D"
+    }
+  ],
+  "assignment": {
+    "persons": [
+      {
+        "id": 0,
+        "lines": [
+          0
+        ],
+        "lyricText": "宝宝巴",
+        "syllables": 3,
+        "startSec": 6.09,
+        "endSec": 7.13,
+        "durSec": 1.04,
+        "wordFrom": 0,
+        "wordTo": 3
+      },
+      {
+        "id": 1,
+        "lines": [
+          0,
+          1
+        ],
+        "lyricText": "士两只老",
+        "syllables": 4,
+        "startSec": 7.17,
+        "endSec": 15.17,
+        "durSec": 8,
+        "wordFrom": 3,
+        "wordTo": 7
+      },
+      {
+        "id": 2,
+        "lines": [
+          1,
+          2
+        ],
+        "lyricText": "虎两只老",
+        "syllables": 4,
+        "startSec": 15.19,
+        "endSec": 17.89,
+        "durSec": 2.7,
+        "wordFrom": 7,
+        "wordTo": 11
+      },
+      {
+        "id": 3,
+        "lines": [
+          3
+        ],
+        "lyricText": "虎两只",
+        "syllables": 3,
+        "startSec": 18.07,
+        "endSec": 19.31,
+        "durSec": 1.24,
+        "wordFrom": 11,
+        "wordTo": 14
+      }
+    ],
+    "words": [
+      {
+        "lineIndex": 0,
+        "index": 0,
+        "text": "宝",
+        "syllables": 1,
+        "startSec": 6.09,
+        "endSec": 6.33,
+        "targetDur": 0.2400000000000002
+      },
+      {
+        "lineIndex": 0,
+        "index": 0,
+        "text": "宝",
+        "syllables": 1,
+        "startSec": 6.49,
+        "endSec": 6.73,
+        "targetDur": 0.2400000000000002
+      },
+      {
+        "lineIndex": 0,
+        "index": 0,
+        "text": "巴",
+        "syllables": 1,
+        "startSec": 6.89,
+        "endSec": 7.13,
+        "targetDur": 0.2400000000000002
+      },
+      {
+        "lineIndex": 0,
+        "index": 0,
+        "text": "士",
+        "syllables": 1,
+        "startSec": 7.17,
+        "endSec": 8.275,
+        "targetDur": 1.1050000000000004
+      },
+      {
+        "lineIndex": 1,
+        "index": 0,
+        "text": "两",
+        "syllables": 1,
+        "startSec": 14.13,
+        "endSec": 14.37,
+        "targetDur": 0.23999999999999844
+      },
+      {
+        "lineIndex": 1,
+        "index": 0,
+        "text": "只",
+        "syllables": 1,
+        "startSec": 14.53,
+        "endSec": 14.77,
+        "targetDur": 0.2400000000000002
+      },
+      {
+        "lineIndex": 1,
+        "index": 0,
+        "text": "老",
+        "syllables": 1,
+        "startSec": 14.93,
+        "endSec": 15.17,
+        "targetDur": 0.2400000000000002
+      },
+      {
+        "lineIndex": 1,
+        "index": 0,
+        "text": "虎",
+        "syllables": 1,
+        "startSec": 15.19,
+        "endSec": 15.43,
+        "targetDur": 0.2400000000000002
+      },
+      {
+        "lineIndex": 2,
+        "index": 0,
+        "text": "两",
+        "syllables": 1,
+        "startSec": 16.69,
+        "endSec": 16.93,
+        "targetDur": 0.23999999999999844
+      },
+      {
+        "lineIndex": 2,
+        "index": 0,
+        "text": "只",
+        "syllables": 1,
+        "startSec": 17.11,
+        "endSec": 17.35,
+        "targetDur": 0.240000000000002
+      },
+      {
+        "lineIndex": 2,
+        "index": 0,
+        "text": "老",
+        "syllables": 1,
+        "startSec": 17.65,
+        "endSec": 17.89,
+        "targetDur": 0.240000000000002
+      },
+      {
+        "lineIndex": 3,
+        "index": 0,
+        "text": "虎",
+        "syllables": 1,
+        "startSec": 18.07,
+        "endSec": 18.31,
+        "targetDur": 0.23999999999999844
+      },
+      {
+        "lineIndex": 3,
+        "index": 0,
+        "text": "两",
+        "syllables": 1,
+        "startSec": 18.67,
+        "endSec": 18.91,
+        "targetDur": 0.23999999999999844
+      },
+      {
+        "lineIndex": 3,
+        "index": 0,
+        "text": "只",
+        "syllables": 1,
+        "startSec": 19.07,
+        "endSec": 19.31,
+        "targetDur": 0.23999999999999844
+      }
+    ],
+    "policy": {
+      "method": "word-level contiguous split (DP)",
+      "personCount": 4,
+      "syllableDeviation": 0.143,
+      "timeDeviation": 1.465,
+      "clipTrimmed": false
+    },
+    "warnings": [
+      "已按各人实际录到的音节数重新分配（说得多的人多唱）"
+    ]
+  },
+  "balance": {
+    "gainDb": -12.04,
+    "achievedSharePct": 3.1,
+    "targetSharePct": 41.73,
+    "frameRatioDb": 37.58,
+    "frameRatioTargetDb": 27.05,
+    "guardDeviationDb": 10.53,
+    "limitedBy": "guardrail",
+    "limiterGainMin": 1
+  },
+  "sifeng": {
+    "total": 492.2,
+    "components": {
+      "spectral": {
+        "score": 683,
+        "raw": 0.423,
+        "p90": 0.68,
+        "detail": "逐音节与本人原声的谱包络距离中位 0.42",
+        "persons": [
+          {
+            "id": 0,
+            "name": "A",
+            "median": 0.249,
+            "n": 3
+          },
+          {
+            "id": 1,
+            "name": "B",
+            "median": 0.433,
+            "n": 4
+          },
+          {
+            "id": 2,
+            "name": "C",
+            "median": 0.528,
+            "n": 3
+          },
+          {
+            "id": 3,
+            "name": "D",
+            "median": 0.483,
+            "n": 2
+          }
+        ],
+        "weight": 0.4
+      },
+      "order": {
+        "score": 538,
+        "raw": 0.538,
+        "pairCoverage": 1,
+        "missing": false,
+        "detail": "逆序对 7 / 最大 13（可用音对覆盖 100%）",
+        "persons": [
+          {
+            "id": 0,
+            "name": "A",
+            "inversions": 2,
+            "pairs": 3,
+            "sameSourcePairs": 0
+          },
+          {
+            "id": 1,
+            "name": "B",
+            "inversions": 2,
+            "pairs": 6,
+            "sameSourcePairs": 0
+          },
+          {
+            "id": 2,
+            "name": "C",
+            "inversions": 2,
+            "pairs": 3,
+            "sameSourcePairs": 0
+          },
+          {
+            "id": 3,
+            "name": "D",
+            "inversions": 1,
+            "pairs": 1,
+            "sameSourcePairs": 0
+          }
+        ],
+        "weight": 0.3
+      },
+      "contrast": {
+        "score": 192,
+        "raw": 0.067,
+        "switchMedian": 0.227,
+        "pairedPairs": 3,
+        "intraMedian": 0.138,
+        "detail": "换人 0.23 vs 同人 0.14，配对超出中位 0.07（3 对）",
+        "n": 3,
+        "baselineN": 8,
+        "weight": 0.3
+      }
+    },
+    "weights": {
+      "spectral": 0.4,
+      "order": 0.3,
+      "contrast": 0.3
+    },
+    "missingComponents": [],
+    "explain": "频谱差异＝把每个人改得离自己原声多远；顺序数＝切词后被打乱的程度；对比度＝换人时音色跳得多明显。"
+  },
+  "changePointsSec": [
+    7.17,
+    16.69,
+    18.67
+  ],
+  "perPerson": [
+    {
+      "id": 0,
+      "name": "A",
+      "filled": 3,
+      "skipped": 0,
+      "rows": [
+        {
+          "note": 0,
+          "startSec": 6.09,
+          "durSec": 0.228,
+          "target": 158.6,
+          "srcF0": 206.2,
+          "shift": -4.5,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 46677,
+          "srcEndSample": 69760,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": 0.1,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.246,
+          "text": null
+        },
+        {
+          "note": 1,
+          "startSec": 6.49,
+          "durSec": 0.228,
+          "target": 164.1,
+          "srcF0": 164,
+          "shift": 0,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 69760,
+          "srcEndSample": 92843,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": -1.3,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.249,
+          "text": null
+        },
+        {
+          "note": 2,
+          "startSec": 6.89,
+          "durSec": 0.228,
+          "target": 227.4,
+          "srcF0": 223.5,
+          "shift": 0.3,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 23595,
+          "srcEndSample": 46677,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": 0.1,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.349,
+          "text": null
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "B",
+      "filled": 4,
+      "skipped": 0,
+      "rows": [
+        {
+          "note": 0,
+          "startSec": 7.17,
+          "durSec": 1.05,
+          "target": 253.6,
+          "srcF0": 235.4,
+          "shift": 1.3,
+          "srcDurSec": 1.26,
+          "stretch": 0.83,
+          "srcStartSample": 256,
+          "srcEndSample": 55808,
+          "sourceIndex": 0,
+          "trimmed": false,
+          "vowelOnsetMs": 10,
+          "errCents": 0.4,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.13,
+          "text": null
+        },
+        {
+          "note": 1,
+          "startSec": 14.13,
+          "durSec": 0.228,
+          "target": 139.1,
+          "srcF0": 209.6,
+          "shift": -7.1,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 312064,
+          "srcEndSample": 330752,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": -0.9,
+          "candidatesTried": 2,
+          "coreRms": 0.12589,
+          "timbreDist": 0.426,
+          "text": null
+        },
+        {
+          "note": 2,
+          "startSec": 14.53,
+          "durSec": 0.228,
+          "target": 219,
+          "srcF0": 216.6,
+          "shift": 0.2,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 37291,
+          "srcEndSample": 55808,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": 1.7,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.433,
+          "text": null
+        },
+        {
+          "note": 3,
+          "startSec": 14.93,
+          "durSec": 0.475,
+          "target": 242.6,
+          "srcF0": 254.3,
+          "shift": -0.8,
+          "srcDurSec": 0.589,
+          "stretch": 0.81,
+          "srcStartSample": 58624,
+          "srcEndSample": 84608,
+          "sourceIndex": 0,
+          "trimmed": false,
+          "vowelOnsetMs": 85.5,
+          "errCents": 0.8,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.774,
+          "text": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "C",
+      "filled": 3,
+      "skipped": 0,
+      "rows": [
+        {
+          "note": 0,
+          "startSec": 16.69,
+          "durSec": 0.228,
+          "target": 130.9,
+          "srcF0": 117.1,
+          "shift": 1.9,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 303019,
+          "srcEndSample": 326912,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": 11.4,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.528,
+          "text": null
+        },
+        {
+          "note": 1,
+          "startSec": 17.11,
+          "durSec": 0.228,
+          "target": 148.1,
+          "srcF0": 230.8,
+          "shift": -7.7,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 512,
+          "srcEndSample": 18176,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": -3.5,
+          "candidatesTried": 2,
+          "coreRms": 0.12589,
+          "timbreDist": 0.22,
+          "text": null
+        },
+        {
+          "note": 2,
+          "startSec": 17.65,
+          "durSec": 0.627,
+          "target": 164.7,
+          "srcF0": 212.2,
+          "shift": -4.4,
+          "srcDurSec": 0.575,
+          "stretch": 1.09,
+          "srcStartSample": 45056,
+          "srcEndSample": 70400,
+          "sourceIndex": 0,
+          "trimmed": false,
+          "vowelOnsetMs": 33.2,
+          "errCents": 0.5,
+          "candidatesTried": 2,
+          "coreRms": 0.12589,
+          "timbreDist": 0.68,
+          "text": null
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "D",
+      "filled": 2,
+      "skipped": 0,
+      "rows": [
+        {
+          "note": 0,
+          "startSec": 18.67,
+          "durSec": 0.228,
+          "target": 133.2,
+          "srcF0": 173.7,
+          "shift": -4.6,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 111616,
+          "srcEndSample": 128256,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": -1.5,
+          "candidatesTried": 1,
+          "coreRms": 0.12589,
+          "timbreDist": 0.387,
+          "text": null
+        },
+        {
+          "note": 1,
+          "startSec": 19.07,
+          "durSec": 0.228,
+          "target": 146,
+          "srcF0": 173.7,
+          "shift": -3,
+          "srcDurSec": 0.285,
+          "stretch": 0.8,
+          "srcStartSample": 94976,
+          "srcEndSample": 128256,
+          "sourceIndex": 0,
+          "trimmed": true,
+          "vowelOnsetMs": 10,
+          "errCents": -0.5,
+          "candidatesTried": 6,
+          "coreRms": 0.12589,
+          "timbreDist": 0.483,
+          "text": null
+        }
+      ]
+    }
+  ]
+}

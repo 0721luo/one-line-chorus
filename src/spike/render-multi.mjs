@@ -140,7 +140,7 @@ const perPerson = out.perPerson.map((p) => ({
   slots: p.slots,
 }));
 const sifeng = computeSifeng({
-  perPerson, vocal: out.vocal, sampleRate: sr, changePointsSec: out.changePointsSec,
+  perPerson, vocal: out.vocal, sampleRate: sr, changePointsSec: out.changePointsSec, samePersonPointsSec: out.samePersonPointsSec,
 });
 console.log(`司凤值 ${sifeng.total}：spectral ${sifeng.components.spectral.score}（${sifeng.components.spectral.detail}）`);
 console.log(`        order ${sifeng.components.order.score}（${sifeng.components.order.detail}）`);

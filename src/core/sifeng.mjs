@@ -34,9 +34,13 @@ export function spectralComponent(perPerson) {
   if (!vals.length) return { score: null, raw: null, detail: '没有可用的逐音节对比', persons };
   const raw = vals.reduce((a, b) => a + b, 0) / vals.length;
   // 经验标定：0.15 以下基本听不出是同一个人被改过；0.55 以上已经完全不像。
+  // 中位会被多数"正常音节"主导，掩盖少数被改坏的位置；附带最差一批的 p90。
+  const pooled = (perPerson ?? []).flatMap((p) => (p.syllableDistances ?? []).filter((v) => Number.isFinite(v))).sort((a, b) => a - b);
+  const p90 = pooled.length ? pooled[Math.min(pooled.length - 1, Math.floor(pooled.length * 0.9))] : null;
   return {
     score: toScore(raw, 0.15, 0.55),
     raw: +raw.toFixed(3),
+    p90: p90 === null ? null : +p90.toFixed(3),
     detail: `逐音节与本人原声的谱包络距离中位 ${raw.toFixed(2)}`,
     persons,
   };
@@ -57,27 +61,35 @@ export function orderComponent(perPerson) {
   let inv = 0, maxInv = 0;
   for (const p of perPerson) {
     const seq = (p.slots ?? []).map((s) => s.sourceKey ?? s.sourceIndex);
-    if (seq.length < 2) { detail.push({ id: p.id, name: p.name, inversions: 0, pairs: 0 }); continue; }
-    let pairInv = 0, pairs = 0;
+    if (seq.length < 2) { detail.push({ id: p.id, name: p.name, inversions: 0, pairs: 0, sameSourcePairs: 0 }); continue; }
+    let pairInv = 0, pairs = 0, sameSourcePairs = 0;
     for (let i = 0; i < seq.length; i += 1) {
       for (let j = i + 1; j < seq.length; j += 1) {
-        if (seq[i] === seq[j]) continue;   // 同源重复不计
+        // 同源重复**既不算逆序也不算正序**：分子分母同步排除，并单独计数。
+        // 分母若只按总对数算，重复用同一段音节就能通过"稀释分母"操纵分数
+        // （M4 评审指出这是可被利用的口径漏洞）。
+        if (seq[i] === seq[j]) { sameSourcePairs += 1; continue; }
         pairs += 1;
         if (seq[i] > seq[j]) pairInv += 1;
       }
     }
     inv += pairInv; maxInv += pairs;
-    detail.push({ id: p.id, name: p.name, inversions: pairInv, pairs });
+    detail.push({ id: p.id, name: p.name, inversions: pairInv, pairs, sameSourcePairs });
   }
   if (maxInv === 0) {
     return { score: null, raw: null, missing: true, detail: '每人只用到一个源音节，逆序对无定义', persons: detail };
   }
   const raw = inv / maxInv;
+  // 覆盖率 = 可用音对 / 全部音对。覆盖率低说明这个人大量重复用同一段音节，
+  // 逆序对结论不稳，UI 应提示"这一位唱得太单调"。
+  const allPairs = detail.reduce((a, d) => a + d.pairs + d.sameSourcePairs, 0);
+  const pairCoverage = allPairs > 0 ? +(maxInv / allPairs).toFixed(3) : 1;
   return {
     score: Math.round(SCALE * clamp01(raw)),
     raw: +raw.toFixed(3),
+    pairCoverage,
     missing: false,
-    detail: `逆序对 ${inv} / 最大 ${maxInv}`,
+    detail: `逆序对 ${inv} / 最大 ${maxInv}（可用音对覆盖 ${(pairCoverage * 100).toFixed(0)}%）`,
     persons: detail,
   };
 }
@@ -125,22 +137,76 @@ const cosineDistance = (a, b) => {
  * 换人前后各 80ms 的有效人声，算归一化谱包络的余弦距离，取中位。
  * 距离越大 = 换人越突兀 = 越猎奇；越小 = 像同一个人唱完的。
  */
-export function contrastComponent(vocal, sampleRate, changePointsSec, windowSec = 0.08) {
-  const vals = [];
-  for (const t of changePointsSec) {
+export function contrastComponent(vocal, sampleRate, changePointsSec, windowSec = 0.08, samePersonPointsSec = []) {
+  const at = (t) => {
     const left = bandSpectrum(vocal, sampleRate, t - windowSec, t);
     const right = bandSpectrum(vocal, sampleRate, t, t + windowSec);
     const d = cosineDistance(left, right);
-    if (d !== null && Number.isFinite(d)) vals.push(d);
+    return d !== null && Number.isFinite(d) ? d : null;
+  };
+  const median = (arr) => {
+    if (!arr.length) return null;
+    const a = [...arr].sort((x, y) => x - y);
+    return a[a.length >> 1];
+  };
+  // 换人点
+  const switchPts = changePointsSec
+    .map((t) => ({ t, d: at(t) }))
+    .filter((x) => x.d !== null);
+  if (!switchPts.length) return { score: null, raw: null, detail: '没有可用的换人点', n: 0 };
+  // 换人点太少时不给结论：2 个点也能算出"中位"，但完全没有统计意义，
+  // 而且很容易顶到满分（实测 3 人只有 2 处换人、配对超出 0.50 就打到 1000）。
+  // 少于 3 处一律判为不可靠，让权重按比例重分给另外两项。
+  // 3 人唱 4 句时结构上就只有 2 处换人，判空会让这一项永远拿不到分。
+  // 折中：仍然给分，但标 lowConfidence，UI 必须显示"低置信"，避免把一个 2 点中位当结论。
+  const lowConfidence = switchPts.length < 3;
+  if (switchPts.length < 2) {
+    return {
+      score: null, raw: null, missing: true,
+      switchMedian: null, intraMedian: null, pairedPairs: 0,
+      detail: `换人点仅 ${switchPts.length} 处，无法计算对比度`,
+      n: switchPts.length,
+    };
   }
-  if (!vals.length) return { score: null, raw: null, detail: '没有可用的换人点', n: 0 };
-  vals.sort((a, b) => a - b);
-  const raw = vals[vals.length >> 1];
+
+  // **对照基线**：同一个人内部相邻音节的同一个度量。
+  // 只看换人点会把"这个人自己越唱越怪"漏掉，也会把"音节内容差异"误当成换人对比。
+  // M4 要求用**配对差值的中位**（C = median(d_switch − d_within)），
+  // 而不是"两个中位相减"——后者在两组点数不等时会被分布形状带偏。
+  const intraPts = (samePersonPointsSec ?? [])
+    .map((t) => ({ t, d: at(t) }))
+    .filter((x) => x.d !== null);
+  const medianOf = (arr) => median(arr);
+
+  let diffs = [];
+  if (intraPts.length) {
+    for (const sp of switchPts) {
+      // 配最近的一处同人边界（时间上最接近，最可比）
+      let best = null, bestDt = Infinity;
+      for (const ip of intraPts) {
+        const dt = Math.abs(ip.t - sp.t);
+        if (dt < bestDt) { bestDt = dt; best = ip; }
+      }
+      if (best) diffs.push(sp.d - best.d);
+    }
+  }
+  const switchVals = switchPts.map((x) => x.d);
+  const intraVals = intraPts.map((x) => x.d);
+  const switchMed = medianOf(switchVals);
+  const intraMed = medianOf(intraVals);
+  const excess = diffs.length ? medianOf(diffs) : switchMed;
   return {
-    score: toScore(raw, 0.05, 0.45),
-    raw: +raw.toFixed(3),
-    detail: `换人点前后 ${Math.round(windowSec * 1000)}ms 谱包络余弦距离中位 ${raw.toFixed(2)}`,
-    n: vals.length,
+    score: toScore(excess, 0.0, 0.35),
+    raw: +excess.toFixed(3),
+    switchMedian: switchMed === null ? null : +switchMed.toFixed(3),
+    pairedPairs: diffs.length,
+    intraMedian: intraMed === null ? null : +intraMed.toFixed(3),
+    detail: intraMed === null
+      ? `换人点前后 ${Math.round(windowSec * 1000)}ms 谱包络余弦距离中位 ${switchMed.toFixed(2)}（无同人基线）`
+      : `换人 ${switchMed.toFixed(2)} vs 同人 ${intraMed.toFixed(2)}，配对超出中位 ${excess.toFixed(2)}（${diffs.length} 对）`,
+    n: switchVals.length,
+    baselineN: intraVals.length,
+    lowConfidence,
   };
 }
 
@@ -153,11 +219,11 @@ export function contrastComponent(vocal, sampleRate, changePointsSec, windowSec 
  * @param {number[]} p.changePointsSec 换人时刻（秒）
  * @param {object} p.weights 默认 0.4/0.3/0.3
  */
-export function computeSifeng({ perPerson, vocal, sampleRate, changePointsSec, weights }) {
+export function computeSifeng({ perPerson, vocal, sampleRate, changePointsSec, samePersonPointsSec, weights }) {
   const w = { spectral: 0.4, order: 0.3, contrast: 0.3, ...(weights ?? {}) };
   const spectral = spectralComponent(perPerson);
   const order = orderComponent(perPerson);
-  const contrast = contrastComponent(vocal, sampleRate, changePointsSec ?? []);
+  const contrast = contrastComponent(vocal, sampleRate, changePointsSec ?? [], 0.08, samePersonPointsSec ?? []);
 
   // 缺失分量按比例重分权重（Astra：分母为 0 时该项缺失并重分权重）
   const parts = [['spectral', spectral], ['order', order], ['contrast', contrast]];

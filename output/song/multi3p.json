@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T07:54:46.749Z",
+  "generatedAt": "2026-12-12T08:08:15.955Z",
   "song": {
     "id": "yua",
     "title": "雨爱",
@@ -284,6 +284,7 @@
     "frameRatioTargetDb": 14.02,
     "guardDeviationDb": 2.91,
     "limitedBy": "share",
+    "guardrailUnmetDb": 0,
     "limiterGainMin": 1
   },
   "sifeng": {
@@ -292,6 +293,7 @@
       "spectral": {
         "score": 419,
         "raw": 0.318,
+        "p90": 0.652,
         "detail": "逐音节与本人原声的谱包络距离中位 0.32",
         "persons": [
           {
@@ -318,35 +320,44 @@
       "order": {
         "score": 523,
         "raw": 0.523,
+        "pairCoverage": 0.985,
         "missing": false,
-        "detail": "逆序对 34 / 最大 65",
+        "detail": "逆序对 34 / 最大 65（可用音对覆盖 99%）",
         "persons": [
           {
             "id": 0,
             "name": "A",
             "inversions": 5,
-            "pairs": 15
+            "pairs": 15,
+            "sameSourcePairs": 0
           },
           {
             "id": 1,
             "name": "B",
             "inversions": 17,
-            "pairs": 36
+            "pairs": 36,
+            "sameSourcePairs": 0
           },
           {
             "id": 2,
             "name": "C",
             "inversions": 12,
-            "pairs": 14
+            "pairs": 14,
+            "sameSourcePairs": 1
           }
         ],
         "weight": 0.3
       },
       "contrast": {
         "score": 1000,
-        "raw": 0.515,
-        "detail": "换人点前后 80ms 谱包络余弦距离中位 0.52",
+        "raw": 0.5,
+        "switchMedian": 0.515,
+        "pairedPairs": 2,
+        "intraMedian": 0.358,
+        "detail": "换人 0.52 vs 同人 0.36，配对超出中位 0.50（2 对）",
         "n": 2,
+        "baselineN": 18,
+        "lowConfidence": true,
         "weight": 0.3
       }
     },

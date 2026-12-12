@@ -61,11 +61,20 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
   if (haveShare && m0.share > 0 && m0.share < 1) {
     gain = Math.max(0.25, Math.min(4, gainForShare(shareTarget, m0.share)));
   }
-  // 护栏修正：只减不增（往更高推力拉会和占比目标对打）
+  // 护栏修正：只减不增（往更高推力拉会和占比目标对打）。
+  // 但**不能无限制让路**：实测 4 人《两只老虎》时护栏要求 −10.5dB，把整首歌的人声压到占比 3.1%，
+  // 听感上就是"人声没了"——那比"稍响一点"糟得多。所以护栏最多让步 6dB，
+  // 超出部分如实记为 guardrailUnmet，让人知道这一首是"响度优先、护栏没满足"。
+  let guardrailUnmet = 0;
   if (haveGuard && m0.frameDb !== null && gain > 1) {
     const want = m0.frameDb + 20 * Math.log10(gain);
     const hi = guardTargetDb + guardDb;
-    if (want > hi) gain = Math.min(gain, gainForFrameDb(hi, m0.frameDb));
+    if (want > hi) {
+      const gGuard = gainForFrameDb(hi, m0.frameDb);
+      const allowed = Math.max(gGuard, gain * 10 ** (-6 / 20));
+      guardrailUnmet = +(20 * Math.log10(gain) - 20 * Math.log10(allowed)).toFixed(2);
+      gain = Math.min(gain, allowed);
+    }
   }
   gain = Math.max(0.25, Math.min(4, gain));
 
@@ -84,6 +93,7 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
       frameRatioTargetDb: haveGuard ? +guardTargetDb.toFixed(2) : null,
       guardDeviationDb: guardDev,
       limitedBy: guardDev !== null && Math.abs(guardDev) >= guardDb - 0.02 ? 'guardrail' : 'share',
+      guardrailUnmetDb: guardrailUnmet,
       limiterGainMin: +final.gcMin.toFixed(4),
     },
   };
@@ -184,7 +194,12 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
   for (const p of perPerson) for (const s of p.slots) slots.push({ t: s.at, person: p.id });
   slots.sort((a, b) => a.t - b.t);
   const changePointsSec = [];
-  for (let i = 1; i < slots.length; i += 1) if (slots[i].person !== slots[i - 1].person) changePointsSec.push(slots[i].t);
+  // 同人相邻音节的时间点：作为"换人对比"的对照基线（M4 指出只看换人点会漏掉同人内部突变）
+  const samePersonPointsSec = [];
+  for (let i = 1; i < slots.length; i += 1) {
+    if (slots[i].person !== slots[i - 1].person) changePointsSec.push(slots[i].t);
+    else samePersonPointsSec.push(slots[i].t);
+  }
 
   return {
     vocal: bal.vocal,
@@ -192,6 +207,7 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
     balance: bal.info,
     perPerson,
     changePointsSec,
+    samePersonPointsSec,
     origin: origVocalWav ? { hasOriginal: true } : { hasOriginal: false },
   };
 }

@@ -1,0 +1,225 @@
+[仅返回推理过程，正文被 max_tokens 截断]
+We need craft <=400 Chinese chars likely. Need strict based materials. Need direct conclusions, no long reasoning. Address each. Need assess whether reflect "猎奇程度" perhaps cannot establish construct validity. Need systematic bias each? Spectral: distance rewards degradation? "本人原声 vs 合成后" spectral envelope distance: can be gamed by making synthesized match original, which is fidelity not novelty; maybe degradation produces distance and can raise score if mapping monotonic—yes if larger distance = more "猎奇", then rewards deterioration. Also spectral distance may be sensitive to loudness? They say spectral envelope maybe normalized? spectral unspecified. Need not invent. order: normalized inversion count. Can be gamed by maximally reversing order, but likely "猎奇" maybe order novelty. Yet inversion count is monotonic and endpoints, doesn't account displacement/local vs global; repeated same source ignored could create loophole by duplicates? "同源重复不计" ambiguous. Systematic bias: order metric can reward full reversal, even if perceptually equivalent? Also source order vs placement. Maybe "猎奇" means novelty in voice conversion? Need analyze terms. "司凤值" maybe score of audio? Three metrics. Need say all three insufficient to reflect "猎奇程度" absent criterion labels. Each bias:
+- spectral: conflates novelty with synthesis degradation; bigger distance potentially rewards poor quality. Also median then mean hides extreme/subject imbalance? "逐音节...逐人取中位再平均": median per person then mean across people. Systematic? Median suppresses outliers and can be gamed by majority syllables; not necessarily "reward degradation". Could say high distance could be caused by artifacts, not creative novelty. Need perhaps direction mapping unknown. If score maps distance to 0-1000 likely likely higher distance higher score. But material says mapping no formula. We can qualify "若距离越大得分越高". Yet asked direct conclusion. Need probably state it.
+- order: normalized inversion count has endpoint bias and can be gamed by deliberately full reversal; ignores edit distance/local order and repeated content. Does "同源重复不计" introduce bias? If repeated source syllables not counted, duplicates can be used to dilute denominator? They say denominator max inversion pairs, same-source repeats excluded. Need clarify. If denominator excludes same-source repeats, repeated syllables maybe can manipulate score. "同源重复不计" perhaps source duplicates aren't counted, then can avoid penalties or reduce maximum denominator. Need point. It is a clear exploitable bias: duplicating same-source syllables can lower normalized inversion ratio? Let's formalize. Each person's source syllable sequence vs placed sequence. Same-source duplicates not counted. If duplicate sources, inversion pairs involving same source are ignored. If denominator is maximum inversion pairs and same-source repeats excluded, what exactly max? If ignored in numerator maybe denominator? "同源重复不计" likely inversion pairs from same source repeated not counted. If denominator n(n-1)/2 perhaps duplicates dilute. Either way ambiguity. Can say duplicate syllables can change denominator/eligible pairs, enabling dilution; definition needs freeze. But user asks each "哪一项有系统性偏差（会奖励劣化/可被钻空子）" maybe singular which item. Need separately point.
+
+- contrast: only at speaker change points, misses intra-speaker abrupt changes. Add baseline yes. Use same metric on adjacent syllables within same speaker, same 80ms windows? But "换人点前后各80ms" crossing boundary. For intra-person adjacent syllables, should calculate at syllable boundaries? Need perhaps match boundary and use preceding/following 80 ms. Compare change-point contrast against within-speaker baseline, e.g. Δ = median(change contrast) - median(within-speaker adjacent contrast), perhaps normalized. But same-person adjacent syllable spectral envelope naturally changes due phonetic content. Need content matched baseline? Since syllable boundaries differ, same metric can be confounded by phonetic content. Better baseline: same source syllable or same phoneme context, within same speaker? The request specifically asks "要不要加对照基线（同一人内部相邻音节的同度量）？" We should say yes, but maybe pair-match by syllable/phoneme to avoid content confound. Formula: C_adj = median over same-speaker adjacent boundaries of 1-cos(E_before80,E_after80), C_switch similarly; report C_switch - C_adj or ratio. They currently say "归一化谱包络余弦距离" likely 1-cos. Need baseline at same boundary type. Could use robust z? Minimal maybe Δcontrast = median_switch d - median_intra d. But medians of different distributions. Could also per switch matched local baseline. Need executable.
+
+- weights calibration minimal cost: Need no invented numbers. Collect small labeled set? "最小成本" methods. Could use ordinal pairwise comparisons rather than absolute labels, perhaps active learning. Need calibrate weights with constrained optimization and cross-validation. Since 3 weights and maybe mappings, minimal data. Need define labels for "猎奇程度" from human pairwise rankings. Use Bradley-Terry or logistic regression: P(i>j)=sigmoid(sum w_k(x_ik-x_jk)), constraints w>=0, sum=1. Regularization? Minimal cost perhaps use a small stratified set, repeated pairwise comparisons, fit weights, bootstrap/CV. But "不要臆造数字" means no made-up sample size. We can state sample size determined by power/CI, not give number. However "最小成本" maybe use analytic approach: use existing natural variation, pairwise ranking, coordinate ascent? Need method. Maybe first freeze metrics and direction, collect pairwise preference labels on existing outputs, fit logistic regression with non-negative weights and sum=1, evaluate held-out concordance; if no significant gain over equal weights, retain 0.4/0.3/0.3? But equal weights not current. They ask calibrate 0.4/0.3/0.3. Minimal cost likely use human pairwise comparison + constrained logistic regression. Need include uncertainty and avoid overfitting. Can also use "active sampling" selecting pairs with largest uncertainty. But perhaps too much for 400 chars.
+
+Need answer <=400 Chinese characters, each executable conclusion. Need count. Aim ~350 Chinese chars. Must explicitly say whether can reflect "猎奇程度": "只能反映声学偏离/重排/换人突变，不能单独证明猎奇；缺少主观标签和劣化约束。" Could say materials insufficient for construct validity. This is likely important. Need no unsupported. "材料不足" exactly phrase due developer. Need list needed concrete info if insufficient. We have to fit ≤400. Maybe use bullets.
+
+Possible draft:
+
+结论：材料不足，三项只能描述“谱偏离、顺序重排、换人突变”，不能证明与猎奇一致；需主观猎奇评分及音质/自然度标签验证。
+
+- spectral：有系统性偏差。若距离越大分越高，会奖励失真/劣化；逐人中位再平均还会掩盖少数极端音节。改为同时报告/约束音质，并用劣化样本检验“猎奇↑时音质↓”是否被误奖励；映射方向需由标注数据确定。
+- order：可钻空子。全逆序即可拿极值，且“同源重复不计”会受重复数影响。固定分母定义、限制重复，并增加局部换位/编辑距离或与原序相关指标。
+- contrast：会漏掉同一人内部突变。加同一人相邻音节、同80 ms窗、同边界规则的基线；按相同音素/音节类型配对，输出 ΔC=median(C_switch)-median(C_intra)，并同时报两中位数。
+- 权重：用现有样本做主动式成对偏好标注；拟合非负、归一的 Bradley–Terry/逻辑回归，以三项差值为特征，交叉验证并给置信区间；未显著优于现权重则不改。
+
+Need count likely >400 Chinese chars maybe 380? Let's count roughly. The requested ≤400 字 likely Chinese chars, punctuation perhaps. Need be concise. Also "逐人中位再平均" doesn't necessarily hide "少数极端音节" yes. Is it systematic bias "奖励劣化/可钻空子" maybe okay. But the user asked "哪一项有系统性偏差（会奖励劣化/可被钻空子）" maybe need indicate spectral and order. Contrast could be gamed by inserting abrupt changes? Contrast only switch points can be gamed by non-switch internal discontinuities because ignored, or by making abrupt intra-person changes. Need mention. "只看换人点" indeed internal abrupt changes omitted; likely score can be gamed by intra-speaker jumps. Add baseline.
+
+Could mention contrast's cosine distance itself is insensitive to overall gain due normalization, maybe not relevant. Spectral envelope distance can also be gamed by silence? If envelope maybe normalized? spectral unspecified. We shouldn't assume. Could say "若未对响度/静音做约束". But user asks only based materials. We can identify missing. Need perhaps "谱包络距离的映射公式、归一化方式未知" materials insufficient. But direct conclusion.
+
+Need ensure "猎奇程度" construct maybe novelty. "order" perhaps order rearrangement reflects novelty but full reversal may be more "猎奇". Is that a loophole? If target is "猎奇", full reversal maybe indeed high novelty. But without labels can't call it gaming. Yet any metric can be maximized. Need state "可被极值操纵；是否对应猎奇需标注". Maybe a full reversal is not necessarily perceptual novelty. "同源重复不计" can be exploited via duplicates. Let's examine more.
+
+Maybe "司凤值" likely from a specific task? Maybe "猎奇程度" means "voice conversion speaker swapping"? The three metrics are perhaps evaluating "AI voice rearrangement" where "猎奇" means unexpected voice changes? Spectral similarity to original, ordering, contrast at speaker changes. They want critique. Need perhaps "spectral" distance between original and synthesized per syllable. High spectral distance might indicate voice conversion changed timbre. But if mapping to 0-1000, likely "猎奇" score. It can reward poor synthesis. Exactly. "order" inversions reward reordering, can be gamed by reversing, regardless of perceptual effect. "contrast" at speaker changes rewards abrupt changes but may also reward hard cuts/artifacts. It misses within-speaker abrupt changes. Need baseline.
+
+Could provide executable formulas. Spectral: maybe include quality penalty or decoupling. But user asks "哪一项有系统性偏差" not necessarily remediation? They request every item executable. We should suggest check. Maybe formula for "spectral" to avoid rewarding degradation: use quality-controlled partial correlation or residualized novelty. But we lack quality metric. Could say "增加音质/自然度约束：只有质量合格样本参与；用偏相关/回归残差化". Need avoid inventing data. Could perhaps define `S_adj = S - E[S|quality]`? But sign? If larger spectral distance is novelty, and quality degradation causes distance, residualize against quality. Yet without data, no formula mapping. Minimal. Maybe "将合成质量作为门槛或惩罚项" but introduces a fourth metric. The question only asks whether metrics can reflect "猎奇" and identify bias. We can say "先做劣化对照：同一内容做轻度/中度/严重失真，验证分数是否随失真单调上升；若是则该指标不合格". This is executable and does not invent numbers. But user wants direct conclusion. Need fit.
+
+Calibration: pairwise labels. "现有权重" maybe compare via cross-validation. Need mention labels. Use constrained logistic. Could say `P(i≻j)=σ(Σw_k(xik−xjk))`, `w_k≥0, Σw=1`. This is concrete. Use active pairwise selection and bootstrap. "最小成本" maybe "先做少量成对比较" but no sample number. They said no invented numbers; avoid "少量" maybe okay not a number. "主动挑选预测差异小/不确定性高的样本对". Fit. "置信区间包含现权重则不改" perhaps statistical criterion. But if current weights 0.4/0.3/0.3 and sum 1, confidence region. Need not mention equal. Could use nested CV to compare. Need maybe labels for "猎奇" and "quality" to avoid confounding. Pairwise comparisons should maybe ask "更猎奇" while quality held acceptable. If no quality labels, model may learn degradation. So collect pairwise "猎奇" labels on quality-controlled samples, plus quality. Minimal cost maybe two-axis labels? Better use pairwise preference with "音质合格且更猎奇". But subjective. If want calibrating score to "猎奇", need labels. Add "质量合格" gating.
+
+Could structure 4 bullets:
+1. 总评 + spectral
+2. order
+3. contrast
+4. weights.
+Need under 400 Chinese characters. Let's estimate draft.
+
+"结论：材料不足；三项仅量化谱偏离、重排和换人突变，不能证明“猎奇”。需主观猎奇标签及音质/自然度数据。" ~51 chars.
+"- spectral：有系统偏差。距离大可由失真造成，若映射为高分会奖励劣化；逐人中位还会抹掉少数异常。应固定映射方向，用同内容劣化阶梯做检验，并把音质设为门槛或协变量。" ~80.
+"- order：可钻空子。全逆序可取极值，“同源重复不计”使重复数影响可参与对/分母。冻结重复与分母规则，并补充局部换位或编辑距离。" ~62.
+"- contrast：是，会漏掉同一人内部突变。加入同一人相邻音节、同80ms窗和同边界规则的基线；按音素/音节类型配对，报告 ΔC=median(C_switch)-median(C_intra) 及两者中位数。" ~84.
+"- 权重：做主动式成对偏好标注，拟合 P(i≻j)=σ[Σw_k(x_ik−x_jk)]，约束w_k≥0、Σw=1；交叉验证并给置信区间，未显著优于现权重则保留。" ~70.
+Total ~347 plus punctuation. Good. Need maybe "同源重复不计" ambiguity: "使重复数影响可参与对/分母" technically if not counted, repetition maybe changes sequences and max. Better say "若分母未同步排除，会被重复稀释；规则需明确". Because material says "同源重复不计" but denominator maybe likely excludes. We shouldn't claim if unknown. We can say "分母/配对规则不清，重复可改变归一化结果" which is safe. Need maybe need "材料不足" list concrete info. We already say need subjective labels and quality data. But developer says if insufficient, explicitly say "材料不足" and list specific information needed. We say exactly. Specific info maybe mapping formula, normalization, repeat denominator, labels. Need fit. Could include "还缺映射公式、重复项分母定义". Maybe in bullets. Need not overdo. Since user asks direct and under 400. We need include exact needed information perhaps:
+- spectral mapping direction/formula and normalization
+- order denominator/repeated handling
+- contrast details maybe same.
+- labels and quality data.
+Could say "材料不足：缺三项映射/归一化公式、order分母定义、主观猎奇与音质标签。" This is concrete. Then conclusions. Under 400 maybe.
+
+Need be careful "逐人中位还会抹掉少数异常" Is that bad for novelty? If novelty is rare events, yes, median suppresses them. This is systematic. We can mention. But "中位再平均" maybe per-person median and then average means robust but hides outliers. Could be exploited by majority unchanged/consistent? If only some syllables are dramatically changed, median won't move. This means score fails to capture localized novelty. It doesn't necessarily "reward" degradation. But it is a bias. Good.
+
+"contrast" baseline formula: If `C_switch` is already median, `median(C_switch)` redundant. Define per-boundary distances. Maybe formula `ΔC = median_i(d_switch,i) − median_j(d_intra,j)`. That's concrete. "同一人内部相邻音节" could have natural spectral differences due different syllables. Match by phoneme/syllable type to control. However same person's adjacent syllables are by definition different syllable types; "按音素/音节类型配对" maybe need match switch and intra boundary types. If no same types, perhaps use same source syllable pairs across contexts? Need not overcomplicate. User explicitly suggests baseline same person internal adjacent syllable same metric. We can say yes, but baseline should be content-matched to avoid phoneme variation. Maybe "按边界两侧音素类别配对/分层". Better.
+
+"同80ms窗" is perhaps window before/after each boundary. At intra-speaker adjacent syllable boundary, exactly same. Use same normalization/cosine. Great.
+
+"order" additional metric "局部换位或编辑距离" is maybe no need, but executable. Does "edit distance" compare source order to placed order with duplicates? Could use normalized Kendall tau? Current is inversion count. If goal is novelty, local reorder patterns may matter. But "补充局部换位" no formula. User asked each give executable conclusion. We can say "同时报告 normalized edit distance" but need define. Yet under 400. Maybe "增加归一化编辑距离，重复项按唯一源ID匹配". But the source "同源重复不计" maybe repeated same source should not count. We can say "明确唯一源ID和分母". The user asked identify loopholes, not necessarily add metric. A fix is enough.
+
+Weight calibration formula. Need no invented numbers. We can mention "主动式成对标注" minimal cost. Maybe include "质量门槛" to avoid label confounding. Pairwise labels on same content? To isolate novelty, pairwise comparisons should be matched for text/content and quality. Use same source content? If outputs differ. "同内容、同质量门槛" pairs. Active learning choose uncertain pairs. Fit. Cross-validation. If no significant improvement, retain current. Good.
+
+Could maybe suggest "weights cannot be calibrated without labels". Yes.
+
+Let's produce under 400 Chinese chars. Need count more carefully to ensure. Let's draft final around 380 Chinese chars. Maybe count via rough. We can manually estimate characters including punctuation. Need ≤400 "字" likely not strict token. Let's target 330.
+
+Draft:
+
+结论：材料不足。三项只量化谱偏离、重排和换人突变，不能证明等同于“猎奇”；缺映射/归一化公式、order分母定义、主观猎奇及音质标签。
+
+- spectral：有系统偏差。若距离越大得分越高，会奖励失真；逐人中位还会漏掉少数突变。用同内容劣化阶梯验证方向，并将音质设为门槛或协变量。
+- order：可钻空子。全逆序可取极值；重复项规则不清会改变有效对/分母。固定源ID、重复和分母规则，另报归一化编辑距离。
+- contrast：是，会漏掉同一人内部突变。加同一人相邻音节、同80ms窗/归一化/边界规则的基线，按音素类型配对；报告ΔC=median(d_switch)-median(d_intra)。
+- 权重：做同内容、质量合格的主动式成对“更猎奇”标注；拟合P(i≻j)=σ[Σw_k(x_ik−x_jk)]，约束w_k≥0、Σw=1，交叉验证并给置信区间，未显著优于现权重则保留。
+
+Count perhaps 376? Let's count more accurately. Chinese chars plus Latin. 1st para 69 maybe. bullets 80+70+85+100 = 404. Need trim. Let's estimate with code mentally impossible but can count segments.
+
+Maybe use concise:
+
+结论：材料不足；三项仅描述谱偏离、重排、换人突变，不能证明“猎奇”。缺映射/归一化、order分母及重复规则、主观猎奇和音质标签。
+(about 60)
+
+1 spectral... ~65
+2 order ~55
+3 contrast ~75
+4 weights ~90 =>345. Good.
+
+Let's count approximate exact:
+"结论：材料不足；三项仅描述谱偏离、重排、换人突变，不能证明“猎奇”。缺映射/归一化、order分母及重复规则、主观猎奇和音质标签。"
+Chinese 59 plus order 5 maybe 64.
+
+"- spectral：有系统偏差。若距离越大分越高，会奖励失真；逐人中位会漏掉少数突变。用同内容劣化阶梯验证方向，并把音质设为门槛或协变量。"
+Chinese maybe 64 plus spectral 8 =72.
+
+"- order：可钻空子。全逆序可取极值；重复规则不清会改变有效对/分母。固定源ID、重复及分母规则，另报归一化编辑距离。"
+~58.
+
+"- contrast：会漏掉同一人内部突变。加同一人相邻音节的同80ms窗、同归一化和边界规则基线，按音素类型配对；报ΔC=median(d_switch)-median(d_intra)。"
+~76.
+
+"- 权重：用同内容、质量合格的主动式成对“更猎奇”标注，拟合P(i≻j)=σ[Σw_k(x_ik-x_jk)]，约束w_k≥0、Σw=1；交叉验证并给置信区间，未显著优于现权重则保留。"
+~89.
+
+Total ~359. Fine. Need perhaps "同内容劣化阶梯" asks no invented numbers, okay. "逐人中位会漏掉少数突变" yes. "order full reversal gets extreme" maybe not necessarily "loophole" if score target novelty, but still. "contrast" maybe can be gamed by hard cuts at switch points. Should mention "也奖励硬切/拼接伪影" perhaps contrast could reward abruptness. It is another systematic bias. User asks which item has systematic bias. We could say contrast can reward hard cuts because only spectral change, not quality. But 400 limit. Maybe add "也可能把硬切当猎奇". Need address. They specifically asks "哪一项有系统性偏差（会奖励劣化/可被钻空子）" maybe all three:
+- spectral rewards degradation
+- order can game
+- contrast can game by artificial hard cuts, and misses internal abrupt changes.
+Need mention. Add in contrast bullet "且硬切伪影会增分". Good. Then baseline and perhaps quality gate. Let's fit by trimming elsewhere.
+
+Could say:
+"- contrast：会漏掉同一人内部突变，也把硬切伪影当成猎奇。加同一人相邻音节基线（同80ms窗、归一化、边界规则），按音素类型配对；报 ΔC=median(d_switch)-median(d_intra)。"
+Good.
+
+Potential concern "spectral distance between original and synthesized" might decrease with good voice conversion. If mapped 0-1000 perhaps could be either direction. We say "若距离越大分越高". If mapping unknown, materials insufficient. Need not assert. But user asks systematic bias; likely expected. Could say "当前映射未给，无法确认方向；常见风险是..." But they asked direct. Maybe "映射未给出；若距离越大分越高..." This explicitly recognizes. In conclusion missing mapping. Good.
+
+"用同内容劣化阶梯验证方向" How exactly? Generate controlled degradations and check score. If score increases as degradation increases, bias. If not, okay. "把音质设为门槛或协变量" executable. Maybe better "在建模中残差化" but no need.
+
+Calibration minimal cost: Need perhaps no sample numbers. "主动式成对标注" can reduce labels. Use "同内容、质量合格" to control. Fit logistic. Need maybe include current weights as candidate and compare via nested CV. "未显著优于现权重则保留" okay. "给置信区间" maybe bootstrap. Could say "bootstrap置信区间" but no need. Need avoid "显著" without statistical test. "交叉验证后置信区间覆盖现权重则保留" maybe a criterion. But "未显著优于" is actionable enough. Could mention regularization? With only 3 weights, no. Constraints. Need perhaps calibrate not only weights but mapping. Current mappings unknown. Pairwise logistic on metric scores. If metrics mapped to 0-1000, okay. But if nonlinear mapping unknown, weights alone may not suffice. User only asks weights. Need note "先冻结三项映射" perhaps. Add "冻结映射后". This is important. "冻结三项映射后..." Good.
+
+"主观猎奇和音质标签" needed. Pairwise labels are part. We can say missing. Fine.
+
+Need output only answer, no long reasoning. We can provide bullets. Ensure ≤400. Let's maybe manually count with rough. Could use character count mentally line by line. Let's calculate to be safe.
+
+Line 1:
+结1 论2 ：3 材4 料5 不6 足7 ；8 三9 项10 仅11 描12 述13 谱14 偏15 离16 、17 重18 排19 、20 换21 人22 突23 变24 ，25 不26 能27 证28 明29 “30 猎31 奇32 ”33 。34 缺35 映36 射37 /38 归39 一40 化41 、42 order letters 5 =>47 分48 母49 及50 重51 复52 规53 则54 、55 主56 观57 猎58 奇59 和60 音61 质62 标63 签64 。65. Good.
+
+Spectral line:
+- maybe count punctuation. "- spectral：有系统偏差。映射未给；若距离越大分越高，会奖励失真；逐人中位会漏掉少数突变。用同内容劣化阶梯验证，并把音质设为门槛或协变量。"
+Chinese:
+-1 space? spectral 8. Let's count not too. ~76.
+Line order ~65.
+Contrast ~89.
+Weights ~104. Total 65+76+65+89+104 =399. Might be close. Need trim to ~350. Let's tighten.
+
+Line 1 65.
+Spectral:
+"- spectral：若距离越大分越高，会奖励失真；逐人中位会漏掉少数突变。用同内容劣化阶梯验证方向，并设音质门槛/协变量。"
+Maybe 55.
+Order:
+"- order：全逆序可取极值；重复规则不清可改变有效对/分母。固定源ID、重复和分母规则，另报归一化编辑距离。"
+~52.
+Contrast:
+"- contrast：会漏掉同一人内部突变，也会把硬切伪影当猎奇。加同一人相邻音节基线（同80ms窗、归一化、边界规则），按音素类型配对；报ΔC=median(d_switch)-median(d_intra)。"
+~84.
+Weights:
+"- 权重：冻结映射后，用同内容、质量合格的主动式成对“更猎奇”标注；拟合P(i≻j)=σ[Σw_k(x_ik-x_jk)]，w_k≥0、Σw=1，交叉验证并给置信区间，未显著优于现权重则保留。"
+~91.
+Total 347. Great.
+
+But first line says "缺映射/归一化" and spectral line conditional. Good.
+
+"同内容劣化阶梯" maybe this is a test set. "验证方向" means check score shouldn't increase due degradation. Could explicitly "若随劣化上升则判无效". Add maybe. But under 400. Replace:
+"用同内容劣化阶梯验证；若分数随劣化上升则判无效，并设音质门槛/协变量。" This is clearer. Slightly longer. Fine.
+
+"order" full reversal is not necessarily a loophole? It does maximize metric, but maybe "猎奇" target. We can say "可被极值操纵". "全逆序可取极值" enough. "同源重复不计" not just unclear; material explicitly says same source duplicates not counted. We need point systematic. Could say "重复可改变有效对/分母" if rules unclear. Need maybe no "规则不清", because given says not counted. But exact denominator not specified. "同源重复不计" could mean excluded from numerator and denominator. We can state "重复会改变可参与对及归一化，需固定". That's safe. "固定源ID..." okay.
+
+"contrast" baseline median. We should maybe define d as same cosine distance. We say same baseline. Formula. `median(d_switch)-median(d_intra)`. If current contrast already median, formula can use boundary-level distributions. Fine.
+
+"按音素类型配对" Is that feasible? For switch points, before/after speakers but syllables maybe different. Need match boundary context by phoneme classes. It's a recommendation. Alternatively "按相邻音节类型分层" to avoid baseline content confound. "按音素类型分层" shorter and perhaps more practical. "配对" maybe stronger. We can say "按边界音素类型分层". Good.
+
+"quality labels" as needed. Pairwise quality gating. Maybe no absolute quality labels, but need some. Fine.
+
+"最小成本" active pairwise. Is pairwise comparison minimal? Could use "best-worst scaling" maybe more label-efficient. But pairwise is standard. Active selection. Need maybe mention "选择预测最接近的样本对" to be explicit. "主动式" maybe enough for expert. But user asked executable. Could say "优先标预测差最小/不确定性最高的对". This adds. We can include if room. "主动挑选模型最不确定的同内容、质量合格样本对". Better. Need no numbers. Fit logistic. Good.
+
+"置信区间" need method maybe bootstrap. "bootstrap区间". Add. Cross-validation. Good.
+
+Potential issue current weights 0.4/0.3/0.3 not necessarily benchmark. If fit no better, keep. Good. "未显著优于" with confidence interval maybe test. Fine.
+
+Need mention all three cannot reflect "猎奇" maybe "不能证明" is cautious. If user asks "口径能否反映" direct conclusion: "不能单独、可验证地反映；材料不足". Good. Maybe say "最多是候选代理". This could be concise. "三项仅是候选代理". Better:
+"结论：材料不足；三项仅是谱偏离、重排、换人突变的候选代理，不能证明反映“猎奇”。" Good.
+Then list missing. Great.
+
+Let's formulate final exactly maybe 380 chars. Need no intro. Let's count rough. Final:
+
+结论：材料不足；三项仅是谱偏离、重排、换人突变的候选代理，不能证明反映“猎奇”。缺映射/归一化、order分母与重复规则、主观猎奇及音质标签。
+
+- spectral：若距离越大分越高，会奖励失真；逐人中位会漏掉少数突变。用同内容劣化阶梯验证；若随劣化上升则判无效，并设音质门槛/协变量。
+- order：全逆序可取极值；重复会改变有效对/分母。固定源ID、重复及分母规则，另报归一化编辑距离。
+- contrast：会漏掉同一人内部突变，也会把硬切伪影当猎奇。加同一人相邻音节基线（同80ms窗、归一化、边界规则），按边界音素类型分层；报ΔC=median(d_switch)-median(d_intra)。
+- 权重：冻结映射后，主动标同内容、质量合格且模型最不确定的“更猎奇”样本对；拟合P(i≻j)=σ[Σw_k(x_ik-x_jk)]，约束w_k≥0、Σw=1，交叉验证并给bootstrap区间，未显著优于现权重则保留。
+
+Count likely 399? Let's estimate precisely. First 73 maybe. Spectral 74. order 50. contrast 91. weight 104. Total 392. Need maybe under 400 exactly. Let's count closer using character groups.
+
+First:
+结1论2：3材4料5不6足7；8三9项10仅11是12谱13偏14离15、16重17排18、19换20人21突22变23的24候25选26代27理28，29不30能31证32明33反34映35“36猎37奇38”39。40缺41映42射43/44归45一46化47、48 order 5 letters 49-53? let's count after punctuation. 分54母55与56重57复58规59则60、61主62观63猎64奇65及66音67质68标69签70。71. Good.
+
+Spectral line:
+-1 space2 spectral 8 letters =>10? Chinese:
+：11 有? Let's just count all including. "- spectral：若距离越大分越高，会奖励失真；逐人中位会漏掉少数突变。用同内容劣化阶梯验证；若随劣化上升则判无效，并设音质门槛/协变量。"
+Characters:
+- 1
+space 2
+spectral 8 =>10
+：11
+若12 距13 离14 越15 大16 分17 越18 高19
+，20
+会21 奖22 励23 失24 真25
+；26
+逐27 人28 中29 位30 会31 漏32 掉33 少34 数35 突36 变37
+。38
+用39 同40 内41 容42 劣43 化44 阶45 梯46 验47 证48
+；49
+若50 随51 劣52 化53 上54 升55 则56 判57 无58 效59
+，60
+并61 设62 音63 质64 门65 槛66 /67 协68 变69 量70
+。71. So 71.
+
+Order:
+"- order：全逆序可取极值；重复会改变有效对/分母。固定源ID、重复及分母规则，另报归一化编辑距离。"
+-1 space2 order5 =>7 ：8 全9逆10序11可12取13极14值15；16重17复18会19改20变21有22效23对24/25分26母27。28固29定30源31ID 2=>33、34重35复36及37分38母39规40则41，42另43报44归45一46化47编48辑49距50离51。52.
+
+Contrast:
+"- contrast：会漏掉同一人内部突变，也会把硬切伪影当猎奇。加同一人相邻音节基线（同80ms窗、归一化、边界规则），按边界音素类型分层；报ΔC=median(d_switch)-median(d_intra)。"
+-1 space2 contrast8 =>10 ：11
+会12漏13掉14同15一16人17内18部19突20变21，22也23会24把25硬26切27伪28影29当30猎31奇32。33
+加34同35一36人37相38邻39音40节41基42线43（44同45 8? "80ms" four chars 49? Let's count: 8=46,0=47,m=48,s=49, 窗50、51归52一53化54、55边56界57规58则59）60，61按62边63界64音65素66类67型68分69层70；71报72Δ73C74=75median6 =>81(76-81) d82_83 switch6? Actually `d_switch` 8 chars: d 82, _83, s84 w85 i86 t87 c88 h89. `-`90 median6 91-96? Wait formula `median(d_switch)-median(d_intra)`:
+At 75 '='; median chars 76-81; '('82; d83 _84 switch 85-90; ')'91; '-'92; median 93-98; '('99; d100 '_'101 intra 102-106; ')'107; '。'108. So line 108. That is more. Total first 71 + spectral71 + order52 + contrast108 =302. Weight line likely >100 => >400. Need trim contrast. Remove phrase "也会把硬切伪影当猎奇" maybe 12; formula itself 35. Need keep. Maybe simplify baseline formula as `ΔC=med(d换人)-med(d同人)` using Chinese variable. Formula fewer. Use `ΔC=med(d_switch)-med(d_intra)` ~31. Current 34. Not huge. Remove details "同80ms窗、归一化、边界规则" maybe requested same metric, can say "完全同口径". User specifically asks same measure. Use "同口径" saves 12. "按边界音素类型分层" maybe 10. Let's write:
+"- contrast：会漏掉同一人内部突变，也会奖励硬切伪影。加同一人相邻音节的同口径基线并按音素类型分层；报ΔC=med(d_switch)-med(d_intra)。"
+Count:
+prefix 10; Chinese etc. maybe 78. Good.
+
+Weight line:
+"- 权重：冻结映射后，主动标同内容、质量合格且模型最不确定的“更猎奇”样本对；拟合P(i≻j)=σ[Σw_k(x_ik-x_jk)]，约束w_k≥0、Σw=1，交叉验证并给bootstrap区间，未显著优于现权重则保留。"
+Count maybe 111. Total 71+71+52+78+111=383. Good. Need under 400 maybe. Could trim weight:
+"- 权重：冻结映射后，主动标注同内容、质量合格且模型最不确定的“更猎奇”对；拟合P(i≻j)=σ[Σw_k(x_ik-x_jk)]，w_k≥0、Σw=1；交叉验证+bootstrap区间，未显著优于现权重则保留。"
+Maybe 105. Great. Need "同内容" pairs: are outputs same content? likely possible. "质量合格"
