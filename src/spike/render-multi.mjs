@@ -57,16 +57,20 @@ if (fs.existsSync(vocalPath)) origVocal = decodeWav(new Uint8Array(fs.readFileSy
 // 真实产品里每人只录 3–8 秒。样本文件有 40 多秒，不截短会让候选池爆炸（实测 2 人要 90 秒，
 // 超了"整场 <90s"的验收线）。`--clip-sec N` 把样本截成一段真实长度的录音，既快也更贴近实际输入。
 const clipSec = Number(args['clip-sec'] ?? 0);
+// 选窗时已经算过可用音节数，直接复用，避免再探一遍（每探一次都要重建整套音节单元）
+const chosenCounts = [];
 const persons = voicePaths.map((p, i) => {
   const w = readWav(p);
   let samples = w.sampleRate === sr ? w.channels[0] : resample(w.channels[0], w.sampleRate, sr);
+  let chosenCount = null;
   if (clipSec > 0) {
     // 别死取中间一段：样本文件里中间常常是静音或杂音（实测某段中间 7 秒一个浊音都没有）。
     // 在整段里滑动取若干窗口，选"可用音节最多"的那一段——真实产品里这相当于
     // "从用户的一次录音里挑出最清楚的一段"，是对的做法。
     const want = Math.round(clipSec * sr);
     if (samples.length > want) {
-      const steps = 6;
+      // 6 个窗口 × 3 人 = 18 次探测，实测占掉总耗时的三分之一。3 个够用。
+      const steps = 3;
       let best = samples.slice(0, want), bestN = -1;
       for (let i = 0; i < steps; i += 1) {
         const from = Math.floor((samples.length - want) * (i / (steps - 1)));
@@ -75,9 +79,11 @@ const persons = voicePaths.map((p, i) => {
         if (n > bestN) { bestN = n; best = cand; }
       }
       samples = best;
+      chosenCount = bestN;
       console.log(`  ${String.fromCharCode(65 + i)}: 选窗后可用音节 ${bestN}`);
     }
   }
+  chosenCounts[i] = chosenCount;
   return {
     id: i,
     name: `${String.fromCharCode(65 + i)}`,
@@ -97,7 +103,7 @@ const { transcribe, charsFromAlignment } = await import('./transcribe.mjs');
 
 // 容量估计：每个人录到的浊音音节数。分配必须按容量走——
 // 实测 3 人时 A 只有 6 个音节却分到 14 个位置，算法直接判他"没有声音"。
-const capacities = persons.map((p) => probeSyllableCount(p.samples, sr));
+const capacities = persons.map((p, i) => (Number.isFinite(chosenCounts[i]) ? chosenCounts[i] : probeSyllableCount(p.samples, sr)));
 console.log('每人可用音节：', persons.map((p, i) => `${p.name}=${capacities[i]}`).join(' '));
 const assignment = assignLines({ lines: song.lyrics, words, personCount: persons.length, capacities });
 
@@ -131,7 +137,13 @@ const out = renderMultiPerson({
   opts: { shareTarget, guardTargetDb, guardDb: 3 },
 });
 console.log(`合成完成：${((Date.now() - t0) / 1000).toFixed(1)}s；响度 ${JSON.stringify(out.balance)}`);
-for (const p of out.perPerson) console.log(`  ${p.name}: 填 ${p.filled}，跳过 ${p.skipped}，槽位 ${p.slots.length}`);
+// 可闻性门控：不达标就明确失败，绝不把"人声几乎听不见"的成品当成功。
+if (out.balance.audibleOk === false) {
+  console.error(`✗ 未通过可闻性门控：${out.balance.audibleReason}`);
+  console.error('  建议：换一首原唱占比更低的歌，或让用户说得更响/更久。');
+  process.exit(2);
+}
+for (const p of out.perPerson) console.log(`  ${p.name}: 填 ${p.filled}，跳过 ${p.skipped}，槽位 ${p.slots.length}，填充耗时 ${p.fillSec ?? '?'}s`);
 
 // ---- 司凤值 ----
 const perPerson = out.perPerson.map((p) => ({

@@ -213,6 +213,9 @@ async function render({ song, persons, files, audio, report, sessionId }) {
       guardDb: 3,
     },
   });
+  if (multi.balance?.audibleOk === false) {
+    throw new ApiError(422, 'RENDER_FAILED', multi.balance.audibleReason ?? '人声响度不足，成品会几乎听不见。', '换一首歌，或让每个人说得更响、更久一点。');
+  }
   const mergedRows = multi.perPerson.flatMap(p => p.rows.map(r => ({ ...r, sourceIndex: p.id })));
   const filled = {
     report: {

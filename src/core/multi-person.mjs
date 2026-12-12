@@ -82,12 +82,23 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
   const m = measure(final);
   const guardDev = haveGuard && m.frameDb !== null ? +(m.frameDb - guardTargetDb).toFixed(2) : null;
 
+  // **可闻性门控**：响度对齐失败时不能让成品"静默通过"。
+  // 实测 4 人《两只老虎》护栏要求 −10.5dB，让步上限 6dB 后占比只剩 3.1%，
+  // 听感上人声几乎消失，但旧实现照样返回成功并落盘——这是最坏的结果：
+  // 现场播出来没声音，却以为算法跑通了。
+  const sharePct = 100 * m.share;
+  const needPct = haveShare ? Math.max(12, 0.6 * 100 * shareTarget) : 8;
+  const audibleOk = Number.isFinite(sharePct) && sharePct >= needPct;
+  const audibleReason = audibleOk ? null
+    : `人声响度只到 ${sharePct.toFixed(1)}%（目标 ${haveShare ? (100 * shareTarget).toFixed(1) : '—'}%，最低可闻 ${needPct.toFixed(1)}%）：`
+      + '这首歌的原唱占比很高，把人声抬到目标会让峰值溢出，压到安全线又听不见。';
+
   return {
     vocal: final.bus,
     mix: final.mix,
-    info: {
+    balance: {
       gainDb: +(20 * Math.log10(gain)).toFixed(2),
-      achievedSharePct: +(100 * m.share).toFixed(2),
+      achievedSharePct: +sharePct.toFixed(2),
       targetSharePct: haveShare ? +(100 * shareTarget).toFixed(2) : null,
       frameRatioDb: m.frameDb === null ? null : +m.frameDb.toFixed(2),
       frameRatioTargetDb: haveGuard ? +guardTargetDb.toFixed(2) : null,
@@ -95,6 +106,8 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
       limitedBy: guardDev !== null && Math.abs(guardDev) >= guardDb - 0.02 ? 'guardrail' : 'share',
       guardrailUnmetDb: guardrailUnmet,
       limiterGainMin: +final.gcMin.toFixed(4),
+      audibleOk,
+      audibleReason,
     },
   };
 }
@@ -134,6 +147,7 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
     // 归属用**词区间**（左闭右开），保证每个词只属于一个人 → 每个时间位置只被填一次。
     const wFrom = owner?.wordFrom ?? 0;
     const wTo = owner?.wordTo ?? (song.words?.length ?? 0);
+    const tFill = Date.now();
     const mine = notes.filter((n, k) => {
       const wi = wordIndexOfNote(k);
       return wi >= wFrom && wi < wTo;
@@ -165,12 +179,14 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
       console.log(`    [person ${person.id}] fillNotes 失败：${r.code} ${r.message ?? ''}（候选 ${mine.length} 个音符）`);
     }
     const rows = r.report?.rows ?? [];
+    const fillSec = +((Date.now() - tFill) / 1000).toFixed(2);
     buses.push(r.vocalBus ?? new Float32Array(accompaniment.length));
     perPerson.push({
       id: person.id,
       name: person.name,
       filled: r.report?.filled ?? 0,
       skipped: r.report?.skipped ?? 0,
+      fillSec,
       rows,
       // 槽位身份要用**源音频起点**，不能用 sourceIndex：
       // sourceIndex 是"第几个音源文件"，单人只有一个值，逆序对永远无定义（实测 order=null）。
@@ -204,7 +220,7 @@ export function renderMultiPerson({ song, persons, accompWav, origVocalWav, assi
   return {
     vocal: bal.vocal,
     mix: bal.mix,
-    balance: bal.info,
+    balance: bal.balance,
     perPerson,
     changePointsSec,
     samePersonPointsSec,
