@@ -33,7 +33,7 @@ let song, session, index, lineIndex, jobId, mic, frame, mediaUrl;
 let busy = false;
 let count = 3;
 // 默认唱满：曲库每首 12 句、单句 5 秒下限，默认 4 句容易被后端拒绝。
-let lineCount = 12;
+let lineCount = 8;
 let names = [];
 let state = 'home';
 // 可选句数：4 句是默认值，句数越多每人分到的歌词越多、成品越长。
@@ -432,7 +432,7 @@ async function home() {
   ending = false;
   // 回到首页时重置为"尽量唱满"：现在的曲子每首 12 句，默认 4 句会和
   // "每人至少 5 秒"冲突（3 人 × 5 秒 = 15 秒，4 句通常只有 12–16 秒）。
-  lineCount = 12;
+  lineCount = 8;
   show('home');
   $('#songs').textContent = '正在载入曲库…';
   $('#count').textContent = '';

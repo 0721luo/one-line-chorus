@@ -18,6 +18,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, cur, i, arr) 
 }, []));
 
 const songId = args.song ?? 'yua';
+const wantLines = args.lines ? Number(args.lines) : null;
 // 用 8 秒夹具：真实产品里每人只录 3–8 秒。直接上传 40 多秒的长样本会让候选池爆炸
 // （实测服务端卡在 fill 阶段 4 分钟以上并失败），那不是产品输入。
 const voices = [
@@ -63,7 +64,9 @@ try {
   const sess = await json('/api/session', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ songId, personCount: voices.length, names: ['甲', '乙', '丙'] }),
+    body: JSON.stringify({ songId, personCount: voices.length,       ...(wantLines ? { lineCount: wantLines } : {}),
+      names: voices.map((_, i) => `歌手${i + 1}`),
+    }),
   });
   if (sess.status !== 200 || !sess.body?.sessionId) throw new Error(`建会话失败 ${sess.status} ${JSON.stringify(sess.body)}`);
   const sessionId = sess.body.sessionId;

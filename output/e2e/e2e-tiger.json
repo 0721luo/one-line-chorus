@@ -1,13 +1,13 @@
 {
-  "sessionId": "s_dba5649d-9382-4ba4-b345-8bcb6ab1196a",
-  "elapsed": 210.896,
+  "sessionId": "s_deaaf395-a682-43b1-8746-de689f895839",
+  "elapsed": 180.583,
   "result": {
-    "audioUrl": "/media/out/s_dba5649d-9382-4ba4-b345-8bcb6ab1196a.wav",
+    "audioUrl": "/media/out/s_deaaf395-a682-43b1-8746-de689f895839.wav",
     "durationSec": 62,
     "persons": [
       {
         "id": 0,
-        "name": "甲",
+        "name": "歌手1",
         "segmentsSec": [
           [
             1.07,
@@ -109,7 +109,7 @@
       },
       {
         "id": 1,
-        "name": "乙",
+        "name": "歌手2",
         "segmentsSec": [
           [
             1.07,
@@ -211,7 +211,7 @@
       },
       {
         "id": 2,
-        "name": "丙",
+        "name": "歌手3",
         "segmentsSec": [
           [
             1.07,
@@ -313,7 +313,7 @@
       }
     ],
     "sifeng": {
-      "total": 363.9,
+      "total": 376.8,
       "missingComponents": [],
       "weights": [
         0.4,
@@ -322,19 +322,19 @@
       ],
       "components": {
         "spectral": {
-          "score": 525,
+          "score": 567,
           "weight": 0.4,
-          "detail": "离开原声的幅度 0.18（p50 0.36 − 重合成底噪 0.18）"
+          "detail": "离开原声的幅度 0.20（p50 0.35 − 重合成底噪 0.15）"
         },
         "order": {
-          "score": 513,
+          "score": 500,
           "weight": 0.3,
-          "detail": "逆序对 3794 / 最大 7398（可用音对覆盖 94%）"
+          "detail": "逆序对 3644 / 最大 7290（可用音对覆盖 93%）"
         },
         "contrast": {
           "score": 0,
           "weight": 0.3,
-          "detail": "换人 0.77 vs 全部边界 0.77，超出 0.00"
+          "detail": "换人 0.78 vs 全部边界 0.78，超出 0.00"
         }
       }
     },
@@ -349,7 +349,7 @@
         },
         {
           "name": "音色距离中位",
-          "value": 0.358,
+          "value": 0.353,
           "limit": 0.35,
           "pass": false
         },
@@ -367,19 +367,19 @@
         },
         {
           "name": "混音峰值",
-          "value": 0.9355657696723938,
+          "value": 0.9301275610923767,
           "limit": 0.99,
           "pass": true
         }
       ]
     },
     "report": {
-      "jsonUrl": "/media/out/s_dba5649d-9382-4ba4-b345-8bcb6ab1196a.json"
+      "jsonUrl": "/media/out/s_deaaf395-a682-43b1-8746-de689f895839.json"
     }
   },
   "job": {
     "ok": true,
-    "jobId": "j_30c7bd48-6080-4137-9d6d-51427a03a003",
+    "jobId": "j_0226c96f-c842-4913-b2af-4fdab2c6864b",
     "stage": "done",
     "stages": [
       "separate",
@@ -403,12 +403,12 @@
     "etaSec": 0,
     "message": "合成完成",
     "result": {
-      "audioUrl": "/media/out/s_dba5649d-9382-4ba4-b345-8bcb6ab1196a.wav",
+      "audioUrl": "/media/out/s_deaaf395-a682-43b1-8746-de689f895839.wav",
       "durationSec": 62,
       "persons": [
         {
           "id": 0,
-          "name": "甲",
+          "name": "歌手1",
           "segmentsSec": [
             [
               1.07,
@@ -510,7 +510,7 @@
         },
         {
           "id": 1,
-          "name": "乙",
+          "name": "歌手2",
           "segmentsSec": [
             [
               1.07,
@@ -612,7 +612,7 @@
         },
         {
           "id": 2,
-          "name": "丙",
+          "name": "歌手3",
           "segmentsSec": [
             [
               1.07,
@@ -714,7 +714,7 @@
         }
       ],
       "sifeng": {
-        "total": 363.9,
+        "total": 376.8,
         "missingComponents": [],
         "weights": [
           0.4,
@@ -723,19 +723,19 @@
         ],
         "components": {
           "spectral": {
-            "score": 525,
+            "score": 567,
             "weight": 0.4,
-            "detail": "离开原声的幅度 0.18（p50 0.36 − 重合成底噪 0.18）"
+            "detail": "离开原声的幅度 0.20（p50 0.35 − 重合成底噪 0.15）"
           },
           "order": {
-            "score": 513,
+            "score": 500,
             "weight": 0.3,
-            "detail": "逆序对 3794 / 最大 7398（可用音对覆盖 94%）"
+            "detail": "逆序对 3644 / 最大 7290（可用音对覆盖 93%）"
           },
           "contrast": {
             "score": 0,
             "weight": 0.3,
-            "detail": "换人 0.77 vs 全部边界 0.77，超出 0.00"
+            "detail": "换人 0.78 vs 全部边界 0.78，超出 0.00"
           }
         }
       },
@@ -750,7 +750,7 @@
           },
           {
             "name": "音色距离中位",
-            "value": 0.358,
+            "value": 0.353,
             "limit": 0.35,
             "pass": false
           },
@@ -768,14 +768,14 @@
           },
           {
             "name": "混音峰值",
-            "value": 0.9355657696723938,
+            "value": 0.9301275610923767,
             "limit": 0.99,
             "pass": true
           }
         ]
       },
       "report": {
-        "jsonUrl": "/media/out/s_dba5649d-9382-4ba4-b345-8bcb6ab1196a.json"
+        "jsonUrl": "/media/out/s_deaaf395-a682-43b1-8746-de689f895839.json"
       }
     }
   }
