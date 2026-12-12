@@ -940,9 +940,17 @@ async function poll() {
 
 function showResult({ sifeng, qualityGate }) {
   const passed = qualityGate.passed === true;
-  $('#banner').hidden = passed;
-  $('#gate').textContent = passed ? '质量通过' : '质量异常';
-  $('#gate').className = passed ? 'good' : 'bad';
+  // 分三档：全过=绿；只有一项且轻微超标=黄（提示）；其余=红（异常）。
+  // 为什么：音色距离这种指标常常是 0.358 对上限 0.35，只差一点点。
+  // 一律标红会让人以为成品坏了，其实只是"这一版音色偏了一点点"。
+  const failed = qualityGate.checks.filter((c) => !c.pass);
+  const nearMiss = !passed && failed.length === 1 && (() => {
+    const c = failed[0];
+    return Number.isFinite(c.value) && Number.isFinite(c.limit) && c.value <= c.limit * 1.12;
+  })();
+  $('#banner').hidden = passed || nearMiss;
+  $('#gate').textContent = passed ? '质量通过' : nearMiss ? '音色略偏' : '质量异常';
+  $('#gate').className = passed ? 'good' : nearMiss ? 'warn' : 'bad';
   $('#gate').title = qualityGate.checks.map(c => c.name + '：' + (c.pass ? '通过' : '未通过')).join('，');
   $('#score').textContent = sifeng.total ?? '—';
   $('#components').replaceChildren(...Object.entries(scores).map(([key, label]) => {
