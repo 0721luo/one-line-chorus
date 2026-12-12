@@ -33,7 +33,8 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, cur, i, arr) 
 const ANCHORS = { yua: 6, miracle: 6, guyong: 9, qifeng: 47, happy: 29, tiger: 0 };
 const MAX_LINES = 12;
 
-const clean = (s) => String(s).replace(/[^\u4e00-\u9fa5a-zA-Z]/g, '');
+// 只去掉真正的标点：保留字母和空格（"Rainie love" 不能变成 "Rainielove"）
+const clean = (s) => String(s).replace(/[^\u4e00-\u9fa5a-zA-Z ]/g, '').replace(/\s+/g, ' ').trim();
 const DB = path.join(ROOT, 'product/songs.json');
 const db = JSON.parse(fs.readFileSync(DB, 'utf8'));
 
@@ -68,7 +69,12 @@ for (const song of db.songs) {
 
     // 行内逐字均匀铺开
     const span = Math.max(0.2, endSec - startSec);
-    chars.forEach((ch, i) => {
+    const merged2 = [];
+    for (const ch of chars) {
+      if (ch === ' ' && merged2.length) merged2[merged2.length - 1] += ' ';
+      else merged2.push(ch);
+    }
+    merged2.forEach((ch, i) => {
       words.push({
         lineIndex: j,
         text: ch,

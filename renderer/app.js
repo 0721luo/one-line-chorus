@@ -164,8 +164,30 @@ function buildLyric(segment) {
     return;
   }
   const fragment = document.createDocumentFragment();
-  for (const word of segment.words) {
-    // 词里带换行时换行显示（后端可用它保持分行），其余原样输出。
+  // KTV 是按字渲染的，直接拼会把文本里的标点丢掉（"听雨的声音一滴滴清晰，你的呼吸…" 会连成一串）。
+  // 这里按 segment.text 里的标点，为每个字补一个"边界标记"：遇到标点就把它插在该字前面。
+  // 标点不参与高亮、不占时间，只是让句子读起来正常。
+  const PUNCT = new Set(['，', '。', '、', '？', '！', '；', '：', '…', '—', '·', ',', '.', '?', '!']);
+  const text = String(segment.text ?? '');
+  // 把 text 拆成"字/标点"序列，再和逐字时间按顺序对齐
+  const marks = [];
+  for (const ch of text) {
+    if (PUNCT.has(ch)) marks.push({ kind: 'punct', ch });
+    else marks.push({ kind: 'char', ch });
+  }
+  let wordIndex = 0;
+  for (const mark of marks) {
+    if (mark.kind === 'punct') {
+      const node = document.createElement('span');
+      node.className = 'punct';
+      node.textContent = mark.ch;
+      fragment.append(node);
+      continue;
+    }
+    // 找到与这个字对应的词（词可能是多字，按顺序整体输出）
+    const word = segment.words[wordIndex];
+    if (!word) continue;
+    wordIndex += 1;
     String(word.text).split('\n').forEach((chunk, i) => {
       if (i) fragment.append(document.createElement('br'));
       if (!chunk) return;

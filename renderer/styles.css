@@ -346,3 +346,12 @@ button, summary, select { -webkit-tap-highlight-color: transparent }
   .song:enabled:hover, .song:enabled:active, .panel:hover, #chosen:hover, #track:hover { transform: none }
   button::after { display: none }
 }
+
+/* 歌词里的标点：静态显示，不参与 KTV 高亮 */
+.lyric .punct,
+#lyric .punct {
+  color: var(--muted, #8b8f87);
+  -webkit-text-fill-color: currentColor;
+  background: none;
+  margin: 0 0.05em;
+}
