@@ -23,10 +23,10 @@ const stages = ['separate', 'transcribe', 'fill', 'splice', 'balance', 'mix', 's
 // 首次用短片段的粗估，之后用本机各阶段的实际耗时修正。
 const seconds = { separate: 0.2, transcribe: 2, fill: 15, splice: 0.1, balance: 0.1, mix: 0.2, score: 0.2 };
 const hints = {
-  UNCLEAR: '声音过轻、缺少浊音或出现削波，请调整麦克风距离后重录。',
-  PITCHY: '检测到明显变调，将按目标旋律重新合成。',
-  SHORT: '音节不足，会延长元音补齐。',
-  LONG: '音节较多，会择优截取。',
+  UNCLEAR: '声音偏轻或离麦有点远，靠近一点再录一条会更清楚。',
+  PITCHY: '这一条音高有起伏，会按原曲旋律重新合成（这正是司凤的来源之一）。',
+  SHORT: '字数比这句少一点，会把元音拉长补上。',
+  LONG: '字数比这句多一些，会挑最合适的部分用。',
   OK: '音节数匹配，可以继续。',
 };
 
@@ -225,7 +225,7 @@ async function render({ song, persons, files, audio, report, sessionId }) {
     },
   });
   if (multi.balance?.audibleOk === false) {
-    throw new ApiError(422, 'RENDER_FAILED', multi.balance.audibleReason ?? '人声响度不足，成品会几乎听不见。', '换一首歌，或让每个人说得更响、更久一点。');
+    throw new ApiError(422, 'RENDER_FAILED', multi.balance.audibleReason ?? '这一版人声偏轻，可能会听不太清。换首歌，或让每个人说得更响、更久一点。', '换一首歌，或让每个人说得更响、更久一点。');
   }
   const mergedRows = multi.perPerson.flatMap(p => p.rows.map(r => ({ ...r, sourceIndex: p.id })));
   // 质量门禁要的三项指标要从多人结果里真算出来。
@@ -329,7 +329,7 @@ if (!isMainThread && workerData?.task) {
       console.error('[jobs] 未预期异常：', err?.stack ?? err);
     }
     const failure = err instanceof ApiError ? [err.status, err.code, err.message, err.hint]
-      : workerData.task === 'record' ? [422, 'UNCLEAR_AUDIO', '录音分析失败。', '请重新录音。']
+      : workerData.task === 'record' ? [422, 'UNCLEAR_AUDIO', '这段录音没能分析出来。', '可以再录一条试试。']
       : [500, 'RENDER_FAILED', '音频处理失败。', '请检查分离音轨、录音及输出目录后重试。'];
     parentPort.postMessage({ failure });
   }

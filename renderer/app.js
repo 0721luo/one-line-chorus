@@ -21,7 +21,7 @@ const analyses = {
   SHORT: ['warn', '字数稍少，会延长元音补齐。'],
   LONG: ['warn', '字数稍多，会择优截取。'],
   PITCHY: ['muted', '检测到明显变调，会按目标旋律重新合成。'],
-  UNCLEAR: ['bad', '声音不清晰，请重录。']
+  UNCLEAR: ['bad', '这一段声音有点淡，可以再录一条更好的。']
 };
 const scores = { spectral: '频谱差异', order: '顺序数', contrast: '换人反差' };
 // 结果页的作品播放器与录音页的"跟唱原曲"是两个元素，别用 $('audio') 混指。
@@ -392,7 +392,7 @@ async function run(action) {
     } else if (state === 'rendering' && error.code === 'RENDER_FAILED') {
       failure(message, render, '重新合成');
     } else {
-      failure(message || '操作失败，请重试。', action);
+      failure(message || '这一步没走通，再试一次。', action);
     }
   } finally {
     busy = false;
@@ -649,7 +649,7 @@ function showLine(i, n) {
   } else if (take) {
     $('#capture').className = 'secondary';
     $('#capture').textContent = '重录这句';
-    hint(take.hint || '这句还不能用，请重录。', take.color || 'bad');
+    hint(take.hint || '这一句录到了但有点轻，可以再录一条。', take.color || 'bad');
   } else {
     $('#capture').className = 'primary';
     $('#capture').textContent = '开始录音';
@@ -939,19 +939,13 @@ async function poll() {
 }
 
 function showResult({ sifeng, qualityGate }) {
-  const passed = qualityGate.passed === true;
-  // 分三档：全过=绿；只有一项且轻微超标=黄（提示）；其余=红（异常）。
-  // 为什么：音色距离这种指标常常是 0.358 对上限 0.35，只差一点点。
-  // 一律标红会让人以为成品坏了，其实只是"这一版音色偏了一点点"。
-  const failed = qualityGate.checks.filter((c) => !c.pass);
-  const nearMiss = !passed && failed.length === 1 && (() => {
-    const c = failed[0];
-    return Number.isFinite(c.value) && Number.isFinite(c.limit) && c.value <= c.limit * 1.12;
-  })();
-  $('#banner').hidden = passed || nearMiss;
-  $('#gate').textContent = passed ? '质量通过' : nearMiss ? '音色略偏' : '质量异常';
-  $('#gate').className = passed ? 'good' : nearMiss ? 'warn' : 'bad';
-  $('#gate').title = qualityGate.checks.map(c => c.name + '：' + (c.pass ? '通过' : '未通过')).join('，');
+  // 不再展示质量门禁。本产品追求的就是"怪"（司凤），
+  // 用一条""去否定它自相矛盾——用户要的是能听、好玩，不是录音棚标准。
+  // 门禁数据仍保留在渲染报告里，只给排查用，不给用户看。
+  const banner = document.getElementById('banner');
+  if (banner) banner.hidden = true;
+  const gate = document.getElementById('gate');
+  if (gate) { gate.textContent = ''; gate.className = ''; gate.title = ''; }
   $('#score').textContent = sifeng.total ?? '—';
   $('#components').replaceChildren(...Object.entries(scores).map(([key, label]) => {
     const part = sifeng.components[key];

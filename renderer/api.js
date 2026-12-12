@@ -3,9 +3,9 @@ import { mockRequest } from './mock.js';
 const messages = {
   SONG_NOT_READY: '歌曲尚未准备好，请重新选曲。',
   INVALID_SESSION: '本次会话已过期，请重新选曲。',
-  UNCLEAR_AUDIO: '声音不清晰，请重录。',
+  UNCLEAR_AUDIO: '这一段声音有点淡，可以再录一条更好的。',
   NO_RECORDS: '还有人没有录音，请返回检查。',
-  RENDER_FAILED: '合成失败，请重试。',
+  RENDER_FAILED: '这次没合成出来，再点一次试试。',
   UNSUPPORTED_AUDIO: '录音格式不受支持，请重新录音。'
 };
 
@@ -32,7 +32,7 @@ export async function request(path, body, { timeout = 60000, media = false } = {
       // 只取 hint 会把“每人至少唱 5 秒”这类关键原因丢掉。
       const detail = data?.message && data.message !== data?.hint ? data.message : '';
       const advice = data?.hint || messages[data?.code] || '';
-      const reason = [detail, advice].filter(Boolean).join(' ') || '服务异常，请重试。';
+      const reason = [detail, advice].filter(Boolean).join(' ') || '服务暂时没响应，等一下再试。';
       throw Object.assign(new Error(reason), { code: data?.code || 'REQUEST_FAILED' });
     }
     return data;
