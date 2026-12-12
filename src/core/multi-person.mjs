@@ -47,10 +47,15 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
     }
     return { bus, mix, gcMin };
   };
-  const measure = (b) => ({
-    share: energyShare(b.bus, accompaniment),
-    frameDb: frameRatioStats(b.bus, accompaniment, sampleRate).p90,
-  });
+  const measure = (b) => {
+    const st = frameRatioStats(b.bus, accompaniment, sampleRate);
+    return {
+      share: energyShare(b.bus, accompaniment),
+      frameDb: st.p90,
+      // 绝对电平：占比低不等于听不见（伴奏本身很轻时 15% 依然清楚）
+      vocalP95Dbfs: st.vocalP95Dbfs,
+    };
+  };
 
   const haveShare = Number.isFinite(shareTarget) && shareTarget > 0 && shareTarget < 1;
   const haveGuard = Number.isFinite(guardTargetDb);
@@ -88,10 +93,16 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
   // 现场播出来没声音，却以为算法跑通了。
   const sharePct = 100 * m.share;
   const needPct = haveShare ? Math.max(12, 0.6 * 100 * shareTarget) : 8;
-  const audibleOk = Number.isFinite(sharePct) && sharePct >= needPct;
+  // 判定"能不能听见"用两条路，任一满足即可：
+  // (1) 整曲占比达到目标的一定比例；(2) 人声最响时刻的绝对电平够高。
+  // 只看占比会把《两只老虎》误杀——它原唱占比 41.7%，我们 15.2% 就已经很清楚；
+  // 只看绝对电平又会放过"伴奏很响、人声被埋"的情况。
+  const p95 = m.vocalP95Dbfs;
+  const absoluteOk = Number.isFinite(p95) && p95 >= -26;
+  const shareOk = Number.isFinite(sharePct) && sharePct >= needPct;
+  const audibleOk = shareOk || absoluteOk;
   const audibleReason = audibleOk ? null
-    : `人声响度只到 ${sharePct.toFixed(1)}%（目标 ${haveShare ? (100 * shareTarget).toFixed(1) : '—'}%，最低可闻 ${needPct.toFixed(1)}%）：`
-      + '这首歌的原唱占比很高，把人声抬到目标会让峰值溢出，压到安全线又听不见。';
+    : `人声占比 ${sharePct.toFixed(1)}%（目标 ${haveShare ? (100 * shareTarget).toFixed(1) : '—'}%）、最响帧 ${Number.isFinite(p95) ? p95.toFixed(1) : '—'}dBFS：占比和绝对电平都不够，成品会听不清人声。`;
 
   return {
     vocal: final.bus,
@@ -106,6 +117,15 @@ export function balanceMulti({ vocal, accompaniment, sampleRate, shareTarget, gu
       limitedBy: guardDev !== null && Math.abs(guardDev) >= guardDb - 0.02 ? 'guardrail' : 'share',
       guardrailUnmetDb: guardrailUnmet,
       limiterGainMin: +final.gcMin.toFixed(4),
+      vocalP95Dbfs: Number.isFinite(p95) ? +p95.toFixed(1) : null,
+      // 护栏没满足不等于成品废掉（可能只是人声偏响），但必须显式告知，
+      // 否则"能听见"会把"听着有点冲"也一起吞掉。
+      balanceWarning: guardDev === null ? null
+        : guardDev > guardDb
+          ? `人声最响时刻比目标高 ${guardDev.toFixed(1)}dB（护栏 ±${guardDb}dB），听感可能偏冲`
+          : guardDev < -guardDb
+            ? `人声最响时刻比目标低 ${Math.abs(guardDev).toFixed(1)}dB（护栏 ±${guardDb}dB），可能偏闷`
+            : null,
       audibleOk,
       audibleReason,
     },
