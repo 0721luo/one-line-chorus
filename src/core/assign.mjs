@@ -104,7 +104,9 @@ export function assignLines({ lines, words, personCount }) {
       syllables: r.syllables,
       startSec: first?.startSec ?? null,
       endSec: last?.endSec ?? null,
-      durSec: r.durSec,
+      // 时长按"首字起点 → 末字终点"算。早先是把每个词的 (end-start) 相加，
+      // 而词时间来自对齐器，字间空隙不计，结果每人只有 1.9 秒（实际应约 8–10 秒）。
+      durSec: first && last ? +(last.endSec - first.startSec).toFixed(3) : r.durSec,
       wordFrom: r.from,
       wordTo: r.to,
     };

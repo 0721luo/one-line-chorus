@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
@@ -116,6 +117,9 @@ async function route(req, res, sessions) {
       if (!job?.result) throw new ApiError(409, 'RESULT_NOT_READY', '尚无成品。', '请先生成并等待完成。');
       return json(res, { ok: true, result: job.result });
     }
+    // 开发模式下浏览器直接访问前端；Electron 里也可以用 file:// 打开同一份文件。
+    if (url === '/' ) { res.writeHead(302, { Location: '/renderer/index.html' }); return res.end(); }
+    if (url.startsWith('/renderer/')) return serveRenderer(req, res, url);
     return serveFile(req, res, url, catalog, sessions);
   }
 
@@ -136,6 +140,22 @@ async function route(req, res, sessions) {
     return json(res, { ok: true });
   }
   throw missing();
+}
+
+// renderer 静态服务：只允许 renderer/ 目录下的已知类型，防路径穿越。
+const RENDERER_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png' };
+function serveRenderer(req, res, url) {
+  const rel = decodeURIComponent(url.slice('/renderer/'.length));
+  const base = path.resolve(root, 'renderer');
+  const full = path.resolve(base, rel);
+  if (!full.startsWith(base + path.sep)) throw missing();
+  const ext = path.extname(full).toLowerCase();
+  const type = RENDERER_TYPES[ext];
+  if (!type) throw missing();
+  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) throw missing();
+  res.writeHead(200, { 'content-type': type });
+  if (req.method === 'HEAD') return res.end();
+  return res.end(fs.readFileSync(full));
 }
 
 export function createServer(cache = path.resolve(root, process.env.JAMROOM_CACHE_DIR || '.cache')) {

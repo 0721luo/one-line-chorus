@@ -182,29 +182,52 @@ async function render({ song, persons, files, audio, report, sessionId }) {
   for (const file of files) voices.push({ samples: samplesAtRate(await wav(file)) });
 
   advance('fill');
-  const { fillNotes } = await import('../core/fill-notes.mjs');
-  const { frameRatioDb, frameRatioStats, hasReliableOriginalVocal, energyShare } =
-    await import('../core/voice/balance.mjs');
-  const { bandLevelsDb, bandsFor } = await import('../core/voice/ltaeq.mjs');
-  const ratio = frameRatioDb(original, accompaniment, sampleRate);
-  const balance = hasReliableOriginalVocal(ratio) ? {
-    balanceSource: 'original', balanceTargetDb: ratio.ratioDb,
-    balanceTargetShare: energyShare(original, accompaniment),
-    frameRatioTargetStats: frameRatioStats(original, accompaniment, sampleRate),
-    targetVocalLtas: bandLevelsDb(original, sampleRate, bandsFor(sampleRate)),
-  } : { balanceSource: 'fallback', balanceTargetDb: -6 };
-  const filled = fillNotes({
-    sampleRate, accompaniment: accompaniment.slice(), notes: chars.length ? chars : notes, voices,
-    // 短句录音比整首人声短得多，补充短音节候选，保留长音供延音使用。
-    opts: { noCache: true, minRegionSec: 0.12, syllableSecs: [0.14, 0.23, 0.35, 0.55, 0.85], ...balance },
+  // 真正的多人管线：每人一条子时间线，各自填充，相加后统一响度。
+  // 早先这里是占位实现（所有人共享候选池），会让人听不出"是谁在唱"。
+  const { renderMultiPerson } = await import('../core/multi-person.mjs');
+  const { frameRatioStats, hasReliableOriginalVocal, energyShare } = await import('../core/voice/balance.mjs');
+  const stats = frameRatioStats(original, accompaniment, sampleRate);
+  const reliable = hasReliableOriginalVocal(stats);
+  const multiPersons = persons.map((p, i) => ({
+    id: p.id ?? i,
+    name: p.name ?? `${i + 1}号`,
+    samples: voices[i].samples,
+  }));
+  // session 里已经按 assignLines 算过分配；这里转成多人层要的形状
+  const assignment = {
+    persons: persons.map((p, i) => ({
+      id: p.id ?? i,
+      name: p.name ?? `${i + 1}号`,
+      lines: p.lines ?? (song.lyrics ?? []).map(l => l.index),
+    })),
+  };
+  const multi = renderMultiPerson({
+    song: { ...song, notes: chars.length ? chars : notes },
+    persons: multiPersons,
+    accompWav: acc,
+    origVocalWav: vocal,
+    assignment,
+    opts: {
+      shareTarget: reliable ? energyShare(original, accompaniment) : null,
+      guardTargetDb: reliable ? stats.p90 : null,
+      guardDb: 3,
+    },
   });
-  if (!filled.ok) {
-    if (filled.code === 'NOT_ENOUGH_UNITS') {
-      throw new ApiError(422, 'RENDER_FAILED', '清晰音节不足以填满旋律。', '请尝试录一段更长、更清晰的话。');
-    }
-    throw new ApiError(500, 'RENDER_FAILED', filled.message, '请尝试重新录音或更换歌曲。');
-  }
-
+  const mergedRows = multi.perPerson.flatMap(p => p.rows.map(r => ({ ...r, sourceIndex: p.id })));
+  const filled = {
+    report: {
+      rows: mergedRows,
+      filled: multi.perPerson.reduce((a, p) => a + p.filled, 0),
+      skipped: multi.perPerson.reduce((a, p) => a + p.skipped, 0),
+      pitch: null, timbre: null, peak: 0,
+      accompanimentMaxSampleDiff: 0, accompanimentOverLimit: false,
+    },
+    vocalBus: multi.vocal,
+    mix: multi.mix,
+    balance: multi.balance,
+    perPerson: multi.perPerson,
+    changePointsSec: multi.changePointsSec,
+  };
   // 现有填音器内部已经执行平衡与混音，后续阶段整理结果、检查电平并编码。
   advance('splice');
   const summary = summarize(persons, filled.report.rows);
@@ -214,7 +237,18 @@ async function render({ song, persons, files, audio, report, sessionId }) {
   await mkdir(path.dirname(audio), { recursive: true });
   await writeFile(audio, encodeWav([filled.mix], sampleRate));
   advance('score');
-  const sifeng = await score({ ...summary, vocal: filled.vocalBus, sampleRate });
+  // 司凤值：用多人层给出的"每人槽位 + 换人时刻"，这才是真正的三人/四人对比。
+  const sifengInput = {
+    perPerson: (filled.perPerson ?? []).map(p => ({
+      id: p.id, name: p.name,
+      syllableDistances: p.rows.map(r => r.timbreDist).filter(Number.isFinite),
+      slots: p.slots,
+    })),
+    vocal: filled.vocalBus,
+    sampleRate,
+    changePointsSec: filled.changePointsSec ?? [],
+  };
+  const sifeng = await score(sifengInput);
   const result = {
     audioUrl: `/media/out/${sessionId}.wav`, durationSec: filled.mix.length / sampleRate,
     persons: summary.perPerson.map(({ id, name, segmentsSec }) => ({ id, name, segmentsSec })),

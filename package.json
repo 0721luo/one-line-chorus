@@ -1,13 +1,23 @@
 {
   "name": "jamroom-oneline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "一句话合唱：多人同时说同一句话，按音高分离，再按语调与速度排进歌里",
+  "description": "多人轮流发声重唱：几个人各说一句话，被填进歌里，并给出猎奇度评分（司凤值）",
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
-    "spike": "node src/spike/run.mjs"
+    "start": "electron .",
+    "server": "node src/server/index.mjs --port 0",
+    "renderer": "node src/spike/serve-renderer.mjs",
+    "multi": "node src/spike/render-multi.mjs",
+    "spike": "node src/spike/run.mjs",
+    "audit": "node src/spike/audit-song.mjs final song2 song3 --check",
+    "spectral": "node src/spike/spectral-audit.mjs final song2 song3"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "electron": "^45.7.0"
   }
 }
