@@ -43,3 +43,6 @@ samples/songs/*.log
 # 会话录音与中间产物
 .cache/sessions/
 .cache/ffmpeg/ffmpeg.exe
+
+# 运行产物与实验残留：不进仓库（验收报告另存 docs/e2e/）
+output/

@@ -7,21 +7,45 @@
 - 实现说明：[src/README.md](src/README.md)
 - 实施计划：[plan.md](plan.md)
 
-## 快速开始（桌面软件）
+## 仓库结构
+
+按赛事要求，三年目录各司其职：
+
+```
+.
+├── README.md                  ← 本文件：怎么跑起来、怎么部署
+├── src/                       ← 代码（必须）
+│   ├── ...（core / server / spike / algo）
+│   └── README.md              ← 实现说明（必须）：管线各阶段、指标口径、已知问题
+├── product/                   ← 产品材料
+│   ├── README.md              ← PRD（必须）：目标用户、场景、功能与验收标准
+│   ├── flow.md / flow.svg     ← 用户流程图（非必须）
+│   ├── ui.md / ui-wireframe.svg ← 原型图 / UI 图（非必须）
+│   ├── lyrics/                ← 六首歌的官方歌词文本
+│   └── songs.json             ← 曲库：歌词、逐字时间、片段起点
+├── renderer/                  ← 前端（网页，同时被 Electron 与手机浏览器使用）
+├── electron/                  ← 桌面壳
+├── docs/                      ← 设计文档、验收记录、审查记录、截图（screenshots/、e2e/）
+└── task-logs/                 ← 每轮任务日志
+```
+
+> `output/`、`.cache/`、`node_modules/` 是运行产物，已在 `.gitignore` 里，不进仓库。
+
+## 如何部署（一）桌面软件：最省事
 
 ```bash
 npm install          # 只装 electron 一个依赖
 npm start            # 打开桌面窗口
 ```
 
-## 快速开始（开发模式：本地服务 + 浏览器）
+## 如何部署（二）浏览器 / 手机：本机服务
 
 ```bash
 npm run server       # 起本地服务，打印 READY <port>
 # 浏览器打开 http://127.0.0.1:<port>/renderer/index.html
 ```
 
-## 手机版（同一 Wi-Fi）
+## 如何部署（三）手机（同一 Wi-Fi + 可装到桌面）
 
 ```bash
 npm run server -- --host 0.0.0.0 --port 8080
