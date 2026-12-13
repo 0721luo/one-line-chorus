@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>司凤合唱团 · 海报</title>
+<style>
+  /* A4 竖版，210 × 297mm。打印用浅底，避免整页黑墨 */
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 210mm; height: 297mm; background: #fff; color: #111;
+         font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+
+  .page { width: 100%; height: 100%; padding: 14mm 15mm 12mm;
+          display: flex; flex-direction: column; }
+
+  /* 顶部：产品名 + 赛道 */
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 3mm; }
+  .wave { width: 9mm; height: 9mm; }
+  .name { font-size: 8.5mm; font-weight: 800; letter-spacing: .5mm; }
+  .tag { font-size: 3.4mm; color: #555; border: .35mm solid #bbb;
+         border-radius: 8mm; padding: 1.2mm 3.5mm; }
+
+  /* 主标题 */
+  .headline { margin-top: 9mm; font-size: 17mm; font-weight: 900; line-height: 1.12; letter-spacing: .6mm; }
+  .headline em { font-style: normal; background: linear-gradient(transparent 58%, #d8f56a 58%); }
+  .sub { margin-top: 4mm; font-size: 4.6mm; color: #333; line-height: 1.5; }
+
+  /* 三块内容 */
+  .blocks { margin-top: 9mm; display: flex; flex-direction: column; gap: 6mm; }
+  .block { border-left: 1.2mm solid #111; padding-left: 5mm; }
+  .label { font-size: 3.2mm; letter-spacing: .8mm; color: #777; }
+  .body { margin-top: 1.5mm; font-size: 4.3mm; line-height: 1.62; color: #1a1a1a; }
+  .steps { margin-top: 2mm; display: flex; gap: 4mm; }
+  .step { flex: 1; background: #f5f5f3; border-radius: 2mm; padding: 3mm 3.5mm; }
+  .step .n { font-size: 3.2mm; color: #6b8f00; font-weight: 700; }
+  .step .t { margin-top: 1mm; font-size: 3.8mm; line-height: 1.45; font-weight: 600; }
+
+  /* 一句话收益 */
+  .quote { margin-top: 7mm; font-size: 5.2mm; font-weight: 700; line-height: 1.5; }
+  .quote span { background: #d8f56a; padding: 0 1mm; }
+
+  .spacer { flex: 1; }
+
+  /* 三张实拍 */
+  .shots { margin-top: 7mm; display: flex; gap: 4mm; }
+  .shots figure { flex: 1; }
+  .shots img { width: 100%; display: block; border: .3mm solid #ddd; border-radius: 1.5mm; }
+  .shots figcaption { margin-top: 1.6mm; font-size: 2.9mm; color: #666; text-align: center; }
+
+  /* 底部：二维码 */
+  .foot { border-top: .35mm solid #ddd; padding-top: 6mm; display: flex; gap: 7mm; align-items: center; }
+  .qr { width: 26mm; height: 26mm; }
+  .qr img { width: 100%; height: 100%; }
+  .foottext { flex: 1; }
+  .foottext .k { font-size: 4.2mm; font-weight: 700; }
+  .foottext .v { margin-top: 1.5mm; font-size: 3.3mm; color: #444; line-height: 1.6; word-break: break-all; }
+  .meta { margin-top: 4mm; font-size: 2.9mm; color: #888; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="top">
+    <div class="brand">
+      <svg class="wave" viewBox="0 0 40 40" aria-hidden="true">
+        <g fill="#111">
+          <rect x="3" y="14" width="4.5" height="12" rx="2"/>
+          <rect x="11" y="8" width="4.5" height="24" rx="2"/>
+          <rect x="19" y="3" width="4.5" height="34" rx="2"/>
+          <rect x="27" y="10" width="4.5" height="20" rx="2"/>
+          <rect x="35" y="15" width="4.5" height="10" rx="2"/>
+        </g>
+      </svg>
+      <div class="name">司凤合唱团</div>
+    </div>
+    <div class="tag">黑客松 · 多人互动</div>
+  </div>
+
+  <div class="headline">跑调<em>也是</em>音色</div>
+  <div class="sub">2–4 人轮流录一句，把跑调、走音和废话，唱成一首只有你们能唱出来的合唱。</div>
+
+  <div class="blocks">
+
+    <div class="block">
+      <div class="label">是什么</div>
+      <div class="body">
+        一个单机小应用。选一首歌（6 首中文歌，各取 62 秒高潮段），2–4 人轮流对着麦克风逐句说话或跟唱，
+        系统把每个人的声音当成一种音色，按歌词音节重排进歌曲旋律，生成一版多人合唱，
+        并给一个千分制「司凤值」。名字来自 2026 年 B 站、抖音上的 AI 翻唱梗——AI 把《雨爱》这类伤感情歌
+        做成"怪味翻唱"，听完"老通透了"。
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="label">解决什么问题</div>
+      <div class="body">
+        一个人唱歌难听，也没人陪着一起出丑；AI 翻唱又太完美——太像原唱，听不出"有人在里面"。
+        这个产品把"跑调、走音、说废话"当成素材而不是错误：你不需要会唱，张口就行。
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="label">怎么解决</div>
+      <div class="steps">
+        <div class="step"><div class="n">① 逐句录</div><div class="t">一次只给一句，原曲播放，字幕按每个字推进</div></div>
+        <div class="step"><div class="n">② 拆音色</div><div class="t">提取音高与音节，按原曲旋律重新合成，说话也能唱</div></div>
+        <div class="step"><div class="n">③ 排合唱</div><div class="t">按顺序摆进歌曲，自动调响度保证人声听得清，算司凤值</div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="quote"><span>跑调不浪费，开口就有用。</span></div>
+
+  <!-- 三张实拍：分组 → 逐句录音 → 结果 -->
+  <div class="shots">
+    <figure><img src="poster-shots/1-setup.png" alt="分组页"><figcaption>① 选歌、分人、分句</figcaption></figure>
+    <figure><img src="poster-shots/2-record.png" alt="录音页"><figcaption>② 一次一句，录完可重录</figcaption></figure>
+    <figure><img src="poster-shots/3-result.png" alt="结果页"><figcaption>③ 合唱作品与司凤值</figcaption></figure>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="foot">
+    <div class="qr"><img src="poster-qr.svg" alt="GitHub 仓库二维码"></div>
+    <div class="foottext">
+      <div class="k">扫码看源码 / PRD / 演示视频</div>
+      <div class="v">github.com/0721luo/one-line-chorus</div>
+      <div class="meta">
+        实测：62 秒曲子、3 人、8 句，端到端约 3 分钟；6 首歌全部通过"原曲自比为 0"的自动验收。
+        司凤值权重未做人工标定，是娱乐指标；桌面版为 Electron 应用，手机端为同一 Wi-Fi 下打开的网页（可装到桌面）。
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
