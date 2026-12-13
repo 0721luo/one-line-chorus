@@ -40,6 +40,11 @@
   .quote { margin-top: 7mm; font-size: 5.2mm; font-weight: 700; line-height: 1.5; }
   .quote span { background: #d8f56a; padding: 0 1mm; }
 
+  /* 卖点：三个短句并排 */
+  .selling { margin-top: 2mm; display: flex; gap: 4mm; }
+  .selling .pt { flex: 1; font-size: 4.4mm; font-weight: 800; line-height: 1.35;
+                 background: #f2f7dd; border-radius: 1.5mm; padding: 2.5mm 3mm; }
+
   .spacer { flex: 1; }
 
   /* 三张实拍 */
@@ -77,31 +82,38 @@
     <div class="tag">黑客松 · 多人互动</div>
   </div>
 
-  <div class="headline">跑调<em>也是</em>音色</div>
-  <div class="sub">2–4 人轮流录一句，把跑调、走音和废话，唱成一首只有你们能唱出来的合唱。</div>
+  <div class="headline">唱歌，<em>就要</em>司凤</div>
+  <div class="sub">2–4 人轮流开麦，合出一版又怪又上头的多人翻唱。</div>
 
   <div class="blocks">
 
     <div class="block">
       <div class="label">是什么</div>
       <div class="body">
-        一个单机小应用。选一首歌（6 首中文歌，各取 62 秒高潮段），2–4 人轮流对着麦克风逐句说话或跟唱，
-        系统把每个人的声音当成一种音色，按歌词音节重排进歌曲旋律，生成一版多人合唱，
-        并给一个千分制「司凤值」。名字来自 2026 年 B 站、抖音上的 AI 翻唱梗——AI 把《雨爱》这类伤感情歌
-        做成"怪味翻唱"，听完"老通透了"。
+        司凤合唱团是一款单机合唱小应用。2–4 个人轮流对着麦克风唱几句、说几句，
+        就能合出一版又怪又上头的多人翻唱。
       </div>
     </div>
 
     <div class="block">
-      <div class="label">解决什么问题</div>
+      <div class="label">面向场景</div>
       <div class="body">
-        一个人唱歌难听，也没人陪着一起出丑；AI 翻唱又太完美——太像原唱，听不出"有人在里面"。
-        这个产品把"跑调、走音、说废话"当成素材而不是错误：你不需要会唱，张口就行。
+        聚会吃完夜宵，几个人围着桌子还不想散。有人嚷着要唱歌，有人只肯说句"谁把最后一串吃了"。
+        正好，开麦，听听这句唱出来什么味儿。
       </div>
     </div>
 
     <div class="block">
-      <div class="label">怎么解决</div>
+      <div class="label">卖点</div>
+      <div class="selling">
+        <div class="pt">越跑调，越有怪味儿</div>
+        <div class="pt">自己唱得爽，旁边听得乐</div>
+        <div class="pt">换个人开麦，又是新听感</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="label">怎么做到</div>
       <div class="steps">
         <div class="step"><div class="n">① 逐句录</div><div class="t">一次只给一句，原曲播放，字幕按每个字推进</div></div>
         <div class="step"><div class="n">② 拆音色</div><div class="t">提取音高与音节，按原曲旋律重新合成，说话也能唱</div></div>
@@ -111,7 +123,6 @@
 
   </div>
 
-  <div class="quote"><span>跑调不浪费，开口就有用。</span></div>
 
   <!-- 三张实拍：分组 → 逐句录音 → 结果 -->
   <div class="shots">
@@ -128,7 +139,7 @@
       <div class="k">扫码看源码 / PRD / 演示视频</div>
       <div class="v">github.com/0721luo/one-line-chorus</div>
       <div class="meta">
-        实测：62 秒曲子、3 人、8 句，端到端约 3 分钟；6 首歌全部通过"原曲自比为 0"的自动验收。
+        实测：62 秒的曲子、3 个人，端到端约 3 分钟；全部曲目通过"原曲自比为 0"的自动验收。
         司凤值权重未做人工标定，是娱乐指标；桌面版为 Electron 应用，手机端为同一 Wi-Fi 下打开的网页（可装到桌面）。
       </div>
     </div>
