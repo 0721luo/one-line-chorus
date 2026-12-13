@@ -40,10 +40,10 @@
   .quote { margin-top: 7mm; font-size: 5.2mm; font-weight: 700; line-height: 1.5; }
   .quote span { background: #d8f56a; padding: 0 1mm; }
 
-  /* 卖点：三个短句并排 */
-  .selling { margin-top: 2mm; display: flex; gap: 4mm; }
-  .selling .pt { flex: 1; font-size: 4.4mm; font-weight: 800; line-height: 1.35;
-                 background: #f2f7dd; border-radius: 1.5mm; padding: 2.5mm 3mm; }
+  /* 卖点：2×2 排布 */
+  .selling { margin-top: 2mm; display: flex; flex-wrap: wrap; gap: 3mm; }
+  .selling .pt { width: calc(50% - 1.5mm); font-size: 4.2mm; font-weight: 800; line-height: 1.35;
+                 background: #f2f7dd; border-radius: 1.5mm; padding: 2.4mm 3mm; }
 
   .spacer { flex: 1; }
 
@@ -109,6 +109,7 @@
         <div class="pt">越跑调，越有怪味儿</div>
         <div class="pt">自己唱得爽，旁边听得乐</div>
         <div class="pt">换个人开麦，又是新听感</div>
+        <div class="pt">同一个人，换句话就是新司凤</div>
       </div>
     </div>
 
